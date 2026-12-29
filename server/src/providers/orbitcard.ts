@@ -379,7 +379,7 @@ export const orbit = {
     return { r, items: list.map((x) => ({ orderNo: String(x.order_no ?? ""), amountMicros: toMicros(x.amount) ?? 0, feeMicros: toMicros(x.fee_amount ?? x.fee) ?? 0, status: String(x.status ?? "") })) };
   },
   /** createSubscription: one POST, long timeout, max service fee 0.15. */
-  async createSubscription(c: Creds, a: { clientOrderNo: string; planType: string; paymentRegion?: string; cardId: number; sessionJson: Record<string, unknown>; idem: string }) {
+  async createSubscription(c: Creds, a: { clientOrderNo: string; planType: string; paymentRegion?: string; cardId: number; sessionJson: Record<string, unknown>; idem: string; deleteCard?: boolean }) {
     const r = await post(c, "/api/open/v1/createSubscription", {
       client_order_no: a.clientOrderNo,
       plan_type: a.planType,
@@ -388,6 +388,9 @@ export const orbit = {
       session_json: a.sessionJson,
       authorized: true,
       max_service_fee: "0.15",
+      // 自动删卡 (2026-12-29): after the payment and the confirmed end of the renewal, OrbitCard takes our card out of the
+      // customer's ChatGPT account. Part of the idempotency check: a retry of the same identity sends the same value.
+      ...(a.deleteCard ? { delete_card: true } : {}),
     }, a.idem, { timeoutMs: subscribeTimeoutMs() });
     const d = (r.data ?? {}) as Record<string, unknown>;
     return { r, kind: classifyOrbit(r), taskNo: String(d.task_no ?? ""), status: String(d.upstream_status ?? d.status ?? "") };
@@ -421,6 +424,8 @@ export const orbit = {
       paymentAmountMicros: payment ? toMicros(payment.amount) : null,
       paymentCurrency: payment ? String(payment.currency ?? "") : "",
       subscriptionCancelled: cancelled as "true" | "false" | "null",
+      // 删卡状态: not_requested | removed | failed | unknown | not_applicable; "" = no result yet
+      cardRemoval: String(d.cardRemovalStatus ?? d.card_removal_status ?? ""),
       feeStatus: String(d.fee_status ?? ""),
       serviceFeeMicros: toMicros(d.service_fee) ?? 0,
       // 2026-10-30: what OrbitCard says went wrong (already redacted upstream) and the account it was for

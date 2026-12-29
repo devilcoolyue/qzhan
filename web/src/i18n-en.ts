@@ -1,6 +1,26 @@
 // English for the storefront (2026-10-21, redesign: 中英切换). Keyed by the Chinese text as it is
 // written in the code (t() fallbacks, tz() and tf() patterns). Generated from the code, then translated;
 export const EN_TEXT: Record<string, string> = {
+  // GPT 代充进度 (2026-12-26, GptOrderActions.tsx GptProgress)
+  "{0} 秒": "{0}s",
+  "{0} 分 {1} 秒": "{0}m {1}s",
+  "{0} 小时 {1} 分": "{0}h {1}m",
+  "已转人工办理": "Handed to the shop owner",
+  "自动开通这次没有完成，已经通知店主处理。不用重新付款，也不用重新下单，办好后会显示在这里。": "The automatic upgrade did not go through this time and the shop owner has been told. You do not need to pay or order again; the result will show up here.",
+  "这一单已停止办理": "This order has been stopped",
+  "店主会为你办理退款。不用重新下单。": "The shop owner will refund you. You do not need to order again.",
+  "正在提交开通申请": "Submitting your upgrade",
+  "正在排队，轮到后会自动办理": "In the queue, it will be handled automatically",
+  "第一次没成功，正在自动换一种方式重试": "The first try did not work, retrying automatically",
+  "需要你重新提交 session": "Please submit your session again",
+  "正在为你的 ChatGPT 账号开通会员": "Upgrading your ChatGPT account",
+  "需要你完成一次人机验证": "Please complete a human check",
+  "开通会员": "Upgrade",
+  "开通进度": "Upgrade progress",
+  "付款后已等 {0}": "{0} since payment",
+  "比平时慢一些，系统还在处理": "Slower than usual, still working on it",
+  "通常 {0} 分钟内完成": "usually done within {0} min",
+  "这个页面会自动刷新，不用重新下单，也不用一直守着。": "This page refreshes by itself. No need to order again or keep watching.",
   // 结束合作计划 (2026-11-03)
   "开你自己的 Q站": "Open your own Q站 shop",
   "自动发货 · 订单随时可查": "Instant delivery · track your order any time",

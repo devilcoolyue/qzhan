@@ -17,7 +17,7 @@ import { renderMailHtml, renderMailText, type MailContent, type MailLook, type M
 import { sourceHash, translateToEnglish, TRANSLATED_FIELDS } from "./translate";
 import { getXunhuConfig, xunhuSign, verifyXunhuNotify, createXunhuPayment, parseXunhuCallback } from "./xunhu";
 import { cardProviders, subscriptionProviders } from "./providers/orbitcard";
-import { checkGptSetting, GPT_AUTO_SETTINGS, gptAutoClaim, gptAutoExecute, gptAutoQuery, gptAutoSpecs, gptCustomerActions, gptSaleNotices, isGptEngineType } from "./modules/gpt_auto";
+import { checkGptSetting, GPT_AUTO_SETTINGS, gptAutoClaim, gptAutoExecute, gptAutoQuery, gptAutoSpecs, gptCustomerActions, gptCustomerStages, gptSaleNotices, isGptEngineType } from "./modules/gpt_auto";
 import { agentIdByHost, AGENT_DOMAIN_SETTINGS, CF_SECRET_KEYS, checkAgentDomainSetting, domainTakenBy, onAgentDeleted, onAgentStatusChanged, syncLegacyFromField, turnstileSecretForHost, turnstileSiteKeyForHost } from "./modules/agent_domains";
 import { payCardStates } from "./modules/pay_cards";
 import { usdtDisclaimerAccepted } from "./modules/usdt"; // USDT 自动收款免责 (2026-11-04)
@@ -1052,10 +1052,23 @@ async function queryStepUpstream(ctx: Ctx, st: typeof schema.fulfillmentSteps.$i
   });
 }
 
-export async function pollFulfillmentSteps(ctx: Ctx): Promise<{ polled: number; done: number; failed: number; waiting: number }> {
+// 2026-12-26: when the 15-second job asks, a step at another supplier is asked at most this often (when it was last asked, per step)
+const otherSupplierAskedAt = new Map<string, number>();
+export async function pollFulfillmentSteps(ctx: Ctx, opts: { otherMinSec?: number } = {}): Promise<{ polled: number; done: number; failed: number; waiting: number }> {
   const db = ctx.db<typeof schema>();
-  const steps = (await db.select().from(schema.fulfillmentSteps).where(inArray(schema.fulfillmentSteps.status, ["处理中", "待人工"])))
+  let steps = (await db.select().from(schema.fulfillmentSteps).where(inArray(schema.fulfillmentSteps.status, ["处理中", "待人工"])))
     .filter((st) => st.status === "处理中" || (!!st.externalId && /"captcha/.test(st.resultJson ?? "")));
+  if (opts.otherMinSec && steps.length > 0) {
+    const gptKeys = new Set(((await db.select({ key: schema.apiInstances.key, type: schema.apiInstances.type }).from(schema.apiInstances)) as { key: string; type: string }[]).filter((i) => isGptEngineType(i.type)).map((i) => i.key));
+    const t = now();
+    for (const [k, at] of otherSupplierAskedAt) if (t - at > 3600_000) otherSupplierAskedAt.delete(k);
+    steps = steps.filter((st) => {
+      if (gptKeys.has(st.instanceKey)) return true;
+      if (t - (otherSupplierAskedAt.get(st.id) ?? 0) < opts.otherMinSec! * 1000) return false;
+      otherSupplierAskedAt.set(st.id, t);
+      return true;
+    });
+  }
   let done = 0, failed = 0, waiting = 0;
   for (const st of steps) {
     const order = (await db.select().from(schema.orders).where(eq(schema.orders.id, st.orderId)))[0];
@@ -3677,6 +3690,8 @@ const orderOut = z.object({
   cartId: z.string().nullable().default(null),
   // GPT 自动代充 (2026-10-28): "" | queued (排队中) | captcha (完成人机验证) | session (重新贴 session)
   gptAction: z.string().default(""),
+  // 2026-12-26: the step a GPT 自动代充 order is at, for the order page's progress box (gpt_auto.ts customerStage)
+  gptStage: z.string().default(""),
 });
 function toOrderOut(o: typeof schema.orders.$inferSelect, nudgeCooldownRemainingMin = 0) {
   const canNudge = o.status !== "已交付" && o.status !== "已退款" && !(o as unknown as { voided?: number }).voided;
@@ -8037,12 +8052,13 @@ export const Actions = {
       // 防猜密码: this email has orders and the password opened none of them
       if (mine.length === 0 && rows.some((r) => (r.voided ?? 0) !== 1)) noteWrongSecret();
       const gptActions = await gptCustomerActions(ctx, mine.map((r) => r.id));
+      const gptStages = await gptCustomerStages(ctx, mine.map((r) => r.id));
       // L3 熔断 2 档以上（停出货）: codes are not shown, the rest of the order is (清单 A 第 6 条)
       const hideCodes = breakerLevel() >= 2;
       return { orders: mine.map((r) => {
         let remainMin = 0;
         if (r.lastNudgeAt) { const elapsed = now() - r.lastNudgeAt; const total = cooldownHours * 3600 * 1000; if (elapsed < total) remainMin = Math.ceil((total - elapsed) / 60000); }
-        const out = { ...toOrderOut(r, remainMin), gptAction: gptActions.get(r.id) ?? "" };
+        const out = { ...toOrderOut(r, remainMin), gptAction: gptActions.get(r.id) ?? "", gptStage: gptStages.get(r.id) ?? "" };
         return hideCodes ? { ...out, deliveryCredential: null } : out;
       }) };
     },

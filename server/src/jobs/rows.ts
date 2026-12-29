@@ -25,5 +25,7 @@ export function ensureJobRows(): void {
   // 2026-10-30: gpt-poll went from every 10 min to every minute; existing rows keep their stored interval, so
   // the old default is moved once (an interval the owner changed by hand is left alone)
   sqlite.query("UPDATE jobs SET interval_sec = 60 WHERE key = 'gpt-poll' AND interval_sec = 600").run();
+  // 2026-12-26: and from every minute to every 15 s (again only the old default)
+  sqlite.query("UPDATE jobs SET interval_sec = 15 WHERE key = 'gpt-poll' AND interval_sec = 60").run();
   hostedJobsOn(sqlite, JOBS.filter((j) => j.hostedOn).map((j) => j.key));
 }

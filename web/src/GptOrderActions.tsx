@@ -1,11 +1,11 @@
 // 顾客查订单页上 GPT 自动代充订单的三种提示（2026-10-28，docs/plans/orbitcard）：
-// - queued：排队中，余额补足后自动处理；
+// - queued：排队中（2026-12-26 起由 GptProgress 显示，这里不再单独提示）；
 // - captcha：订单页打开时向服务端现查链接，只放在内存里（不进浏览器存储、不打日志），点「完成人机验证」时
 //   window.open(url, "_blank", "noopener,noreferrer") 打开（保留 # 后的票据）；不自动弹窗；过期或换了新一轮就重新查；
 // - session：session 失效，重新粘贴（服务端用新的身份重新提交，不用重新付款）。
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
-import { tz } from "./i18n";
+import { tf, tz } from "./i18n";
 
 const gptApi = api as unknown as {
   customerGptCaptcha: (args: { orderId: string; email: string; lookupPassword: string }) => Promise<{ ok: boolean; reason: string; url: string; captchaId: string; expiresAt: string }>;
@@ -35,9 +35,8 @@ export function GptOrderActions({ order, email, lookupPassword, onChanged }: { o
   useEffect(() => { if (action === "captcha") void fetchLink(false); }, [action, order.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!action) return null;
 
-  if (action === "queued") {
-    return <p className="mt-2 rounded-[14px] border-2 border-sky-200 bg-sky-50 p-3 text-[12.5px] font-semibold leading-relaxed text-sky-900">{tz("排队中：余额补足后会自动处理，不需要你做什么。")}</p>;
-  }
+  // 2026-12-26: the queue is shown in GptProgress (no reason given: a pause or the shop's balance is not the customer's business)
+  if (action === "queued") return null;
   if (action === "captcha") {
     const open = () => {
       const l = link.current;
@@ -75,4 +74,89 @@ export function GptOrderActions({ order, email, lookupPassword, onChanged }: { o
     );
   }
   return null;
+}
+
+// 顾客查订单页的 GPT 代充进度（2026-12-26）：以前从付款到开通只显示「履约处理中」，顾客只能干等。
+// 这里按服务端的 gptStage（gpt_auto.ts customerStage）分三步显示：提交 → 开通 → 完成，带已等时长和通常用时。
+// 排队的原因（暂停、余额、熔断）不告诉顾客。上游不给百分比，所以不做假进度条。
+export const GPT_ACTIVE_STAGES = ["submitting", "queued", "retrying", "processing", "captcha", "session"];
+const TYPICAL_MIN = 5;
+const stepOf: Record<string, number> = { submitting: 0, queued: 0, retrying: 0, session: 0, processing: 1, captcha: 1 };
+
+function waited(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return tf("{0} 秒", s);
+  const m = Math.floor(s / 60);
+  if (m < 60) return tf("{0} 分 {1} 秒", m, s % 60);
+  return tf("{0} 小时 {1} 分", Math.floor(m / 60), m % 60);
+}
+
+export function GptProgress({ order }: { order: { id: string; status: string; gptStage?: string; paidAt?: number | null; fulfillmentStartedAt?: number | null } }) {
+  const stage = order.gptStage ?? "";
+  const active = GPT_ACTIVE_STAGES.includes(stage);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const t = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [active]);
+  // only while paid and not yet delivered (a delivered order shows its result, a refunded one its refund)
+  if (order.status !== "已支付" || !stage) return null;
+
+  if (stage === "manual" || stage === "cancelled") {
+    const [title, body] = stage === "manual"
+      ? [tz("已转人工办理"), tz("自动开通这次没有完成，已经通知店主处理。不用重新付款，也不用重新下单，办好后会显示在这里。")]
+      : [tz("这一单已停止办理"), tz("店主会为你办理退款。不用重新下单。")];
+    return (
+      <div role="status" className="mt-2 rounded-[14px] border-2 border-amber-300 bg-amber-50 p-3">
+        <p className="text-[13px] font-black text-amber-900">{title}</p>
+        <p className="mt-1 text-[12.5px] font-semibold leading-relaxed text-amber-900">{body}</p>
+      </div>
+    );
+  }
+  if (!active) return null;
+
+  const start = order.paidAt ?? order.fulfillmentStartedAt ?? null;
+  const elapsed = start ? nowMs - start : 0;
+  const slow = elapsed > 2 * TYPICAL_MIN * 60_000;
+  const current = stepOf[stage] ?? 0;
+  const head: Record<string, string> = {
+    submitting: tz("正在提交开通申请"),
+    queued: tz("正在排队，轮到后会自动办理"),
+    retrying: tz("第一次没成功，正在自动换一种方式重试"),
+    session: tz("需要你重新提交 session"),
+    processing: tz("正在为你的 ChatGPT 账号开通会员"),
+    captcha: tz("需要你完成一次人机验证"),
+  };
+  const waitingForYou = stage === "captcha" || stage === "session";
+  const steps = [tz("提交申请"), tz("开通会员"), tz("完成")];
+  return (
+    <div role="status" aria-live="polite" className="mt-2 rounded-[14px] border-2 border-sky-200 bg-sky-50 p-3 text-sky-900">
+      <p className="flex items-center gap-2 text-[13px] font-black">
+        {waitingForYou ? null : (
+          <span aria-hidden className="relative flex h-2.5 w-2.5 flex-none">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-sky-500" />
+          </span>
+        )}
+        <span>{head[stage]}</span>
+      </p>
+      <ol className="mt-2.5 grid grid-cols-3 gap-1.5" aria-label={tz("开通进度")}>
+        {steps.map((label, i) => {
+          const state = i < current ? "done" : i === current ? "current" : "pending";
+          return (
+            <li key={label} className={`rounded-[10px] px-2 py-1.5 text-center text-[11px] font-black ${state === "done" ? "bg-sky-600 text-white" : state === "current" ? "border-2 border-sky-500 bg-white text-sky-900" : "bg-white/60 text-sky-900/40"}`}>
+              {state === "done" ? "✓ " : ""}{label}
+            </li>
+          );
+        })}
+      </ol>
+      {start ? (
+        <p className="mt-2 text-[11.5px] font-semibold tabular-nums text-sky-900/80">
+          {tf("付款后已等 {0}", waited(elapsed))}{" · "}{slow ? tz("比平时慢一些，系统还在处理") : tf("通常 {0} 分钟内完成", TYPICAL_MIN)}
+        </p>
+      ) : null}
+      {waitingForYou ? null : <p className="mt-1 text-[11.5px] font-semibold leading-relaxed text-sky-900/70">{tz("这个页面会自动刷新，不用重新下单，也不用一直守着。")}</p>}
+    </div>
+  );
 }

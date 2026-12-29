@@ -432,7 +432,11 @@ async function patchRow(ctx: Ctx, orderId: string, patch: Partial<Row>): Promise
   await db.update(schema.gptAutoOrders).set({ ...patch, updatedAt: now() }).where(eq(schema.gptAutoOrders.orderId, orderId));
 }
 const tried = (r: Row): number[] => { try { return (JSON.parse(r.cardsTried || "[]") as number[]).filter((n) => Number.isFinite(n)); } catch { return []; } };
-type Note = { fund?: { key: string; amount: string; cardId: number }; account?: string; fail?: { code: string; message: string; at: number } };
+type Note = { fund?: { key: string; amount: string; cardId: number }; account?: string; fail?: { code: string; message: string; at: number };
+  /** 自动删卡 (2026-12-29): this submission asked OrbitCard to take our card out of the customer's account afterwards */
+  deleteCard?: true;
+  /** how that went: pending (no result yet; the 5-minute task asks again) | removed | failed | unknown | … */
+  removal?: string; removalSince?: number };
 const noteOf = (r: Row): Note => { try { return JSON.parse(r.note || "{}"); } catch { return {}; } };
 /** a@b.com → a***@b.com (2026-10-30: the owner sees which ChatGPT account an order is for, never the full address) */
 export function maskEmail(raw: unknown): string {
@@ -625,8 +629,8 @@ async function orbitExecute(ctx: Ctx, a: GptRun): Promise<StepResult> {
     // 4. top the card up by the shortfall only (no money parked on cards)
     if (card.balanceMicros < expected) {
       const shortfall = Math.ceil((expected - card.balanceMicros) / 10_000) * 10_000; // whole cents
-      row = { ...row, note: JSON.stringify({ account: noteOf((await rowOf(ctx, id))!).account, fund: { key: `gpt-fund-${id}-a${row.attempt}-c${cardId}`, amount: microsToUsd(shortfall), cardId } }) };
-    } else row = { ...row, note: JSON.stringify({ account: noteOf((await rowOf(ctx, id))!).account }) };
+      row = { ...row, note: JSON.stringify({ account: noteOf((await rowOf(ctx, id))!).account, deleteCard: true, fund: { key: `gpt-fund-${id}-a${row.attempt}-c${cardId}`, amount: microsToUsd(shortfall), cardId } }) };
+    } else row = { ...row, note: JSON.stringify({ account: noteOf((await rowOf(ctx, id))!).account, deleteCard: true }) };
     // the identity is written before any money moves or the submit: a retry reuses it exactly
     const clientOrderNo = row.attempt === 1 ? id : `${id}-r${row.attempt}`;
     await patchRow(ctx, id, { cardId, region: region ?? "", regionSet: region ? 1 : 0, expectedMicros: expected, clientOrderNo, idemKey: `${step.idempotencyKey}-a${row.attempt}`, note: row.note, planType });
@@ -652,7 +656,7 @@ async function orbitExecute(ctx: Ctx, a: GptRun): Promise<StepResult> {
 
   // 5. submit once
   await db.update(schema.gptCardPool).set({ lastUsedAt: now(), updatedAt: now() }).where(eq(schema.gptCardPool.providerCardId, cardId));
-  const x = await orbit.createSubscription(c, { clientOrderNo: row.clientOrderNo, planType, paymentRegion: region, cardId, sessionJson: session, idem: row.idemKey });
+  const x = await orbit.createSubscription(c, { clientOrderNo: row.clientOrderNo, planType, paymentRegion: region, cardId, sessionJson: session, idem: row.idemKey, deleteCard: noteOf(row).deleteCard === true });
   session = null;
   await audit(ctx, "system", "gpt_auto.submit", id, { cardId, region: region ?? "默认", attempt: row.attempt, result: x.kind, error: x.r.error ?? "" }, { operatorType: "system" });
   switch (x.kind) {
@@ -750,6 +754,7 @@ async function orbitQuery(ctx: Ctx, step: Step, order: Order, inst: Instance, sp
       }
       if (x.feeStatus === "settled" && x.serviceFeeMicros > 0) await ledger(ctx, { kind: "service_fee", amountMicros: -x.serviceFeeMicros, orderId: order.id, upstreamOrderNo: taskNo, idemKey: `auto-pay-success-fee:${taskNo}`, note: "OrbitCard 服务费" });
       await patchRow(ctx, order.id, { state: "success", result: "succeeded", subscriptionCancelled: x.subscriptionCancelled, feeStatus: x.feeStatus, captchaId: "" });
+      if (noteOf(row).deleteCard && !noteOf(row).removal) await recordRemoval(ctx, order.id, x.cardRemoval, now());
     }
     if (x.subscriptionCancelled !== "true") {
       const what = x.subscriptionCancelled === "false" ? "没有取消自动续费" : "不确定有没有取消自动续费";
@@ -797,6 +802,42 @@ async function orbitQuery(ctx: Ctx, step: Step, order: Order, inst: Instance, sp
   return { outcome: "pending", externalId: taskNo, data: { status: x.status } };
 }
 
+/** How long after the success a missing 删卡 result is waited for before the owner is told. */
+const REMOVAL_WAIT_MS = 30 * MIN;
+/**
+ * 自动删卡 (2026-12-29): OrbitCard answers "succeeded" before it has taken our card out of the customer's ChatGPT account,
+ * so the result is written down here and asked for again until it is clear. The customer's delivery never waits for it.
+ */
+async function recordRemoval(ctx: Ctx, orderId: string, status: string, since: number): Promise<void> {
+  if (status === "removed") {
+    await mergeNote(ctx, orderId, { removal: "removed", removalSince: since });
+    await audit(ctx, "system", "gpt_auto.card_removed", orderId, {}, { operatorType: "system" });
+    return;
+  }
+  // no result yet, or 未知: OrbitCard says to look again a little later
+  if ((status === "" || status === "unknown") && now() - since < REMOVAL_WAIT_MS) { await mergeNote(ctx, orderId, { removal: "pending", removalSince: since }); return; }
+  const end = status || "unknown";
+  await mergeNote(ctx, orderId, { removal: end, removalSince: since });
+  await audit(ctx, "system", "gpt_auto.card_removal_problem", orderId, { status: end }, { operatorType: "system" });
+  const row = await rowOf(ctx, orderId);
+  const last4 = row?.cardId != null ? (await lastFours(ctx, [row.cardId]))[0] : "????";
+  const what = end === "failed" ? "支付卡没有从顾客账号里移除" : "不确定支付卡有没有从顾客账号里移除";
+  await upsertAnomaly(ctx, { kind: "gpt_card_removal", orderId, title: `GPT 代充成功但${what} ${orderId}`, detail: `会员已开通，不影响顾客使用。OrbitCard 返回删卡状态 ${end}，尾号 ${last4} 的卡可能还绑在顾客的 ChatGPT 账号里，顾客有可能用它继续付款。请到 OrbitCard 订阅记录核对；没删掉的话，请顾客在 ChatGPT 的付款方式里移除，或者在 OrbitCard 注销这张卡。`, pinned: true, escalated: false });
+  await gptAlert(ctx, "important", `card_removal_${orderId}`, `GPT 代充成功但${what}`, `订单 ${orderId}，卡尾号 ${last4}，删卡状态 ${end}。请到后台待办核对。`);
+}
+/** Ask again about 删卡 results that were not there at the success. Only reads; runs with the master switch off too. */
+async function checkRemovals(ctx: Ctx): Promise<void> {
+  const db = ctx.db<typeof schema>() as DB;
+  const rows = (await db.select().from(schema.gptAutoOrders).where(and(eq(schema.gptAutoOrders.state, "success"), sql`${schema.gptAutoOrders.note} LIKE '%"removal":"pending"%'`))) as Row[];
+  for (const r of rows) {
+    const since = noteOf(r).removalSince ?? r.updatedAt;
+    const step = (await db.select().from(schema.fulfillmentSteps).where(eq(schema.fulfillmentSteps.id, r.stepId)))[0] as Step | undefined;
+    const inst = step ? ((await db.select().from(schema.apiInstances).where(eq(schema.apiInstances.key, step.instanceKey)))[0] as Instance | undefined) : undefined;
+    const x = inst && r.taskNo ? await orbit.getSubscription(credsOf(ctx, inst), { taskNo: r.taskNo }) : null;
+    await recordRemoval(ctx, r.orderId, x?.r.ok ? x.cardRemoval : "", since);
+  }
+}
+
 type Captcha = { ok: boolean; reason: string; url: string; captchaId: string; expiresAt: string };
 const noCaptcha = (reason: string): Captcha => ({ ok: false, reason, url: "", captchaId: "", expiresAt: "" });
 /** The current captcha link, straight from the order's platform, only for this response (never stored, logged or cached). */
@@ -831,6 +872,34 @@ export async function gptCustomerActions(ctx: Ctx, orderIds: string[]): Promise<
     else if (r.state === "session") out.set(r.orderId, "session");
   }
   return out;
+}
+
+/**
+ * Where a GPT order is, in the customer's words (2026-12-26, the order page showed only 「履约处理中」 until the end):
+ * "" (not a GPT auto order, or done) | submitting | queued | retrying | processing | captcha | session | manual | cancelled.
+ * Never says why an order waits in the queue (a pause, the merchant balance, a breaker): that is the shop's business.
+ */
+export async function gptCustomerStages(ctx: Ctx, orderIds: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (orderIds.length === 0) return out;
+  const db = ctx.db<typeof schema>() as DB;
+  const rows = (await db.select({ orderId: schema.gptAutoOrders.orderId, state: schema.gptAutoOrders.state, queueReason: schema.gptAutoOrders.queueReason })
+    .from(schema.gptAutoOrders).where(inArray(schema.gptAutoOrders.orderId, orderIds))) as { orderId: string; state: string; queueReason: string }[];
+  for (const r of rows) out.set(r.orderId, customerStage(r.state, r.queueReason));
+  return out;
+}
+export function customerStage(state: string, queueReason: string): string {
+  switch (state) {
+    case "new": case "submitting": return "submitting";
+    case "queued": return /卡被拒|换卡/.test(queueReason) ? "retrying" : "queued";
+    // success: the row is written a moment before the order turns 已交付
+    case "submitted": case "success": return "processing";
+    case "captcha": return "captcha";
+    case "session": return "session";
+    case "failed": case "manual": case "unknown": return "manual";
+    case "cancelled": return "cancelled";
+    default: return "";
+  }
 }
 
 // ------------------------------------------------------------------ tick: resume + queue (every 5 minutes)
@@ -879,6 +948,7 @@ async function platformInstances(ctx: Ctx): Promise<{ type: string; inst: Instan
   return out;
 }
 export async function gptAutoTick(ctx: Ctx): Promise<{ resumed: boolean; ran: number; summary: string }> {
+  await checkRemovals(ctx);
   if (!(await gptAutoEnabled(ctx))) return { resumed: false, ran: 0, summary: "总开关没开" };
   const db = ctx.db<typeof schema>() as DB;
   // a run that died half-way: identity written → it may have been sent (unclear); else nothing went out

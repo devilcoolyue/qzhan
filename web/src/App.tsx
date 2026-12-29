@@ -21,7 +21,7 @@ import { capturePromoterClick, forgetPromoterAttribution, promoterAttribution, P
 import { ShareButton } from "./Share"; // 商品分享 (phase5-share.md)
 import { LotteryOrdersHint, LotteryOrderTag, LotteryPage, lotteryRoute } from "./Lottery"; // 抽奖转盘 L7
 import { THEMES, ThemeOptionButton, normalizeThemeId, type ThemeId } from "./themes";
-import { GptOrderActions } from "./GptOrderActions";
+import { GPT_ACTIVE_STAGES, GptOrderActions, GptProgress } from "./GptOrderActions";
 import { apiDoc, isHostedShop, isPageTemplate, shopTemplate, siteHost, siteName, siteOrigin } from "./brand"; // 去品牌化 (B 端清单第 1 步)
 import { lazyPage } from "./lazyPage";
 import { LiteShop } from "./LiteShop"; // 轻量版单页小店 (B 端清单第 2c 步)
@@ -204,7 +204,7 @@ const isQrPayKey = (k: string | null | undefined) => k === "alipay" || k === "we
 interface BrandT { id: number; name: string; subtitle: string; accent: string; logoUrl: string; isFeatured: number; categoryId: number | null; specs: SpecT[] }
 interface CategoryT { id: number; name: string; icon: string; description: string; specCount: number }
 interface ArticleT { id: number; title: string; category: string; excerpt: string; content: string; isPinned: number; readMinutes: number; publishedLabel: string; kind: string; coverKey: string }
-interface OrderT { id: string; gptAction?: string; email?: string; brandName: string; specName: string; fulfillmentName: string; paymentName: string; paymentMethod: string; paymentProof?: string | null; payableYuan: number; discountYuan: number; usdtAmount: string | null; status: string; agentRef?: string | null; deliveryCredential: string | null; deliveryCredentialType?: string; createdAt: number; paidAt: number | null; fulfillmentStartedAt: number | null; deliveredAt: number | null; updatedAt: number | null; couponCode: string | null; paymentStatus?: string; fulfillmentStatus?: string; emailStatus?: string; emailAnomaly?: boolean; couponHold?: boolean; holdStatus?: string; canNudge?: boolean; nudgeCooldownRemainingMin?: number; lastNudgeAt?: number | null; bundleId: string | null; cartId?: string | null }
+interface OrderT { id: string; gptAction?: string; gptStage?: string; email?: string; brandName: string; specName: string; fulfillmentName: string; paymentName: string; paymentMethod: string; paymentProof?: string | null; payableYuan: number; discountYuan: number; usdtAmount: string | null; status: string; agentRef?: string | null; deliveryCredential: string | null; deliveryCredentialType?: string; createdAt: number; paidAt: number | null; fulfillmentStartedAt: number | null; deliveredAt: number | null; updatedAt: number | null; couponCode: string | null; paymentStatus?: string; fulfillmentStatus?: string; emailStatus?: string; emailAnomaly?: boolean; couponHold?: boolean; holdStatus?: string; canNudge?: boolean; nudgeCooldownRemainingMin?: number; lastNudgeAt?: number | null; bundleId: string | null; cartId?: string | null }
 interface CardOpenAddOn { holderName: string; idNumber: string; phone: string; firstTopupUsd: number; kycValues: Record<string, string> }
 interface BundleCardApplication { id: string; holderName: string; firstTopupUsd: number; dueYuan: number; status: string; paymentStatus: string; fulfillmentStatus: string; cardLast4: string | null; createdAt: number }
 interface BundleDetailT { ok: boolean; reason: string; order: { status: string; paymentStatus: string; fulfillmentStatus: string }; cardApplications: BundleCardApplication[] }
@@ -2095,12 +2095,18 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
     setXunhuPending(false);
   };
 
+  const legacyGptEmpty = useRef(false);
   const lookupMut = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars: { poll?: boolean } | void) => {
+      // 2026-12-26: an automatic refresh skips the old GPT top-up lookup when it found nothing last time. Its empty
+      // answer counts as a wrong guess in the per-IP limit (server.ts looksFailed), so refreshing every few seconds
+      // would have the customer refused with 429 after a couple of minutes.
+      const skipLegacy = !!(vars && vars.poll) && legacyGptEmpty.current;
       const [standardResult, gptResult] = await Promise.allSettled([
         api.lookupOrders({ email: lkEmail, lookupPassword: lkPass }),
-        lookupGptSubscriptions({ email: lkEmail, lookupPassword: lkPass }),
+        skipLegacy ? Promise.resolve({ orders: [] as GptSubscriptionLookupRow[] }) : lookupGptSubscriptions({ email: lkEmail, lookupPassword: lkPass }),
       ]);
+      if (!skipLegacy && gptResult.status === "fulfilled") legacyGptEmpty.current = gptResult.value.orders.length === 0;
       const limited = [standardResult, gptResult].some((x) => x.status === "rejected" && (x.reason as { status?: number } | null)?.status === 429);
       return {
         standardOrders: standardResult.status === "fulfilled" ? standardResult.value.orders as unknown as OrderT[] : [],
@@ -2230,9 +2236,11 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
     const hasActiveOrder = (found ?? []).some((order) => order.status === "已提交" || order.status === "已支付" || order.status === "待支付")
       || (foundGpt ?? []).some((order) => !["成功", "失败"].includes(gptCustomerStatus(order)));
     if (section !== "orders" || !hasActiveOrder || !lkEmail || !lkPass) return;
+    // 2026-12-26: every 5 s while a GPT top-up is under way (the customer is watching it), else every 15 s
+    const gptBusy = (found ?? []).some((order) => order.status === "已支付" && GPT_ACTIVE_STAGES.includes(order.gptStage ?? ""));
     const timer = window.setInterval(() => {
-      if (!lookupMut.isPending) lookupMut.mutate();
-    }, 15_000);
+      if (!lookupMut.isPending && document.visibilityState !== "hidden") lookupMut.mutate({ poll: true });
+    }, gptBusy ? 5_000 : 15_000);
     return () => window.clearInterval(timer);
   }, [found, foundGpt, lkEmail, lkPass, lookupMut.isPending, section]);
 
@@ -3760,6 +3768,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                       <button type="button" onClick={() => setUsdtSheet({ kind: "order", id: o.id, email: lkEmail.trim(), secret: lkPass })} className="jelly-press mt-2 w-full rounded-full border-[2.5px] border-black bg-black py-2.5 text-[13px] font-black text-white">{t("usdt.open_sheet", "打开 USDT 付款")}</button>
                     ) : o.status === "已提交" && !o.paymentMethod.startsWith("agent_qr") ? <p className="mt-2 rounded-[14px] bg-[#f2f6fc] p-3 text-[12.5px] leading-relaxed text-[#43536e]">{o.paymentMethod === "usdt" ? t("orders.pay_hint_usdt", "请按订单金额完成 USDT 转账：选对网络，网络费用需要你自己承担，选错网络可能会丢失。") : t("orders.pay_hint_alipay", "请按订单金额完成支付宝付款，付款后等待确认。")}</p> : null}
                     <SelfCollectOrderExtras enabled={scOn} orderId={o.id} email={lkEmail.trim()} password={lkPass} />
+                    <GptProgress order={o} />
                     <GptOrderActions order={o} email={lkEmail} lookupPassword={lkPass} onChanged={() => lookupMut.mutate()} />
                     {o.couponHold ? <p className="mt-2 rounded-[14px] border-2 border-amber-300 bg-amber-50 p-3 text-[12.5px] font-semibold leading-relaxed text-amber-900">{t("orders.coupon_hold_notice", "本单优惠需要人工审核，正在审核中，审核通过后会继续办理，请稍等。")}</p> : null}
                     {o.holdStatus === "confirm_pending" || o.fulfillmentStatus === "等顾客确认" ? <p className="mt-2 rounded-[14px] border-2 border-amber-300 bg-amber-50 p-3 text-[12.5px] font-semibold leading-relaxed text-amber-900">{tz("等顾客确认：我们给你的邮箱发了一封确认邮件，点邮件里的「确认发货」后马上发货（链接 24 小时内有效）。")}</p> : null}

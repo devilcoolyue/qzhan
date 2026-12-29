@@ -33,7 +33,7 @@ function every(schedule: string, intervalSec: number): string {
   } catch {
     /* fall through */
   }
-  return intervalSec >= 3600 ? `每 ${intervalSec / 3600} 小时` : `每 ${Math.round(intervalSec / 60)} 分钟`;
+  return intervalSec >= 3600 ? `每 ${intervalSec / 3600} 小时` : intervalSec < 60 ? `每 ${intervalSec} 秒` : `每 ${Math.round(intervalSec / 60)} 分钟`;
 }
 
 export function JobsAdmin() {

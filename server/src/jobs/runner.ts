@@ -38,8 +38,11 @@ function isDue(job: JobDef, r: JobRow, at: Date): boolean {
   if (r.run_requested) return true;
   if (!r.enabled) return false;
   if (job.schedule.kind === "weekly") return weeklyDue(job.schedule, at, r.last_started_at);
-  const every = Math.max(60, r.interval_sec || job.schedule.seconds) * 1000;
-  return at.getTime() - (r.last_started_at ?? 0) >= every;
+  const every = Math.max(job.minSeconds ?? 60, r.interval_sec || job.schedule.seconds) * 1000;
+  // a job under a minute is checked every tick (15 s): a few seconds of slack, or a run started late in the last tick
+  // would wait a whole extra tick
+  const slack = every < 60_000 ? 5_000 : 0;
+  return at.getTime() - (r.last_started_at ?? 0) >= every - slack;
 }
 
 async function runOne(job: JobDef, r: JobRow): Promise<void> {

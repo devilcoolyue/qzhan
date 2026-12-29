@@ -202,6 +202,17 @@ describe("先修的 4 个问题", () => {
     expect(creates().length).toBe(1);
   });
 
+  test("the order page sees the step a GPT order is at (gptStage)", async () => {
+    addCard(11);
+    const id = await paidOrder();
+    const stageOf = async () => (await s.call("lookupOrders", { email: order(id).email, lookupPassword: "lookup-1234" })).orders.find((o: any) => o.id === id).gptStage;
+    expect(await stageOf()).toBe("processing");
+    up.results.set(step(id).external_id, { status: "succeeded", subscription_succeeded: true, subscriptionCancelled: true, payment: { amount: 19.99, currency: "USD" } });
+    await poll();
+    expect(order(id).status).toBe("已交付");
+    expect(await stageOf()).toBe("processing"); // row says success; the page goes by the order (已交付) from here
+  });
+
   test("the captcha link and the session sent back by getSubscription are stored nowhere", async () => {
     addCard(11);
     const id = await paidOrder();
@@ -212,6 +223,7 @@ describe("先修的 4 个问题", () => {
     expect(step(id).status).toBe("待人工");
     const looked = await s.call("lookupOrders", { email: order(id).email, lookupPassword: "lookup-1234" });
     expect(looked.orders.find((o: any) => o.id === id).gptAction).toBe("captcha");
+    expect(looked.orders.find((o: any) => o.id === id).gptStage).toBe("captcha");
     // the order page asks for the link: answered live, not kept
     const c = await s.call("customerGptCaptcha", { orderId: id, email: order(id).email, lookupPassword: "lookup-1234" });
     expect(c).toMatchObject({ ok: true, url: LINK, captchaId: "cap_1" });
@@ -250,6 +262,9 @@ describe("余额、暂停、恢复", () => {
     expect(refused).toMatchObject({ ok: false, reason: "sold_out: 暂时补货中" });
     const looked = await s.call("lookupOrders", { email: order(a).email, lookupPassword: "lookup-1234" });
     expect(looked.orders[0].gptAction).toBe("queued");
+    // the order page says 排队 without the reason (the shop's balance is not the customer's business)
+    expect(looked.orders[0].gptStage).toBe("queued");
+    expect(JSON.stringify(looked)).not.toContain("余额");
 
     await tick(); // still short: nothing moves
     expect(paths().filter((p) => MONEY.includes(p))).toEqual([]);
@@ -689,5 +704,116 @@ describe("取消自动代充会开一条待退款（审计 C，2026-10-31）", (
     expect(calls.filter((c) => MONEY.includes(c.path)).length).toBe(moneyBefore);
     expect((await s.call("adminGptAutoCancel", { apiKey: OWNER_KEY, orderId: id })).ok).toBe(false); // already cancelled
     expect((s.db.query("SELECT COUNT(*) n FROM refund_records WHERE order_id = ?").get(id) as any).n).toBe(1);
+  });
+});
+
+describe("自动删卡 (delete_card)", () => {
+  const removal = (id: string) => JSON.parse(row(id).note).removal;
+  const told = (id: string) => (s.db.query("SELECT COUNT(*) n FROM anomalies WHERE kind = 'gpt_card_removal' AND order_id = ?").get(id) as any).n;
+  const done = (extra: Record<string, unknown> = {}) => ({ status: "succeeded", subscription_succeeded: true, subscriptionCancelled: true, payment: { amount: 19.99, currency: "USD" }, ...extra });
+  const queries = () => calls.filter((c) => c.path === "getSubscription").length;
+
+  test("every submit asks for it, and a retry of the same identity sends the same value", async () => {
+    addCard(11);
+    up.create.push(() => json({ code: 59016, msg: "busy", data: null }));
+    await paidOrder();
+    await tick();
+    expect(creates().map((c) => c.body.delete_card)).toEqual([true, true]);
+    expect(creates()[0]!.idem).toBe(creates()[1]!.idem);
+  });
+
+  test("an identity written before this version is retried without it (the idempotency check compares it)", async () => {
+    addCard(11);
+    up.create.push(() => json({ code: 59016, msg: "busy", data: null }));
+    const id = await paidOrder();
+    s.db.query("UPDATE gpt_auto_orders SET note = '{}' WHERE order_id = ?").run(id);
+    await tick();
+    expect(creates().length).toBe(2);
+    expect("delete_card" in creates()[1]!.body).toBe(false);
+    up.results.set(step(id).external_id, done({ cardRemovalStatus: "not_requested" }));
+    await poll();
+    expect(order(id).status).toBe("已交付");
+    expect(told(id)).toBe(0);
+  });
+
+  test("a declined card: the new identity asks for it too", async () => {
+    addCard(11); addCard(22);
+    up.create.push(() => json({ code: 59005, msg: "card", data: null }));
+    await paidOrder();
+    expect(creates().map((c) => c.body.delete_card)).toEqual([true, true]);
+  });
+
+  test("removed at the success: written down, nobody is bothered, not asked again", async () => {
+    addCard(11);
+    const id = await paidOrder();
+    up.results.set(step(id).external_id, done({ cardRemovalStatus: "removed" }));
+    await poll();
+    expect(order(id).status).toBe("已交付");
+    expect(removal(id)).toBe("removed");
+    expect(told(id)).toBe(0);
+    const n = queries();
+    await tick();
+    expect(queries()).toBe(n);
+  });
+
+  test("no result yet: the customer gets the delivery at once, the 5-minute task finds the result, also with the switch off", async () => {
+    addCard(11);
+    const id = await paidOrder();
+    const task = step(id).external_id;
+    up.results.set(task, done());
+    await poll();
+    expect(order(id).status).toBe("已交付");
+    expect(removal(id)).toBe("pending");
+    await tick();
+    expect(removal(id)).toBe("pending");
+    expect(told(id)).toBe(0);
+    setting("gpt_auto_enabled", "0");
+    up.results.set(task, done({ cardRemovalStatus: "removed" }));
+    await tick();
+    expect(removal(id)).toBe("removed");
+    expect(told(id)).toBe(0);
+  });
+
+  test("failed: the owner is told which card, the order stays delivered", async () => {
+    addCard(11);
+    const id = await paidOrder();
+    up.results.set(step(id).external_id, done({ cardRemovalStatus: "failed" }));
+    await poll();
+    expect(order(id).status).toBe("已交付");
+    expect(removal(id)).toBe("failed");
+    expect((s.db.query("SELECT detail d FROM anomalies WHERE kind = 'gpt_card_removal' AND order_id = ?").get(id) as any).d).toContain("0011");
+  });
+
+  test("still unclear after 30 minutes: the owner is told once and the asking stops", async () => {
+    addCard(11);
+    const id = await paidOrder();
+    up.results.set(step(id).external_id, done({ cardRemovalStatus: "unknown" }));
+    await poll();
+    expect(removal(id)).toBe("pending");
+    const note = JSON.parse(row(id).note);
+    s.db.query("UPDATE gpt_auto_orders SET note = ? WHERE order_id = ?").run(JSON.stringify({ ...note, removalSince: Date.now() - 31 * 60_000 }), id);
+    await tick();
+    expect(removal(id)).toBe("unknown");
+    expect(told(id)).toBe(1);
+    const n = queries();
+    await tick();
+    expect(queries()).toBe(n);
+  });
+});
+
+describe("顾客看到的进度 (customerStage)", () => {
+  test("every row state maps to a customer step; the queue never says why", async () => {
+    const { customerStage } = await import("../src/modules/gpt_auto");
+    expect(customerStage("new", "")).toBe("submitting");
+    expect(customerStage("submitting", "")).toBe("submitting");
+    expect(customerStage("submitted", "")).toBe("processing");
+    expect(customerStage("success", "")).toBe("processing");
+    expect(customerStage("captcha", "")).toBe("captcha");
+    expect(customerStage("session", "")).toBe("session");
+    expect(customerStage("queued", "暂停中：商户余额不足，恢复后自动继续")).toBe("queued");
+    expect(customerStage("queued", "卡被拒，换卡重提")).toBe("retrying");
+    for (const st of ["failed", "manual", "unknown"]) expect(customerStage(st, "")).toBe("manual");
+    expect(customerStage("cancelled", "店主取消")).toBe("cancelled");
+    expect(customerStage("whatever", "")).toBe("");
   });
 });

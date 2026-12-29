@@ -37,10 +37,14 @@ export interface JobDef {
   startEnabled?: boolean;
   /** Always on in a hosted shop, whatever startEnabled says (core/hosted.ts hostedJobsOn) */
   hostedOn?: boolean;
+  /** Shortest interval allowed for this job in seconds (default 60). Only gpt-poll goes below a minute. */
+  minSeconds?: number;
   run: () => Promise<JobResult>;
 }
 
 const MIN = 60;
+// gpt-poll runs every 15 s; the old GPT top-up table is still asked once a minute
+let legacyGptPolledAt = 0;
 
 export const JOBS: JobDef[] = [
   {
@@ -262,12 +266,21 @@ export const JOBS: JobDef[] = [
     // top-ups stayed 执行中 (no success mail) until someone clicked 轮询.
     key: "gpt-poll",
     title: "上游发货状态回查（GPT 代充等）",
-    schedule: { kind: "interval", seconds: 1 * MIN }, // 2026-10-30: was 10 min; a finished GPT order waited up to 10 min for 已交付 and the email
+    // 2026-10-30: was 10 min; a finished GPT order waited up to 10 min for 已交付 and the email.
+    // 2026-12-26: every 15 s (the customer watches the order page); other suppliers are still asked once a minute
+    // (pollFulfillmentSteps), and OrbitCard allows one detail query per order at a time, each at most 10 s.
+    schedule: { kind: "interval", seconds: 15 },
+    minSeconds: 15,
     startEnabled: true,
     async run() {
       // new orders: any adapter step waiting upstream; old GPT top-up table until it is retired
-      const a = await callAction<{ ok: boolean; reason: string; polled: number; done: number; failed: number; waiting: number }>("adminPollFulfillment");
-      const b = await callAction<{ ok: boolean; reason: string; polled: number; delivered: number; failed: number; needManual: number }>("adminPollGptSubscriptions");
+      const a = await callAction<{ ok: boolean; reason: string; polled: number; done: number; failed: number; waiting: number }>("adminPollFulfillment", { otherMinSec: 60 });
+      // the old GPT top-up table: still once a minute (each call writes an audit row)
+      const legacyDue = Date.now() - legacyGptPolledAt >= 55_000;
+      if (legacyDue) legacyGptPolledAt = Date.now();
+      const b = legacyDue
+        ? await callAction<{ ok: boolean; reason: string; polled: number; delivered: number; failed: number; needManual: number }>("adminPollGptSubscriptions")
+        : { ok: true, reason: "skipped", polled: 0, delivered: 0, failed: 0, needManual: 0 };
       if (!a.ok) return { status: "error", summary: `接口失败：${a.reason}` };
       const failed = a.failed + (b.ok ? b.failed : 0);
       if (failed > 0) await notify(`fulfil-failed-${Date.now()}`, `有 ${failed} 个订单上游办理失败，顾客已付款，请到后台重新发起或退款。`, 0);

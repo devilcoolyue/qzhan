@@ -129,12 +129,13 @@ export const FulfillmentAdminActions = {
   }),
 
   adminPollFulfillment: defineAction({
-    request: z.object({ apiKey: z.string().optional() }),
+    // otherMinSec: the 15-second job asks other suppliers' steps at most this often (GPT 代充 every time)
+    request: z.object({ apiKey: z.string().optional(), otherMinSec: z.number().int().min(0).max(3600).optional() }),
     response: z.object({ ok: z.boolean(), reason: z.string(), polled: z.number(), done: z.number(), failed: z.number(), waiting: z.number() }),
     async handler(ctx, args) {
       const auth = await checkScope(ctx, args.apiKey, "orders:confirm_paid", "adminPollFulfillment");
       if (!auth.ok) return { ok: false, reason: auth.reason, polled: 0, done: 0, failed: 0, waiting: 0 };
-      const r = await pollFulfillmentSteps(ctx);
+      const r = await pollFulfillmentSteps(ctx, { otherMinSec: args.otherMinSec });
       ctx.invalidateQueries();
       return { ok: true, reason: "ok", ...r };
     },
