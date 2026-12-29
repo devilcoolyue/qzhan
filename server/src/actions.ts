@@ -407,7 +407,7 @@ export const DATABASE_FILE = "app.db";
 export const DATABASE_KIND = "sqlite";
 export const MIGRATION_HEAD = "0019_agent_commission_streams_and_activity_review";
 export const MIGRATION_COUNT = 19;
-function orderId() { return `SA-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`; }
+export function orderId() { return `SA-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`; }
 // 2026-10-20: cryptographically secure and always exactly n characters. It
 // builds admin keys, the owner key on rotation and attribution tokens; it used
 // Math.random (predictable) and often returned fewer characters than asked.
@@ -1377,6 +1377,8 @@ export async function processOneRestockTask(ctx: Ctx, taskId: number): Promise<b
   return true;
 }
 async function deductInventory(ctx: Ctx, order: typeof schema.orders.$inferSelect): Promise<{ ok: boolean; reason: string; credential: string | null }> {
+  // 兑换码 (2026-12-29): a code sold elsewhere is itself the unit of stock, the product's own count is for this shop's counter
+  if (order.paidSource === "redeem_code") return { ok: true, reason: "redeem_code", credential: null };
   const db = ctx.db<typeof schema>();
   const spec = (await db.select().from(schema.specs).where(eq(schema.specs.id, order.specId)))[0];
   if (!spec) return { ok: true, reason: "no_spec", credential: null };
@@ -1691,7 +1693,8 @@ async function enterPaidOne(ctx: Ctx, order: OrderRow, source: string) {
   }
   // 大单先放行: the money looks in, but nothing that big goes out on a machine's word (a person who confirmed it has already looked).
   // Same hold as a high risk score, so 「要处理」, the customer's 审核中 mail and the release all work as they do.
-  const bySomeone = source === "admin" || source === "admin_verify" || source === "agent_qr";
+  // a 兑换码 was made by the owner and paid for where it was sold
+  const bySomeone = source === "admin" || source === "admin_verify" || source === "agent_qr" || source === "redeem_code";
   const sandbox = !bySomeone && current.holdStatus !== "risk_released" ? await sandboxPaymentReason(ctx, current, source) : "";
   const big = sandbox || (!bySomeone && current.holdStatus !== "risk_released" ? await bigOrderReason(ctx, current) : "");
   if (big) {
@@ -2354,7 +2357,7 @@ async function runWatchdogScan(ctx: Ctx, actorType = "system", actorId = ""): Pr
       && !logs.some((l) => (l.templateKey === "order_paid" || l.templateKey === "order_in_review") && now() - l.createdAt < 12 * 3600_000);
     if (shouldSend && scen && scen.enabled === 1) {
       const brand = await brandFor(ctx, order.agentId);
-      const r = await emitEmail(ctx, "order_processing_reminder", order.email, { order_id: order.id, spec_name: order.specName }, order.id, { brand, lang: mailLangOf(order), buttonUrl: `${brand.site}/#/order/${order.id}` });
+      const r = await emitEmail(ctx, "order_processing_reminder", order.email, { order_id: order.id, spec_name: order.specName }, order.id, { brand, lang: mailLangOf(order), buttonUrl: orderPageUrl(brand.site, order) });
       if (r) emailsSent++;
     }
     await upsertAnomaly(ctx, { kind: "watchdog_stuck", orderId: order.id, title: `订单超时未完成 ${order.id}`, detail: `履约卡住 ${ageMin} 分钟（阈值 ${thresholdMin} 分钟）· 任务 ${t.id} 状态 ${t.status} · 履约 ${order.fulfillmentStatus}`, pinned: true, escalated: true, timeoutFlag: true, ageMinutes: ageMin });
@@ -2482,7 +2485,8 @@ async function runWatchdogScan(ctx: Ctx, actorType = "system", actorId = ""): Pr
     const windowStart = now() - 3600 * 1000;
     const recentOrders = activeOrders.filter((o) => o.createdAt > windowStart);
     const emailCounts: Record<string, number> = {};
-    for (const o of recentOrders) { emailCounts[o.email] = (emailCounts[o.email] || 0) + 1; }
+    // 兑换码: one buyer with several codes is a good customer, and each code was paid for where it was sold
+    for (const o of recentOrders) { if (o.paidSource !== "redeem_code") emailCounts[o.email] = (emailCounts[o.email] || 0) + 1; }
     for (const [em, cnt] of Object.entries(emailCounts)) {
       if (cnt >= 3) {
         await upsertAnomaly(ctx, { kind: "patrol_suspicious", title: `可疑：邮箱 ${em} 1小时内下了 ${cnt} 单`, detail: "", pinned: true, escalated: true });
@@ -2493,7 +2497,7 @@ async function runWatchdogScan(ctx: Ctx, actorType = "system", actorId = ""): Pr
       // 2026-10-29: a 0-yuan order fully covered by a coupon (paid_source coupon_zero) is the owner's own
       // giveaway, not a price bug; flagging it tripped the breaker and stopped those very orders
       const couponZero = o.payableYuan === 0 && o.paidSource === "coupon_zero" && (o.discountYuan ?? 0) > 0 && (o.discountYuan ?? 0) >= (o.baseYuan ?? 0);
-      if (!couponZero && (o.payableYuan <= 0 || o.payableYuan > 10000)) {
+      if (!couponZero && o.paidSource !== "redeem_code" && o.paymentMethod !== "redeem" && (o.payableYuan <= 0 || o.payableYuan > 10000)) {
         await upsertAnomaly(ctx, { kind: "patrol_suspicious", orderId: o.id, title: `可疑：订单 ${o.id} 金额异常 ¥${o.payableYuan}`, detail: o.email, pinned: true, escalated: true });
         patrol.suspicious++; patrolAnomalies++; escalated++;
       }
@@ -2608,6 +2612,8 @@ async function sendCardOpenedMail(ctx: Ctx, app: typeof schema.cardApplications.
     rows: [[ml(lang, "卡尾号"), `•••• ${last4}`], [ml(lang, "首充"), `$${app.firstTopupUsd}`, true], [ml(lang, "申请单号"), app.id]],
   });
 }
+/** The page a customer follows an order on: a 兑换码 order has its own (that buyer never set a 查单密码). */
+const orderPageUrl = (site: string, o: { id: string; paymentMethod?: string }) => (o.paymentMethod === "redeem" ? `${site}/#/redeem` : `${site}/#/order/${encodeURIComponent(o.id)}`);
 /** 退款已到账: one email per refund that reached the customer. */
 async function sendRefundMail(ctx: Ctx, order: OrderRow, amount: string, method: string) {
   const brand = await brandFor(ctx, order.agentId);
@@ -2618,11 +2624,11 @@ async function sendRefundMail(ctx: Ctx, order: OrderRow, amount: string, method:
   });
 }
 /** GPT 代充: succeeded / failed / needs the customer's verification. */
-export async function sendGptMail(ctx: Ctx, eventKey: "gpt_subscription_succeeded" | "gpt_subscription_failed" | "gpt_captcha_required" | "gpt_session_invalid", o: { id: string; email: string; planName?: string | null; planType?: string; agentId?: number | null }) {
+export async function sendGptMail(ctx: Ctx, eventKey: "gpt_subscription_succeeded" | "gpt_subscription_failed" | "gpt_captcha_required" | "gpt_session_invalid", o: { id: string; email: string; planName?: string | null; planType?: string; agentId?: number | null; redeem?: boolean }) {
   const brand = await brandFor(ctx, o.agentId);
   const plan = o.planName || o.planType || "ChatGPT 会员";
   return emitEmail(ctx, eventKey, o.email, { order_id: o.id, plan_name: plan, email: o.email, account: maskEmail(o.email) }, o.id, {
-    brand, buttonUrl: `${brand.site}/#/order/${o.id}`,
+    brand, buttonUrl: orderPageUrl(brand.site, { id: o.id, paymentMethod: o.redeem ? "redeem" : "" }),
     rows: [["订单号", o.id], ["套餐", plan], ["账号", maskEmail(o.email)]],
   });
 }
@@ -2778,7 +2784,7 @@ function legalTail(site: string, lang: MailLang, company?: string): string {
  * sends the versions it showed; none at all is refused, and a page still showing an older version (a new one took
  * effect while it was open) is sent back to reload. "" = fine.
  */
-async function checkoutLegalRefusal(ctx: Ctx, legal: { agreed: boolean; versions: Record<string, string> } | undefined): Promise<string> {
+export async function checkoutLegalRefusal(ctx: Ctx, legal: { agreed: boolean; versions: Record<string, string> } | undefined): Promise<string> {
   if ((await getSetting(ctx, "legal_consent_required", "1")).trim() !== "1") return "";
   if (!legal?.agreed || Object.keys(legal.versions ?? {}).length === 0) return "legal_required: 请先阅读并勾选同意服务条款、退款与交付政策和隐私政策";
   if (outdatedDocs(legal.versions, await currentVersions(ctx.db<typeof schema>())).length > 0) return "legal_outdated: 服务条款或政策刚更新了，请刷新页面看一下新版本再勾选同意";
@@ -2984,7 +2990,8 @@ async function deliveryMail(ctx: Ctx, opts: {
     if (isPlaceholderCredential(o.deliveryCredential)) { services.push(o.specName); continue; }
     groups.set(o.specName, [...(groups.get(o.specName) ?? []), o.deliveryCredential!]);
   }
-  const rows: MailRow[] = [[ml(lang, "订单号"), opts.ref], [ml(lang, "付款"), `¥${money2(opts.totalYuan)}`, true]];
+  const rows: MailRow[] = [[ml(lang, "订单号"), opts.ref]];
+  if (opts.delivered[0]?.paymentMethod !== "redeem") rows.push([ml(lang, "付款"), `¥${money2(opts.totalYuan)}`, true]); // a 兑换码 was paid for where it was sold
   for (const name of new Set(services)) rows.push([name, ml(lang, "已办理完成")]);
   if (!inline && groups.size > 0) rows.push([ml(lang, "卡密"), [...groups.values()].flat().map(maskCode).join(" · ")]);
   rows.push(...(opts.extraRows ?? []));
@@ -3000,7 +3007,7 @@ async function deliveryMail(ctx: Ctx, opts: {
     brand, lang, rows,
     codes: inline ? [...groups].map(([name, codes]) => ({ name, qty: `×${codes.length}`, codes })) : undefined,
     pending: opts.pendingCount ? words.pending : undefined,
-    buttonUrl: `${brand.site}/#/order/${encodeURIComponent(opts.lookupId)}`,
+    buttonUrl: orderPageUrl(brand.site, { id: opts.lookupId, paymentMethod: opts.delivered[0]?.paymentMethod }),
     ...(inline || groups.size === 0 ? {} : { intro: ml(lang, "这笔订单金额较大。为了你的安全，卡密没有写在邮件里，请点下面的按钮，输入查单密码后查看。"), buttonLabel: ml(lang, "查看卡密") }),
   });
   if (!r) return r;
@@ -4811,7 +4818,7 @@ async function sendProcessingNotices(ctx: Ctx): Promise<number> {
     const brand = await brandFor(ctx, o.agentId);
     const lang = mailLangOf(o);
     const r = await emitEmail(ctx, o.holdStatus === "risk_pending" ? "order_in_review" : "order_paid", o.email, { order_id: o.id, spec_name: o.specName }, o.id, {
-      brand, lang, buttonUrl: `${brand.site}/#/order/${o.id}`, rows: [[ml(lang, "订单号"), o.id], [ml(lang, "商品"), o.specName], [ml(lang, "付款"), `¥${money2(o.payableYuan)}`, true]],
+      brand, lang, buttonUrl: orderPageUrl(brand.site, o), rows: [[ml(lang, "订单号"), o.id], [ml(lang, "商品"), o.specName], ...(o.paymentMethod === "redeem" ? [] : [[ml(lang, "付款"), `¥${money2(o.payableYuan)}`, true] as MailRow])],
     });
     if (r) sent++;
   }

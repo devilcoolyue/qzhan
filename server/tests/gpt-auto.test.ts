@@ -15,6 +15,7 @@ const up = {
   create: [] as ((body: any) => Response | Promise<Response>)[],
   results: new Map<string, any>(), // task_no / client_order_no → getSubscription data
   declined: new Set<number>(), // cards with a declined authorization
+  settled: new Map<number, { settle_amount: string; auth_time?: string }[]>(), // a card's settlements when a test says so
   deleteFails: false,
 };
 const json = (data: unknown, status = 200) => Response.json(data, { status });
@@ -49,6 +50,7 @@ const upstream = Bun.serve({
         return ok({ card_id: body.card_id, status: "DELETED", refunded_amount: c?.balance ?? "0.00" });
       }
       case "cardTransaction":
+        if (body.transaction_type === "Settlement" && up.settled.has(body.card_id)) return ok({ list: up.settled.get(body.card_id)!.map((t, i) => ({ transaction_id: `ST-${i}`, card_id: body.card_id, transaction_type: "Settlement", status: "SUCCESS", settle_currency: "USD", ...t })), page: 1, page_size: 100, total: 1 });
         return ok({ list: up.declined.has(body.card_id) && body.transaction_type === "Authorization" ? [{ transaction_id: "T1", card_id: body.card_id, transaction_type: "Authorization", status: "DECLINED", auth_amount: "20.00", currency: "USD" }] : body.transaction_type === "Settlement" ? [{ transaction_id: "S1", card_id: body.card_id, transaction_type: "Settlement", status: "SETTLED", settle_amount: "19.99", settle_currency: "USD" }] : [], page: 1, page_size: 100, total: 0 });
       case "getCardFlow": return ok({ card_id: body.card_id, type: body.type, list: [], page: 1, page_size: 100, total: 0 });
       case "createSubscription": {
@@ -93,7 +95,7 @@ const addCard = (id: number, balance = "100.00", extra: Record<string, unknown> 
 beforeEach(() => {
   calls.length = 0;
   Object.assign(up, { available: "500.00", plansEnabled: true, regions: [{ code: "PH", default: true }, { code: "US", default: false }], create: [], deleteFails: false, nextCardId: 100 });
-  up.cards.clear(); up.results.clear(); up.declined.clear();
+  up.cards.clear(); up.results.clear(); up.declined.clear(); up.settled.clear();
   for (const t of ["gpt_auto_orders", "gpt_card_pool", "gpt_card_declines", "gpt_region_results", "gpt_upstream_ledger", "alert_throttle", "anomalies"]) s.db.exec(`DELETE FROM ${t}`);
   s.db.exec("DELETE FROM job_state WHERE key LIKE 'gpt_%'");
   s.db.query("INSERT INTO job_state (key, value) VALUES ('gpt_pool_seeded', '{\"at\":1}')").run();
@@ -463,6 +465,37 @@ describe("地区和结果", () => {
     up.results.set(step(b).external_id, { status: "succeeded", subscription_succeeded: true });
     await poll();
     expect((s.db.query("SELECT COUNT(*) n FROM anomalies WHERE kind = 'gpt_renewal_check' AND order_id = ?").get(b) as any).n).toBe(1);
+  });
+
+  test("the cost of an order is only what its own payment settled, not what else the same card paid", async () => {
+    addCard(11);
+    const costOf = (id: string) => (s.db.query("SELECT settled_micros s FROM gpt_region_results WHERE order_id = ?").get(id) as any).s;
+    const done = (id: string) => up.results.set(step(id).external_id, { status: "succeeded", subscription_succeeded: true, subscriptionCancelled: true, payment: { amount: 860, currency: "PHP" } });
+    const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+    // the owner paid something else with this card before and after the order (2026-12-25: 15.35 was booked as 49.55)
+    const a = await paidOrder();
+    up.settled.set(11, [{ settle_amount: "17.10", auth_time: at(-20 * 60_000) }, { settle_amount: "15.35", auth_time: at(0) }, { settle_amount: "17.10", auth_time: at(3 * 3600_000) }]);
+    done(a); await poll();
+    expect(costOf(a)).toBe(15_350_000);
+    expect((s.db.query("SELECT amount_micros a FROM gpt_upstream_ledger WHERE kind = 'subscription_settle' AND order_id = ?").get(a) as any).a).toBe(-15_350_000);
+    // not settled yet when it succeeded; the daily check finds it, again without the others
+    const b = await paidOrder();
+    up.settled.set(11, [{ settle_amount: "17.10", auth_time: at(-3600_000) }]);
+    up.settled.get(11)!.push({ settle_amount: "17.10", auth_time: at(-50 * 60_000) });
+    done(b); await poll();
+    expect(costOf(b)).toBeNull();
+    up.settled.get(11)!.push({ settle_amount: "15.40", auth_time: at(0) });
+    await s.call("adminGptReconcile", { apiKey: OWNER_KEY });
+    expect(costOf(b)).toBe(15_400_000);
+    // a platform that names no time: the only settlement counts, several do not
+    const c = await paidOrder();
+    up.settled.set(11, [{ settle_amount: "15.50" }]);
+    done(c); await poll();
+    expect(costOf(c)).toBe(15_500_000);
+    const d = await paidOrder();
+    up.settled.set(11, [{ settle_amount: "15.50" }, { settle_amount: "17.10" }]);
+    done(d); await poll();
+    expect(costOf(d)).toBeNull();
   });
 
   test("59004 invalid session: the customer gets an email and resubmits; a new identity is used", async () => {

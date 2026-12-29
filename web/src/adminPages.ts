@@ -59,6 +59,8 @@ export const ADMIN_GROUPS = [
     { key: "translations", label: "商品英文", desc: "商品名称、介绍的英文，自动翻译后可以手改", feature: "i18n", navHidden: true, parent: "products" },
     { key: "fulllib", label: "发货方式", desc: "顾客能选的发货方式：自动发卡密、人工发货……", navHidden: true, parent: "products", more: true },
     { key: "voucherpools", label: "卡密库存", subLabel: "卡密库存", desc: "每个商品还剩多少张卡密、放卡密（粘贴或上传）、低库存提醒", lite: true, operator: true },
+    // 兑换码 (2026-12-29): GPT 自动代充 sold as one-time codes on a 发卡平台
+    { key: "redeem", label: "兑换码", desc: "GPT 会员兑换码：批量生成、导出到发卡平台卖、看每张办到哪一步、作废", feature: "gpt_auto" },
     // 后台重整第 4 步：导入并进「卡密库存」（那页能粘贴、上传）
     // 2026-12-09: 平时放卡密在卡密库存那一格里（「放卡密、看卡密」）；这一页是一次放很多时用的，收进「更多」
     { key: "voucherimport", label: "批量放卡密", desc: "一次放很多卡密：粘贴或传文本文件，一行一张，重复的自动去掉", lite: true, operator: true, navHidden: true, parent: "voucherpools", more: true },

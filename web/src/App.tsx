@@ -22,6 +22,7 @@ import { ShareButton } from "./Share"; // 商品分享 (phase5-share.md)
 import { ProductCover } from "./ProductCover"; // 商品主图
 import { LotteryOrdersHint, LotteryOrderTag, LotteryPage, lotteryRoute } from "./Lottery"; // 抽奖转盘 L7
 import { THEMES, ThemeOptionButton, normalizeThemeId, type ThemeId } from "./themes";
+import { RedeemPage, redeemHome, redeemRoute } from "./Redeem"; // 兑换码 (2026-12-29)
 import { GPT_ACTIVE_STAGES, GptOrderActions, GptProgress } from "./GptOrderActions";
 import { apiDoc, isHostedShop, isPageTemplate, shopTemplate, siteHost, siteName, siteOrigin } from "./brand"; // 去品牌化 (B 端清单第 1 步)
 import { lazyPage } from "./lazyPage";
@@ -751,21 +752,32 @@ export function App() {
   const promoterRoute = () => (window.location.hash.startsWith("#/promoter/join") ? "join" : window.location.hash.startsWith("#/promoter") ? "portal" : "");
   const [promoterPage, setPromoterPage] = useState<string>(promoterRoute);
   const [, setLotteryHash] = useState(""); // 抽奖 L7: re-render when #/lottery opens or closes
+  const [, setRedeemHash] = useState(""); // 兑换码: the same for #/redeem
   // 轻量版单页小店: the shop's home is the single page; buying and order lookup use the classic pages
   const liteTemplate = shopTemplate();
   const isHomeHash = () => ["", "#", "#/"].includes(window.location.hash);
-  const [liteHome, setLiteHome] = useState(() => !!liteTemplate && isHomeHash());
+  // 兑换码 (2026-12-29): 「首页只做兑换」 makes the redeem page the shop's home the same way; 查订单 still opens from it (#/orders)
+  const redeemOnly = redeemHome();
+  const ownHome = !!liteTemplate || redeemOnly;
+  const [liteHome, setLiteHome] = useState(() => ownHome && isHomeHash());
   useEffect(() => {
-    if (!liteTemplate) return;
+    if (!ownHome) return;
     // by the hash the event went to, not the one there now (2026-12-03): 「查询订单」 sets #/orders, the borrowed page reads it and
     // clears it with replaceState before this event arrives, so the address already looked like home and the button did nothing
     // (huangshan, live: the click stayed on the single page)
     const onHash = (e: HashChangeEvent) => { if (["", "#", "#/"].includes(new URL(e.newURL).hash)) setLiteHome(true); };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, [liteTemplate]);
+  }, [ownHome]);
+  // the redeem home has no buttons that leave it (onBuy / onOrders below): any address but home and #/redeem does
   useEffect(() => {
-    const onHash = () => { setIsAdmin(window.location.hash.startsWith("#/admin") || window.location.hash === "#admin"); setIsPartner(window.location.hash.startsWith("#/partner")); setPromoterPage(promoterRoute()); setLotteryHash(window.location.hash.startsWith("#/lottery") ? window.location.hash : ""); };
+    if (!redeemOnly) return;
+    const onLeave = (e: HashChangeEvent) => { const to = new URL(e.newURL).hash; if (!["", "#", "#/"].includes(to) && redeemRoute(to) === null) setLiteHome(false); };
+    window.addEventListener("hashchange", onLeave);
+    return () => window.removeEventListener("hashchange", onLeave);
+  }, [redeemOnly]);
+  useEffect(() => {
+    const onHash = () => { setIsAdmin(window.location.hash.startsWith("#/admin") || window.location.hash === "#admin"); setIsPartner(window.location.hash.startsWith("#/partner")); setPromoterPage(promoterRoute()); setLotteryHash(window.location.hash.startsWith("#/lottery") ? window.location.hash : ""); setRedeemHash(redeemRoute() !== null ? "redeem" : ""); };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -805,13 +817,14 @@ export function App() {
   // 抽奖转盘 L7: #/lottery (my orders / after payment) and #/lottery/<signed link> (the email)
   const lottery = lotteryRoute();
   if (lottery) return <LotteryPage token={lottery.token} />;
+  if (redeemRoute() !== null || (redeemOnly && liteHome)) return <RedeemPage />;
   if (liteHome) {
     const onBuy = (id: number) => { setLiteHome(false); window.location.hash = `#/buy/${id}`; };
     const onOrders = () => { setLiteHome(false); window.location.hash = "#/orders"; };
     // 单页版 (lite-*) or 橱窗版 / 价目单版 (show-* / menu-*): each its own home page; the pages they borrow are below
     return liteTemplate.startsWith("lite-") ? <LiteShop template={liteTemplate} onBuy={onBuy} onOrders={onOrders} /> : <ShowcaseShop template={liteTemplate} onBuy={onBuy} onOrders={onOrders} />;
   }
-  return <StorefrontApp liteTemplate={liteTemplate} onLiteHome={liteTemplate ? () => { window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`); setLiteHome(true); } : undefined} />;
+  return <StorefrontApp liteTemplate={liteTemplate} onLiteHome={ownHome ? () => { window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`); setLiteHome(true); } : undefined} />;
 }
 
 function AdminGate() {

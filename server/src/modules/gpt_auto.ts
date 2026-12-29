@@ -24,18 +24,20 @@
 // bottom, one per core/gpt_platforms.ts row). OrbitCard is the first: its card pool, measured regions and reconciliation are its own.
 // Owners connect a platform on the GPT page (adminGptAutoConnect, a key they paste, write-only), test it, and pick a plan per product
 // (adminGptAutoBindSpec); a hosted shop's calls leave through the 中转.
-import { and, asc, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import {
-  audit, checkScope, decryptSecret, encryptSecret, executeStep, getSetting, GPT_RISK_NOTICE, orderFields,
-  refreshTaskAndOrder, sendGptMail, upsertAnomaly, verifyOrderLookup,
+  audit, checkScope, decryptSecret, encryptSecret, enterPaid, executeStep, getSetting, GPT_RISK_NOTICE, orderFields,
+  refreshTaskAndOrder, resolveAnomaly, sendGptMail, upsertAnomaly, verifyOrderLookup,
 } from "../actions";
 import { stepUp } from "../auth";
 import { emit as emitAlert } from "../core/alerts";
+import { changesOf, tx } from "../core/db";
 import { deliveryGate } from "../core/delivery_gate";
 import { GPT_PLATFORMS, gptInstanceKey, gptPlatformDef } from "../core/gpt_platforms";
 import { isHostedShop } from "../core/hosted";
 import { currentPlan } from "../core/plan";
 import { stateGet as runtimeStateGet } from "../core/job_state";
+import { transition } from "../core/order_state";
 import { checkGptValue, GPT_AUTO_DEFS, type GptSettingKind } from "../core/settings_registry";
 import { instanceInfo } from "../plugins/registry";
 import { configSecret, redactConfig, sealSecret } from "../plugins/secrets";
@@ -187,6 +189,17 @@ async function paidToday(ctx: Ctx, specIds: Set<number>): Promise<number> {
   const r = (await db.select({ n: sql<number>`count(*)` }).from(schema.orders)
     .where(and(inArray(schema.orders.specId, [...specIds]), gte(schema.orders.paidAt, bjDayStart(now())), eq(schema.orders.voided, 0))))[0];
   return Number(r?.n ?? 0);
+}
+/** paid_source of an order made from a 兑换码 (modules/redeem.ts) */
+export const REDEEM_SOURCE = "redeem_code";
+/** 每天最多卖几单 for an order from a 兑换码: as many others were sent to a platform today (北京时间) or are being sent right now. 0 = no limit. */
+async function overDailyCap(ctx: Ctx, orderId: string): Promise<boolean> {
+  const cap = Math.floor(await settingNum(ctx, "gpt_daily_cap"));
+  if (cap <= 0) return false;
+  const db = ctx.db<typeof schema>() as DB;
+  const r = (await db.select({ n: sql<number>`count(*)` }).from(schema.gptAutoOrders)
+    .where(and(sql`${schema.gptAutoOrders.orderId} != ${orderId}`, or(gte(schema.gptAutoOrders.submittedAt, bjDayStart(now())), eq(schema.gptAutoOrders.state, "submitting")))))[0];
+  return Number(r?.n ?? 0) >= cap;
 }
 /**
  * What the storefront shows on each GPT spec instead of 「下单」, and why new orders are refused (one function for both sides):
@@ -397,10 +410,17 @@ async function hadDeclinedAuth(c: Creds, cardId: number, aroundMs: number): Prom
   const x = await orbit.cardTransactions(c, cardId, iso(aroundMs - 30 * MIN), iso(aroundMs + 30 * MIN), "Authorization");
   return x.items.some((t) => /declin|fail|reject|refus/i.test(t.status));
 }
-async function settledCost(c: Creds, cardId: number, fromMs: number): Promise<number | null> {
+/**
+ * What one order cost on its card. A pool card pays for several orders, and its owner may pay with it too, so only what was authorized
+ * while this order ran (submitted → result) counts. It used to add up everything settled on the card since the order: the first real
+ * order came out at $49.55 instead of $15.35, above the plan's limit, and every later order would have gone to a person (2026-12-29).
+ * A settlement without a time counts only when it is the only one; nothing certain → null (the plan's own 预计扣款 is used).
+ */
+async function settledCost(c: Creds, cardId: number, fromMs: number, toMs: number): Promise<number | null> {
   const x = await orbit.cardTransactions(c, cardId, new Date(fromMs - 30 * MIN).toISOString(), new Date(now() + MIN).toISOString(), "Settlement");
-  const amounts = x.items.map((t) => t.settleMicros ?? t.authMicros).filter((v): v is number => v != null && v !== 0).map(Math.abs);
-  return amounts.length ? amounts.reduce((s, v) => s + v, 0) : null;
+  const items = x.items.map((t) => ({ at: t.authMs, amount: Math.abs(t.settleMicros ?? t.authMicros ?? 0) })).filter((t) => t.amount > 0);
+  const mine = items.length === 1 && items[0]!.at == null ? items : items.filter((t) => t.at != null && t.at >= fromMs - 2 * MIN && t.at <= toMs + 2 * MIN);
+  return mine.length ? mine.reduce((s, t) => s + t.amount, 0) : null;
 }
 /** One proven decline on a card: its counters, then the two breakers (card retires at 2; 3 cards in 60 minutes pause all). */
 async function recordDecline(ctx: Ctx, cardId: number, orderId: string, source: string): Promise<void> {
@@ -509,6 +529,8 @@ export async function gptAutoExecute(ctx: Ctx, step: Step, order: Order, inst: I
   if (!gptPlatformListed(ctx, inst.type)) return finish(ctx, id, "manual", { outcome: "manual", reason: `${platformName(inst.type)} 已被平台下架，这一单没有提交，请人工办理或在后台换一个代充平台` });
   const pause = await gptPause(ctx, inst.type);
   if (pause) return queue(ctx, id, `暂停中：${pauseLabel(inst.type, pause.reason)}，恢复后自动继续`, true);
+  // 兑换码 (2026-12-29): the code was sold somewhere else, so 今日已售完 cannot stop it at the counter; over the daily cap it waits in line
+  if (order.paidSource === REDEEM_SOURCE && (await overDailyCap(ctx, id))) return queue(ctx, id, "今天的名额用完了，明天自动继续", true);
   const planType = spec?.upstreamCode ?? "";
   if (!engine.isPlanCode(planType)) return finish(ctx, id, "manual", { outcome: "manual", reason: `商品还没选 ${platformName(inst.type)} 的套餐（后台「GPT 自动代充」第 2 步），这一单请人工办理` });
 
@@ -675,7 +697,7 @@ async function orbitExecute(ctx: Ctx, a: GptRun): Promise<StepResult> {
       return queue(ctx, id, "OrbitCard 暂停接单", true);
     case "session": {
       await patchRow(ctx, id, nextAttempt(row, null));
-      await sendGptMail(ctx, "gpt_session_invalid", { id, email: order.email, planName: order.specName, agentId: order.agentId });
+      await sendGptMail(ctx, "gpt_session_invalid", { id, email: order.email, planName: order.specName, agentId: order.agentId, redeem: order.paidSource === REDEEM_SOURCE });
       return finish(ctx, id, "session", { outcome: "manual", reason: "顾客的 ChatGPT session 已失效，等顾客在订单页重新提交", customerAction: "session" });
     }
     case "card":
@@ -708,6 +730,10 @@ async function orbitExecute(ctx: Ctx, a: GptRun): Promise<StepResult> {
 }
 
 async function manualRefund(ctx: Ctx, order: Order, row: Row, why: string): Promise<StepResult> {
+  if (order.paidSource === REDEEM_SOURCE) {
+    await upsertAnomaly(ctx, { kind: "gpt_refund_todo", orderId: order.id, title: `兑换码没办成 ${order.id}`, detail: `${why}（用过的卡尾号：${(await lastFours(ctx, tried(row))).join("、") || "无"}）。没有扣款，顾客可以在兑换页用同一张码再试。要退钱就在卖码的平台退，再到后台「兑换码」作废这张码。`, pinned: true, escalated: true });
+    return finish(ctx, order.id, "manual", { outcome: "manual", reason: `${why}，等顾客重试或人工处理` });
+  }
   await upsertAnomaly(ctx, { kind: "gpt_refund_todo", orderId: order.id, title: `GPT 代充没办成，待退款 ${order.id}`, detail: `${why}（用过的卡尾号：${(await lastFours(ctx, tried(row))).join("、") || "无"}）。顾客已付款 ¥${order.payableYuan}，请手动办理或退款。`, pinned: true, escalated: true });
   return finish(ctx, order.id, "manual", { outcome: "manual", reason: `${why}，转人工：请手动办理或退款` });
 }
@@ -741,7 +767,7 @@ async function orbitQuery(ctx: Ctx, step: Step, order: Order, inst: Instance, sp
   const planType = row?.planType || spec?.upstreamCode || "";
   if (x.succeeded === true) {
     if (row) {
-      const settled = cardId != null ? await settledCost(c, cardId, submittedAt) : null;
+      const settled = cardId != null ? await settledCost(c, cardId, submittedAt, now()) : null;
       await db.insert(schema.gptRegionResults).values({ orderId: order.id, attempt: row.attempt, planType, region: row.regionSet ? row.region : "", outcome: "succeeded", paymentAmountMicros: x.paymentAmountMicros, paymentCurrency: x.paymentCurrency, settledMicros: settled, cardId, createdAt: now() }).onConflictDoNothing();
       if (cardId != null) {
         await db.update(schema.gptCardPool).set({ successCount: sql`${schema.gptCardPool.successCount} + 1`, consecutiveDeclines: 0, updatedAt: now() }).where(eq(schema.gptCardPool.providerCardId, cardId));
@@ -791,7 +817,7 @@ async function orbitQuery(ctx: Ctx, step: Step, order: Order, inst: Instance, sp
     const isNew = !!row && row.captchaId !== x.captcha.id;
     if (row && isNew) {
       await patchRow(ctx, order.id, { state: "captcha", captchaId: x.captcha.id });
-      if (step.status === "待人工") await sendGptMail(ctx, "gpt_captcha_required", { id: order.id, email: order.email, planName: order.specName, agentId: order.agentId });
+      if (step.status === "待人工") await sendGptMail(ctx, "gpt_captcha_required", { id: order.id, email: order.email, planName: order.specName, agentId: order.agentId, redeem: order.paidSource === REDEEM_SOURCE });
     }
     return { outcome: "manual", reason: "需要完成人机验证", customerAction: "captcha", data: { captchaId: x.captcha.id } };
   }
@@ -838,7 +864,69 @@ async function checkRemovals(ctx: Ctx): Promise<void> {
   }
 }
 
-type Captcha = { ok: boolean; reason: string; url: string; captchaId: string; expiresAt: string };
+/** The text a customer copied from chatgpt.com/api/auth/session, checked: a JSON object with an access token that is not about to run out. */
+export function readSession(text: string): { ok: true; session: Record<string, unknown>; account: string } | { ok: false; reason: string } {
+  let parsed: Record<string, unknown> | null = null;
+  try { const v = JSON.parse(text); parsed = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null; } catch { parsed = null; }
+  if (!parsed || typeof parsed.accessToken !== "string" || parsed.accessToken.split(".").length !== 3) return { ok: false, reason: "bad_session: 内容不对。请登录 chatgpt.com 后打开 chatgpt.com/api/auth/session，把页面上的全部内容复制粘贴进来" };
+  const exp = Date.parse(String(parsed.expires ?? ""));
+  if (Number.isFinite(exp) && exp < now() + 30 * MIN) return { ok: false, reason: "expired: 这份 Session 已经过期或马上过期，请重新登录 ChatGPT 后再复制一次" };
+  return { ok: true, session: parsed, account: maskEmail((parsed.user as Record<string, unknown> | undefined)?.email) };
+}
+
+/** How often one 兑换码 may be tried again by its customer; after that a person looks at it. */
+export const REDEEM_MAX_ATTEMPTS = 6;
+export type RedeemProgress = { stage: string; account: string; canResubmit: boolean; /** waits for tomorrow's 每天最多卖几单 */ tomorrow: boolean; /** the platform said the renewal is cancelled */ renewalOff: boolean };
+/** Where a 兑换码's order is, for its customer. canResubmit = nothing was charged for sure and the code may be tried again with a new session. */
+export async function redeemProgress(ctx: Ctx, order: Order): Promise<RedeemProgress> {
+  const row = await rowOf(ctx, order.id);
+  // no row yet: the order was made a moment ago, or the site is stopped (熔断) and it goes on by itself
+  if (!row) return { stage: order.status === "已提交" || order.fulfillmentStatus === "执行中" ? "submitting" : "queued", account: "", canResubmit: false, tomorrow: false, renewalOff: false };
+  const again = order.status === "已支付" && ["session", "failed", "manual"].includes(row.state) && row.attempt < REDEEM_MAX_ATTEMPTS;
+  return { stage: customerStage(row.state, row.queueReason), account: noteOf(row).account ?? "", canResubmit: again, tomorrow: row.state === "queued" && /明天/.test(row.queueReason), renewalOff: row.subscriptionCancelled === "true" };
+}
+/**
+ * The same 兑换码 again with a new session (maybe another ChatGPT account): only after a certain "no" (session, failed, manual), never
+ * while the platform may have taken the order (submitted, captcha, unknown). A new identity, and the cards refused for the last account
+ * may be tried again. Claimed in one step, so two clicks make one attempt. The caller runs the step (redeemRun).
+ */
+export async function redeemResubmit(ctx: Ctx, order: Order, session: Record<string, unknown>, account: string): Promise<{ ok: boolean; reason: string }> {
+  const row = await rowOf(ctx, order.id);
+  if (!row || !(await redeemProgress(ctx, order)).canResubmit) return { ok: false, reason: row && row.attempt >= REDEEM_MAX_ATTEMPTS ? "too_many: 这张兑换码试的次数太多了，请联系卖家处理" : "not_waiting: 这张兑换码正在办理，现在不用重新提交" };
+  const db = ctx.db<typeof schema>() as DB;
+  const sealed = await encryptSecret(JSON.stringify({ session_json: JSON.stringify(session) }));
+  // the place in line and the new session are one write: the 5-minute round must never take the order up with the old session
+  const claimed = tx(ctx, () => {
+    const r = db.update(schema.gptAutoOrders)
+      .set({ ...(row.state === "session" ? {} : nextAttempt(row, null)), cardsTried: "[]", state: "queued", queueReason: "顾客重新提交了 session", queuedAt: now(), result: "", note: JSON.stringify({ account }), updatedAt: now() })
+      .where(and(eq(schema.gptAutoOrders.orderId, order.id), eq(schema.gptAutoOrders.state, row.state), eq(schema.gptAutoOrders.attempt, row.attempt))).run();
+    if (changesOf(r) !== 1) return false;
+    db.update(schema.orders).set({ secretFieldsEnc: sealed, updatedAt: now() }).where(eq(schema.orders.id, order.id)).run();
+    return true;
+  });
+  if (!claimed) return { ok: false, reason: "not_waiting: 这张兑换码正在办理，现在不用重新提交" };
+  await db.update(schema.fulfillmentSteps).set({ status: "排队", lastError: "顾客重新提交了 session" }).where(eq(schema.fulfillmentSteps.id, row.stepId));
+  await closeFailureTodos(ctx, order.id);
+  await audit(ctx, "customer", "gpt_auto.session_resubmitted", order.id, { fromState: row.state, via: "redeem" }, { operatorType: "customer" });
+  return { ok: true, reason: "ok" };
+}
+/** The to-dos that say this order went wrong, whichever instance they name (resolveAnomaly wants the exact one). */
+async function closeFailureTodos(ctx: Ctx, orderId: string): Promise<void> {
+  const db = ctx.db<typeof schema>() as DB;
+  await db.update(schema.anomalies).set({ resolvedAt: now(), updatedAt: now() })
+    .where(and(eq(schema.anomalies.orderId, orderId), inArray(schema.anomalies.kind, ["fulfillment_failed", "gpt_refund_todo", "patrol_fulfillment_failed"]), isNull(schema.anomalies.resolvedAt)));
+}
+export async function redeemRun(ctx: Ctx, orderId: string): Promise<void> {
+  const row = await rowOf(ctx, orderId);
+  if (!row) return;
+  await executeStep(ctx, row.stepId);
+  await refreshTaskAndOrder(ctx, orderId);
+}
+export async function redeemCaptcha(ctx: Ctx, orderId: string): Promise<Captcha> {
+  return liveCaptcha(ctx, orderId);
+}
+
+export type Captcha = { ok: boolean; reason: string; url: string; captchaId: string; expiresAt: string };
 const noCaptcha = (reason: string): Captcha => ({ ok: false, reason, url: "", captchaId: "", expiresAt: "" });
 /** The current captcha link, straight from the order's platform, only for this response (never stored, logged or cached). */
 async function liveCaptcha(ctx: Ctx, orderId: string): Promise<Captcha> {
@@ -902,6 +990,26 @@ export function customerStage(state: string, queueReason: string): string {
   }
 }
 
+/** Stop an order nothing was charged for: queued, failed, waiting for a person or for a new session. The customer's session is wiped. */
+export async function cancelGptOrder(ctx: Ctx, orderId: string): Promise<{ ok: true; fromState: string } | { ok: false; reason: string }> {
+  const db = ctx.db<typeof schema>() as DB;
+  const row = await rowOf(ctx, orderId);
+  if (!row) return { ok: false, reason: "not_found: 这一单不是 GPT 自动代充单" };
+  const cancellable = ["queued", "failed", "manual", "session", "new"];
+  if (!cancellable.includes(row.state)) return { ok: false, reason: `not_cancellable: 现在是「${row.state}」，上游可能已受理，不能取消；等结果或先去 OrbitCard 查原单` };
+  const claim = await db.update(schema.gptAutoOrders).set({ state: "cancelled", queueReason: "店主取消", updatedAt: now() })
+    .where(and(eq(schema.gptAutoOrders.orderId, row.orderId), inArray(schema.gptAutoOrders.state, cancellable))).run();
+  if (Number((claim as { changes?: number }).changes ?? 0) !== 1) return { ok: false, reason: "changed: 这一单刚刚有变化，刷新后再试" };
+  await db.update(schema.fulfillmentSteps).set({ status: "failed", lastError: "店主取消了自动代充" }).where(eq(schema.fulfillmentSteps.id, row.stepId));
+  await db.update(schema.orders).set({ secretFieldsEnc: "" }).where(eq(schema.orders.id, row.orderId));
+  await refreshTaskAndOrder(ctx, row.orderId);
+  // 兑换码: the money is where the code was sold, so nothing is paid back here; the code ends with its order
+  transition(ctx, "order", row.orderId, { where: eq(schema.orders.paidSource, REDEEM_SOURCE), set: { voided: 1, paymentStatus: "已作废", fulfillmentStatus: "已作废" } });
+  await db.update(schema.gptRedeemCodes).set({ status: "void", voidedAt: now() }).where(and(eq(schema.gptRedeemCodes.orderId, row.orderId), eq(schema.gptRedeemCodes.status, "used")));
+  await closeFailureTodos(ctx, row.orderId);
+  return { ok: true, fromState: row.state };
+}
+
 // ------------------------------------------------------------------ tick: resume + queue (every 5 minutes)
 
 /** The platform (instance type) each order row goes to, by its step's instance. */
@@ -926,6 +1034,7 @@ async function runQueued(ctx: Ctx): Promise<number> {
     if (await gptPause(ctx, type)) { stopped.add(type); continue; }
     const order = (await db.select().from(schema.orders).where(eq(schema.orders.id, r.orderId)))[0] as Order | undefined;
     if (!order || order.status !== "已支付") { await patchRow(ctx, r.orderId, { state: "manual", queueReason: "订单已不是已支付" }); continue; }
+    if (order.paidSource === REDEEM_SOURCE && (await overDailyCap(ctx, order.id))) continue; // it keeps its place until tomorrow
     const res = await executeStep(ctx, r.stepId);
     await refreshTaskAndOrder(ctx, r.orderId);
     ran++;
@@ -951,6 +1060,10 @@ export async function gptAutoTick(ctx: Ctx): Promise<{ resumed: boolean; ran: nu
   await checkRemovals(ctx);
   if (!(await gptAutoEnabled(ctx))) return { resumed: false, ran: 0, summary: "总开关没开" };
   const db = ctx.db<typeof schema>() as DB;
+  // 兑换码: an order written but never started (the server stopped in between) goes on here; its code is already used
+  for (const o of (await db.select().from(schema.orders).where(and(eq(schema.orders.paymentMethod, "redeem"), eq(schema.orders.status, "已提交"), eq(schema.orders.voided, 0)))) as Order[]) {
+    if (now() - o.createdAt >= MIN) await enterPaid(ctx, o, REDEEM_SOURCE);
+  }
   // a run that died half-way: identity written → it may have been sent (unclear); else nothing went out
   for (const r of (await db.select().from(schema.gptAutoOrders).where(eq(schema.gptAutoOrders.state, "submitting"))) as Row[]) {
     if (now() - r.updatedAt < 10 * MIN) continue;
@@ -1143,7 +1256,8 @@ export async function gptReconcile(ctx: Ctx, force = false): Promise<{ ran: bool
   // 2. successes without a settlement yet: fill the real cost in
   const open = (await db.select().from(schema.gptRegionResults).where(and(eq(schema.gptRegionResults.outcome, "succeeded"), gte(schema.gptRegionResults.createdAt, since)))) as (typeof schema.gptRegionResults.$inferSelect)[];
   for (const r of open.filter((x) => x.settledMicros == null && x.cardId != null)) {
-    const s = await settledCost(c, r.cardId!, r.createdAt);
+    const o = await rowOf(ctx, r.orderId);
+    const s = await settledCost(c, r.cardId!, o?.attempt === r.attempt && o.submittedAt ? o.submittedAt : r.createdAt - 30 * MIN, r.createdAt);
     if (s != null) {
       await db.update(schema.gptRegionResults).set({ settledMicros: s }).where(eq(schema.gptRegionResults.id, r.id));
       await ledger(ctx, { kind: "subscription_settle", amountMicros: -s, cardId: r.cardId, orderId: r.orderId, idemKey: `gpt-settle-${r.orderId}-a${r.attempt}`, note: "对账时补记的卡上清算" });
@@ -1318,21 +1432,12 @@ export const GptAutoActions = {
     async handler(ctx, args) {
       const auth = await checkScope(ctx, args.apiKey, "orders:confirm_paid", "adminGptAutoCancel");
       if (!auth.ok) return { ok: false, reason: auth.reason };
-      const db = ctx.db<typeof schema>() as DB;
-      const row = await rowOf(ctx, args.orderId);
-      if (!row) return { ok: false, reason: "not_found: 这一单不是 GPT 自动代充单" };
-      const cancellable = ["queued", "failed", "manual", "session", "new"];
-      if (!cancellable.includes(row.state)) return { ok: false, reason: `not_cancellable: 现在是「${row.state}」，上游可能已受理，不能取消；等结果或先去 OrbitCard 查原单` };
-      const claim = await db.update(schema.gptAutoOrders).set({ state: "cancelled", queueReason: "店主取消", updatedAt: now() })
-        .where(and(eq(schema.gptAutoOrders.orderId, row.orderId), inArray(schema.gptAutoOrders.state, cancellable))).run();
-      if (Number((claim as { changes?: number }).changes ?? 0) !== 1) return { ok: false, reason: "changed: 这一单刚刚有变化，刷新后再试" };
-      await db.update(schema.fulfillmentSteps).set({ status: "failed", lastError: "店主取消了自动代充" }).where(eq(schema.fulfillmentSteps.id, row.stepId));
-      await db.update(schema.orders).set({ secretFieldsEnc: "" }).where(eq(schema.orders.id, row.orderId));
-      await refreshTaskAndOrder(ctx, row.orderId);
+      const r = await cancelGptOrder(ctx, args.orderId);
+      if (!r.ok) return { ok: false, reason: r.reason };
       // the customer paid: a pending refund (待处理, the refund list in 交易中心) and an owner alert. No money moves by
       // itself; the owner pays it back and marks it 已到账, which runs the foundation refund pipeline (adminUpdateRefundStatus).
-      const refundId = await openPendingRefund(ctx, row.orderId, auth.caller.operatorType);
-      await audit(ctx, auth.caller.operatorType, "gpt_auto.cancelled", row.orderId, { fromState: row.state, refundId }, { operatorType: auth.caller.operatorType, operatorId: auth.caller.operatorId });
+      const refundId = await openPendingRefund(ctx, args.orderId, auth.caller.operatorType);
+      await audit(ctx, auth.caller.operatorType, "gpt_auto.cancelled", args.orderId, { fromState: r.fromState, refundId }, { operatorType: auth.caller.operatorType, operatorId: auth.caller.operatorId });
       return { ok: true, reason: "ok", refundId };
     },
   }),

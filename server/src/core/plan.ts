@@ -105,7 +105,7 @@ export const PLAN_FEATURES: Record<string, FeatureDef> = {
   usdt_auto: { label: "USDT 自动到账", plan: "pro", switches: ["usdt_engine_enabled"] },
   alipay_official: { label: "官方支付宝", plan: "pro", actions: ["adminSaveAlipayAccount", "adminSwitchAlipayAccount", "adminSetAlipayWapFeeRate", "adminAlipaySelfTest"], switches: ["alipay_page_pay_enabled"] },
   child_agents: { label: "二级合作伙伴", plan: "flagship", actions: ["agentCreateChild", "agentSetChildShare", "adminSetChildShare"] },
-  gpt_auto: { label: "GPT 自动代充", plan: "flagship", actions: [/^adminGptAuto/], switches: ["gpt_auto_enabled"] },
+  gpt_auto: { label: "GPT 自动代充", plan: "flagship", actions: [/^adminGptAuto/, /^adminRedeem/], switches: ["gpt_auto_enabled"] },
   sourced: { label: "选品池和手动发货", plan: "flagship", actions: [/Sourced/], switches: ["sourced_manual_delivery_enabled"] },
   // 2026-12-12 店主自带 AI，功能按本店的套餐和每把密钥的权限开放。
   ai_operator: { label: "AI 托管", plan: "lite", actions: [/AiOperator/, /^adminAi(Manual|Todo|Note|Request)/] },

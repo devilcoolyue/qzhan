@@ -244,6 +244,8 @@ export const STEP_UP_ACTIONS = new Set([
   "adminCreateAiOperatorKey",
   // GPT 自动代充 (2026-10-28): lifting a pause lets money move again
   "adminGptAutoResume",
+  // 兑换码 (2026-12-29): a code is worth a paid order, so making and showing them needs a fresh code
+  "adminRedeemGenerate", "adminRedeemExport",
   // 合作伙伴自有域名 (2026-10-29): the Cloudflare key; an agent unbinding its domain
   "adminSetCfSaasKeys", "agentRemoveDomain",
   // (authSetPassword checks step-up itself: only when changing an existing password, never at first setup)

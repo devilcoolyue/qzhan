@@ -5,6 +5,14 @@
 
 import { gptPlatformFetch } from "../core/upstream_hosts"; // a hosted shop's calls leave through the 中转 (2026-11-09)
 
+/** An OrbitCard time in ms: RFC 3339, or "YYYY-MM-DD HH:mm:ss" which its docs define as UTC. null = none or not a time. */
+export function orbitTime(v: unknown): number | null {
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  const ms = Date.parse(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(s) ? `${s.replace(" ", "T")}Z` : s);
+  return Number.isFinite(ms) ? ms : null;
+}
+
 export interface CardProvider {
   readonly type: string;
   createCard(args: {
@@ -370,6 +378,8 @@ export const orbit = {
         settleMicros: toMicros(t.settle_amount ?? t.settlement_amount ?? t.clearing_amount),
         settleCurrency: String(t.settle_currency ?? t.settlement_currency ?? t.currency ?? ""),
         merchant: String(t.merchant ?? t.merchant_name ?? ""),
+        /** when the payment was authorized (a settlement keeps the time of its authorization); null = not given */
+        authMs: orbitTime(t.auth_time),
       })),
     };
   },

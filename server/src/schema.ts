@@ -1429,6 +1429,21 @@ export const gptAutoOrders = sqliteTable("gpt_auto_orders", {
   createdAt: integer("created_at").notNull().default(0),
   updatedAt: integer("updated_at").notNull().default(0),
 });
+// 0226 兑换码 (modules/redeem.ts)
+export const gptRedeemCodes = sqliteTable("gpt_redeem_codes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  codeHash: text("code_hash").notNull(),
+  codeEnc: text("code_enc").notNull(),
+  tail: text("tail").notNull(), // the last 4 characters, for lists
+  batch: text("batch").notNull(),
+  specId: integer("spec_id").notNull(),
+  status: text("status", { enum: ["unused", "used", "void"] }).notNull().default("unused"),
+  orderId: text("order_id").notNull().default(""), // the order it became
+  note: text("note").notNull().default(""),
+  createdAt: integer("created_at").notNull(),
+  usedAt: integer("used_at"),
+  voidedAt: integer("voided_at"),
+});
 export const gptRegionResults = sqliteTable("gpt_region_results", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   orderId: text("order_id").notNull(),

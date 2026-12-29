@@ -214,6 +214,9 @@ export const ACTION_CATEGORIES: Record<string, ActionCategory> = {
   // storefront / customer
   reportTurnstileError: "public_read", previewCartCoupon: "public_read", getLegalDocument: "public_read", getLegalVersions: "public_read",
   getPayHandoff: "customer", payHandoffAlipay: "payment_create", customerGptCaptcha: "customer", customerGptResubmitSession: "customer",
+  // 兑换码 (modules/redeem.ts, 2026-12-29)
+  redeemLookup: "customer", redeemCaptcha: "customer", redeemSubmit: "order_create",
+  adminRedeemList: "admin_read", adminRedeemGenerate: "admin_write", adminRedeemExport: "admin_write", adminRedeemVoid: "admin_write",
   authKeyLoginInfo: "auth",
   // agents (legal acceptance is also used by wholesalers)
   agentListSourcedManualOrders: "agent", agentRevealSourcedOrderFields: "agent", agentDeliverSourcedOrder: "delivery", agentSetChildEmail: "agent",

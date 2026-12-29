@@ -21,6 +21,7 @@ const EXACT: Record<string, string> = {
   "category.created": "新建了分类", "category.updated": "改了分类", "category.deleted": "删了分类", "category.reordered": "调了分类顺序",
   "product.cover_updated": "换了商品图片", "voucher_codes.imported": "放了卡密", "voucher_code.deleted": "删了卡密", "voucher_code.restored": "恢复了卡密",
   "voucher_pool.created": "新建了卡密库存", "voucher_pool.updated": "改了卡密库存", "restock_tasks.triggered": "手动补货", "restock_tasks.settled": "核对了结果不明的补货",
+  "redeem.generated": "生成了一批兑换码", "redeem.exported": "导出了兑换码", "redeem.voided": "作废了兑换码", "redeem.used": "顾客用兑换码下了单",
   "pay_connect.on": "开启了授权收款", "pay_connect.off": "停用了授权收款",
   "pay_card.saved": "改了收款方式", "pay_card.on": "打开了收款方式", "pay_card.off": "关掉了收款方式",
   "payment_method.created": "新建了收款方式", "payment_method.updated": "改了收款方式", "payment_method.deleted": "删了收款方式",

@@ -129,7 +129,8 @@ describe("页面登记表", () => {
       expect("navHidden" in r && r.navHidden).toBe(true); // a tab on the page, not in the menu
     }
     const menu = (g: string) => visibleGroups(shop("flagship", ["ai_support", "bbpay"])).find((x) => x.key === g)!.pages.map((p) => p.label);
-    expect(menu("products")).toEqual(["商品", "卡密库存"]);
+    // 2026-12-29: 兑换码 (codes sold elsewhere, redeemed here) is a job of its own, not a tab of 卡密库存 (whose codes this shop hands out)
+    expect(menu("products")).toEqual(["商品", "卡密库存", "兑换码"]);
     // 2026-12-09 进货: 拿货 and 货源 (now 「货源平台」) moved here from 商品, with the new 进货指南
     expect(menu("supply")).toEqual(["进货指南", "拿货", "货源平台"]);
     expect(menu("pay")).toEqual(["收款方式", "收入"]);

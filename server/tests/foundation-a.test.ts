@@ -22,6 +22,7 @@ import { LotteryActions } from "../src/modules/lottery";
 import { ShareActions } from "../src/modules/share";
 // main since 10-22: GPT 自动代充, legal documents, AI operator keys
 import { GptAutoActions } from "../src/modules/gpt_auto";
+import { RedeemActions } from "../src/modules/redeem"; // 兑换码
 import { LegalActions } from "../src/modules/legal";
 import { AiOperatorActions } from "../src/ai_operator";
 import { AiHostingActions } from "../src/modules/ai_hosting";
@@ -57,7 +58,7 @@ afterAll(async () => {
 
 describe("site gate: every action has a category", () => {
   test("no action is missing from ACTION_CATEGORIES (add yours when you add an action)", () => {
-    const all = Object.keys({ ...Actions, ...ShopSupplyActions, ...SupplyBindActions, ...TgAlertActions, ...TgGroupAdminActions, ...JobsAdminActions, ...FulfillmentAdminActions, ...RestoredAdminActions, ...AuthActions, ...AiSupportActions, ...FoundationAdminActions, ...RichContentActions, ...BreakerActions, ...UsdtActions, ...SelfCollectActions, ...AgentPermActions, ...ReferralActions, ...LotteryActions, ...ShareActions, ...GptAutoActions, ...LegalActions, ...AiOperatorActions, ...AiHostingActions, ...AgentDomainActions, ...PlanActions, ...ShopExportActions, ...ShopImportActions, ...BriefActions, ...PayCardActions, ...SiteAddressActions, ...HomeScreenActions });
+    const all = Object.keys({ ...Actions, ...ShopSupplyActions, ...SupplyBindActions, ...TgAlertActions, ...TgGroupAdminActions, ...JobsAdminActions, ...FulfillmentAdminActions, ...RestoredAdminActions, ...AuthActions, ...AiSupportActions, ...FoundationAdminActions, ...RichContentActions, ...BreakerActions, ...UsdtActions, ...SelfCollectActions, ...AgentPermActions, ...ReferralActions, ...LotteryActions, ...ShareActions, ...GptAutoActions, ...RedeemActions, ...LegalActions, ...AiOperatorActions, ...AiHostingActions, ...AgentDomainActions, ...PlanActions, ...ShopExportActions, ...ShopImportActions, ...BriefActions, ...PayCardActions, ...SiteAddressActions, ...HomeScreenActions });
     const missing = all.filter((n) => !Object.hasOwn(ACTION_CATEGORIES, n));
     expect(missing).toEqual([]);
     const stale = Object.keys(ACTION_CATEGORIES).filter((n) => !all.includes(n));

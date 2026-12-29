@@ -59,11 +59,13 @@ export async function redeliver(ctx: Ctx, ref: SubOrderRef): Promise<RedeliverRe
   return fn ? fn(ctx, ref.id) : { ok: false, delivered: false, reason: "no_redeliverer: 这种子单放行后请到它自己的页面点重试" };
 }
 
-type OrderFloorRow = { id: string; spec_id: number; spec_name: string; payable_yuan: number; base_yuan: number; delta_yuan: number; agent_markup_yuan: number; coupon_code: string | null; hold_status: string; status: string; payment_status: string };
+type OrderFloorRow = { id: string; spec_id: number; spec_name: string; payable_yuan: number; base_yuan: number; delta_yuan: number; agent_markup_yuan: number; coupon_code: string | null; paid_source?: string | null; hold_status: string; status: string; payment_status: string };
 
 /** The floor rule for one order: "" when fine, else the reason it is below the floor. */
 export function floorBreach(ctx: Ctx, o: OrderFloorRow): string {
   if (settingRaw(ctx, "delivery_floor_enabled", "0").trim() !== "1") return "";
+  // 兑换码: paid where the code was sold, so ¥0 here says nothing about the price
+  if (o.paid_source === "redeem_code") return "";
   // an approved coupon hold (the owner looked at the price already) is the exception
   if (o.hold_status === "approved" || wasReleased(ctx, { kind: "order", id: o.id }, "coupon")) return "";
   // released once by a person (they looked at the price): not held again

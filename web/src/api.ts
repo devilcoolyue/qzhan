@@ -11,6 +11,7 @@ import type { JobsAdminActions } from "@server/jobs/admin_actions";
 import type { RestoredAdminActions } from "@server/modules/restored_admin";
 import type { FulfillmentAdminActions } from "@server/modules/fulfillment_admin";
 import type { GptAutoActions } from "@server/modules/gpt_auto";
+import type { RedeemActions } from "@server/modules/redeem"; // 兑换码
 import type { AgentDomainActions } from "@server/modules/agent_domains";
 import type { AiSupportActions } from "@server/ai_support";
 import type { LegalActions } from "@server/modules/legal";
@@ -38,7 +39,7 @@ import type { TgAlertActions } from "@server/modules/tg_alerts"; // Telegram 提
 import type { TgGroupAdminActions } from "@server/modules/tg_group_admin"; // Telegram 群机器人
 import { createActionClient } from "./sdk";
 
-const actionClient = createActionClient<typeof Actions & typeof CollectFieldActions & typeof AiHostingActions & typeof ShopSupplyActions & typeof SupplyBindActions & typeof TgAlertActions & typeof TgGroupAdminActions & typeof PlanActions & typeof ShopExportActions & typeof ShopImportActions & typeof BriefActions & typeof PayCardActions & typeof SiteAddressActions & typeof HomeScreenActions & typeof JobsAdminActions & typeof RestoredAdminActions & typeof FulfillmentAdminActions & typeof GptAutoActions & typeof AgentDomainActions & typeof AiSupportActions & typeof LegalActions & typeof AiOperatorActions & typeof RichContentActions & typeof BreakerActions & typeof UsdtActions & typeof SelfCollectActions & typeof AgentPermActions & typeof ReferralActions & typeof LotteryActions & typeof ShareActions>();
+const actionClient = createActionClient<typeof Actions & typeof RedeemActions & typeof CollectFieldActions & typeof AiHostingActions & typeof ShopSupplyActions & typeof SupplyBindActions & typeof TgAlertActions & typeof TgGroupAdminActions & typeof PlanActions & typeof ShopExportActions & typeof ShopImportActions & typeof BriefActions & typeof PayCardActions & typeof SiteAddressActions & typeof HomeScreenActions & typeof JobsAdminActions & typeof RestoredAdminActions & typeof FulfillmentAdminActions & typeof GptAutoActions & typeof AgentDomainActions & typeof AiSupportActions & typeof LegalActions & typeof AiOperatorActions & typeof RichContentActions & typeof BreakerActions & typeof UsdtActions & typeof SelfCollectActions & typeof AgentPermActions & typeof ReferralActions & typeof LotteryActions & typeof ShareActions>();
 // admin actions whose names do not start with "admin" (2026-11-02: the receiving-QR upload went without the key after a key
 // login, the server answered not_logged_in and the page logged the owner out; tests/admin-keyed-actions.test.ts keeps this complete)
 const KEYED_ACTIONS = new Set(["confirmPaid", "confirmCardApplicationPaid", "confirmCardRechargePaid", "refundOrder", "paymentUploadAlipayQr", "editTerm"]);

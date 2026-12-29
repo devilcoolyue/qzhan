@@ -99,7 +99,7 @@ async function lowStock(ctx: Ctx) {
     manual: specs.filter(s => s.m === "manual" && s.q <= s.t).length,
   };
 }
-function mailLive(ctx: Ctx): boolean {
+export function mailLive(ctx: Ctx): boolean {
   return !!sq(ctx).query("SELECT 1 FROM email_instances WHERE mode = 'live' LIMIT 1").get();
 }
 export async function allTodos(ctx: Ctx): Promise<Todo[]> {

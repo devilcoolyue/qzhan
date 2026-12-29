@@ -5,6 +5,7 @@ import { RichContent, coverSrc, safeHref } from "./rich";
 import { VoucherPoolsAdmin } from "./VoucherPoolsAdmin";
 import { CouponsAdmin } from "./CouponsAdmin";
 import { GptAutoAdmin, openGptCaptcha } from "./GptAutoAdmin";
+import { RedeemAdmin } from "./RedeemAdmin"; // 兑换码 (2026-12-29)
 import { AgentDomainsAdmin, CfSaasKeysCard } from "./AgentDomainsAdmin";
 import { AlipayAccountsAdmin } from "./AlipayAccountsAdmin";
 import { EmailTemplateEditor, EmailUsageCard } from "./EmailTemplateEditor";
@@ -3400,6 +3401,7 @@ export function AdminApp() {
 
           {page === "coupons" && <CouponsAdmin />}
           {page === "gptauto" && <GptAutoAdmin />}
+          {page === "redeem" && <RedeemAdmin />}
 
           {page === "settlements" && (
             <div>
