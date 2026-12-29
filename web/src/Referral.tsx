@@ -11,7 +11,7 @@ import { detectLang, saveLang, type Lang } from "./i18n";
 import { LEGAL_VERSION } from "./Legal";
 import { SetupFlow } from "./PartnerLogin";
 import { QrImage } from "./Share"; // 商品分享: the promoter link as a QR code (only while share_enabled is on)
-import { siteName } from "./brand";
+import { readLook, siteName } from "./brand";
 
 type PublicInfo = { enabled: boolean; rates: { card_code: number; gpt: number; open_card: number; recharge: number }; rules: { coolingDays: number; attributionDays: number; payoutMinYuan: number; weeklyCapYuan: number }; turnstileSiteKey: string };
 
@@ -139,7 +139,7 @@ function deviceCode(): string {
 
 function Shell({ children, lang, onLang }: { children: ReactNode; lang: Lang; onLang: (l: Lang) => void }) {
   return (
-    <div className="adm adm-login min-h-screen">
+    <div className="adm adm-login min-h-screen" data-look={readLook()}>
       <div className="mx-auto flex min-h-screen w-full max-w-[560px] flex-col px-5 py-10">
         <div className="flex items-center justify-between">
           <a href="#/" className="adm-brand">{siteName()}</a>

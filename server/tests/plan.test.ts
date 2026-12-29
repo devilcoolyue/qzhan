@@ -125,7 +125,7 @@ describe("a hosted shop's plan", () => {
     expect(r.ok).toBe(true);
     expect([...r.turnedOff].sort()).toEqual(["agent_perm_enabled", "ai_support_enabled", "lottery_enabled", "site_theme"]); // 基础版 has no AI 客服
     const v = (k: string) => (s.db.query("SELECT value FROM settings WHERE key = ?").get(k) as { value: string }).value;
-    expect([v("lottery_enabled"), v("agent_perm_enabled"), v("site_theme")]).toEqual(["0", "0", "blackgold"]);
+    expect([v("lottery_enabled"), v("agent_perm_enabled"), v("site_theme")]).toEqual(["0", "0", "glass"]);
     expect(s.db.query("SELECT 1 FROM audit_log WHERE action = 'plan.state_applied'").get()).toBeTruthy();
   }, 60_000);
 

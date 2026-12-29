@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { encodeQr, qrSvgPath } from "./qr";
 import { authConfirmTotp, authKeyLoginInfo, authLogin, authMe, authReasonText, authSetPassword, authSetupTotp, loginFieldMeta, SERVER_MISSING, totpSecretFromUrl, type AuthIdentity, type AuthLoginResult, type AuthSetup, type KeyLoginInfo } from "./auth";
 import { referralOpen } from "./Referral";
-import { siteName } from "./brand";
+import { readLook, siteName } from "./brand";
 
 type PartnerIdentity = Exclude<AuthIdentity, "owner">;
 type Stage = { kind: "form" } | { kind: "totp" } | { kind: "setup"; setup: Exclude<AuthSetup, "">; otpauthUrl: string } | { kind: "done" };
@@ -82,7 +82,7 @@ export function PartnerLoginPage() {
   };
 
   return (
-    <div className="adm adm-login min-h-screen">
+    <div className="adm adm-login min-h-screen" data-look={readLook()}>
       <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-5 py-10">
         <p className="adm-brand">{siteName()}</p>
         <h1 className="font-display mt-1 text-[30px] font-black leading-tight">合作伙伴后台</h1>

@@ -70,7 +70,7 @@ function Copy({ text, t }: { text: string; t: T }) {
   const [done, setDone] = useState(false);
   return (
     <button type="button" onClick={() => { void navigator.clipboard?.writeText(text); setDone(true); window.setTimeout(() => setDone(false), 1500); }}
-      className="jelly-press flex-none rounded-full px-3 py-1.5 text-[12px] font-black" style={{ background: GOLD, color: "#111" }}>
+      className="jelly-press flex-none rounded-full px-3 py-1.5 text-[12px] font-black" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }}>
       {done ? t("usdt.copied", "已复制") : t("usdt.copy", "复制")}
     </button>
   );
@@ -183,12 +183,12 @@ export function UsdtPaySheet({ open, onClose, kind = "order", id, email, secret,
       case "seen": return box("blue", fill(t("usdt.state_seen", "已看到你的转账，确认中 {0}/{1}"), st.confirmations, st.required));
       case "paid": return box("green", t("usdt.state_paid", "已到账"), st.delivery === "已交付" ? t("usdt.state_delivered", "已发货，请查收邮件") : t("usdt.state_delivering", "正在发货"));
       case "underpaid": return box("red", fill(t("usdt.state_underpaid", "已收到 {0} USDT，还差 {1} USDT"), st.received, st.remaining), (
-        <button type="button" disabled={busy} onClick={() => void topup()} className="jelly-press mt-2 rounded-full px-4 py-2 text-[13px] font-black" style={{ background: GOLD, color: "#111" }}>{t("usdt.topup", "补付差额")}</button>
+        <button type="button" disabled={busy} onClick={() => void topup()} className="jelly-press mt-2 rounded-full px-4 py-2 text-[13px] font-black" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }}>{t("usdt.topup", "补付差额")}</button>
       ));
       case "expired": return box("red", t("usdt.state_expired", "金额锁定时间已过"), (
         <>
           <p>{t("usdt.expired_desc", "如果你已经按这个金额转了，2 小时内到账仍会自动确认，不用再付。还没转的话，点下面重新获取金额。")}</p>
-          <button type="button" disabled={busy} onClick={() => void pick(st.chain || chain)} className="jelly-press mt-2 rounded-full px-4 py-2 text-[13px] font-black" style={{ background: GOLD, color: "#111" }}>{t("usdt.renew", "重新获取金额")}</button>
+          <button type="button" disabled={busy} onClick={() => void pick(st.chain || chain)} className="jelly-press mt-2 rounded-full px-4 py-2 text-[13px] font-black" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }}>{t("usdt.renew", "重新获取金额")}</button>
         </>
       ));
       case "manual": return box("gold", t("usdt.state_manual", "已收到，正在人工核对"), t("usdt.manual_desc", "不用再付款，核对后会继续办理并邮件通知你。"));
@@ -200,7 +200,7 @@ export function UsdtPaySheet({ open, onClose, kind = "order", id, email, secret,
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center lg:items-center" role="dialog" aria-modal="true" aria-label={t("usdt.sheet_title", "用 USDT 付款")}>
       <button type="button" aria-label={t("usdt.close", "关闭")} onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-      <div className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] border p-5 pb-8 lg:max-w-[520px] lg:rounded-[28px]"
+      <div className="xp-sheet relative max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] border p-5 pb-8 lg:max-w-[520px] lg:rounded-[28px]"
         style={{ background: "var(--xp-glass-bg, rgba(20,20,22,0.92))", borderColor: "var(--xp-glass-border, rgba(212,175,55,0.35))", color: "var(--xp-text, #f5f1e6)", backdropFilter: "blur(18px)" }}>
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-[20px] font-black" style={{ color: GOLD }}>{t("usdt.sheet_title", "用 USDT 付款")}</h2>
@@ -217,7 +217,7 @@ export function UsdtPaySheet({ open, onClose, kind = "order", id, email, secret,
                 <span className="font-display block text-[14px] font-black">{c.label}</span>
                 {c.recommended || i === 0 ? (
                   <span className="mt-1 flex flex-wrap gap-1">
-                    {c.recommended ? <span className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold" style={{ background: GOLD, color: "#111" }}>{t("usdt.recommended", "推荐")}</span> : null}
+                    {c.recommended ? <span className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }}>{t("usdt.recommended", "推荐")}</span> : null}
                     {c.recommended ? <span className="rounded-full border px-1.5 py-0.5 text-[10px] font-bold" style={{ borderColor: GOLD }}>{t("usdt.lowest_fee", "手续费最低")}</span> : null}
                   </span>
                 ) : null}
@@ -265,7 +265,7 @@ export function UsdtPaySheet({ open, onClose, kind = "order", id, email, secret,
                     <p className="text-[12px] leading-relaxed opacity-80">{t("usdt.hint_desc", "转账后一般几分钟内自动确认（Arbitrum 约 15-20 分钟）。可以填交易哈希帮我们更快找到（只是提示，照样走全部检查）；不填也可以。")}</p>
                     <div className="mt-2 flex gap-2">
                       <input value={hint} onChange={(e) => setHint(e.target.value)} placeholder={t("usdt.hint_placeholder", "交易哈希（0x 开头，可不填）")} className="min-w-0 flex-1 rounded-[12px] border bg-transparent px-3 py-2 font-mono text-[12px]" style={{ borderColor: "var(--xp-border, rgba(255,255,255,0.2))" }} />
-                      <button type="button" disabled={busy || !hint.trim()} onClick={() => void sendHint()} className="jelly-press flex-none rounded-full px-3 text-[12.5px] font-black disabled:opacity-50" style={{ background: GOLD, color: "#111" }}>{t("usdt.hint_submit", "帮我查一下")}</button>
+                      <button type="button" disabled={busy || !hint.trim()} onClick={() => void sendHint()} className="jelly-press flex-none rounded-full px-3 text-[12.5px] font-black disabled:opacity-50" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }}>{t("usdt.hint_submit", "帮我查一下")}</button>
                     </div>
                     {hintMsg ? <p className="mt-2 text-[12px] font-semibold">{hintMsg}</p> : null}
                     {onSupport ? <button type="button" onClick={onSupport} className="mt-2 text-[12.5px] font-bold underline">{t("usdt.support", "联系客服")}</button> : null}

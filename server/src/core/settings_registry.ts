@@ -75,7 +75,7 @@ function riskConfirmCheck(key: "risk_confirm_min" | "risk_confirm_max") {
 }
 
 // themes the storefront knows (actions.ts AGENT_THEME_IDS is this list)
-export const SITE_THEMES = ["blackgold", "starry", "jelly", "mono", "macaron"] as const;
+export const SITE_THEMES = ["glass", "blackgold", "starry", "jelly", "mono", "macaron"] as const;
 /** 店铺模板 (B 端清单第 2c 步): "" = the classic shop; the single-page shop in three colours */
 // "" = 商城版; lite-* = 单页版; show-* = 橱窗版, menu-* = 价目单版 (2026-12-03, web/src/ShowcaseShop.tsx). The page's own list is
 // web/src/brand.ts PAGE_TEMPLATES (tests/shop-showcase.test.ts keeps the two in step).
@@ -246,7 +246,7 @@ export const SETTINGS: SettingDef[] = [
   { key: "redeem_home", label: "首页只做兑换", page: "站点", type: "bool01", default: "0", editable: true, public: true, auditValue: true, invalid: INVALID("开关只能填 0 或 1") },
   { key: "redeem_buy_url", label: "买兑换码的网址", page: "站点", type: "string", default: "", editable: true, public: true, auditValue: true, check: (_ctx, v) => (v.trim() === "" || /^https:\/\/[^\s"'<>]{4,300}$/.test(v.trim()) ? "" : INVALID("要填 https:// 开头的网址，或者留空")) },
   { key: "site_timezone", label: "站点时区（也是结算时区）", page: "站点", type: "timezone", default: "Europe/London", editable: true, aliases: ["settlement_timezone"] },
-  { key: "site_theme", label: "主站主题", page: "站点", type: "enum", default: "blackgold", options: SITE_THEMES, editable: true, public: true, invalid: INVALID("主站主题不正确，请重新选择") },
+  { key: "site_theme", label: "主站主题", page: "站点", type: "enum", default: "glass", options: SITE_THEMES, editable: true, public: true, invalid: INVALID("主站主题不正确，请重新选择") },
   { key: "shop_template", label: "店铺模板", page: "站点", type: "enum", default: "", options: SHOP_TEMPLATES, editable: true, public: true, invalid: INVALID("店铺模板不正确") },
   { key: "black_gold_price_ratio", label: "黑金合作价比例", page: "站点", type: "number", default: "", minExclusive: 0, max: 1, editable: true, public: true, invalid: INVALID("黑金合作价比例必须是 0-1 的数字") },
   { key: "black_gold_price_ratio_gpt", label: "黑金合作价比例（GPT）", page: "站点", type: "number", default: "", minExclusive: 0, max: 1, editable: true, public: true, invalid: INVALID("黑金合作价比例必须是 0-1 的数字") },

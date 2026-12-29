@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, PARTNER_SESSION, agentSettlementApi, alipayCreatePayment, alipayWapReturnedPayableYuan, bbpayCreatePayment, stripeCreatePayment, lookupGptSubscriptions, submitGptPaymentProof, wholesalerApi, xunhuCreatePayment, xunhuReturnedPayableYuan, xunhuReturnedFeeYuan, zpayCreatePayment, type AgentSettlementConfirmRow, type GptPaymentMethod, type GptSubscriptionLookupRow, type WholesalerLedgerEntry, type WholesalerOrder, type WholesalerProduct } from "./api";
 import { CardViewPanel } from "./CardView";
@@ -22,9 +22,10 @@ import { ShareButton } from "./Share"; // 商品分享 (phase5-share.md)
 import { ProductCover } from "./ProductCover"; // 商品主图
 import { LotteryOrdersHint, LotteryOrderTag, LotteryPage, lotteryRoute } from "./Lottery"; // 抽奖转盘 L7
 import { THEMES, ThemeOptionButton, normalizeThemeId, type ThemeId } from "./themes";
+import { useGlassEdge } from "./glassEdge";
 import { RedeemPage, redeemHome, redeemRoute } from "./Redeem"; // 兑换码 (2026-12-29)
 import { GPT_ACTIVE_STAGES, GptOrderActions, GptProgress } from "./GptOrderActions";
-import { apiDoc, isHostedShop, isPageTemplate, shopTemplate, siteHost, siteName, siteOrigin } from "./brand"; // 去品牌化 (B 端清单第 1 步)
+import { apiDoc, defaultLogo, isHostedShop, isPageTemplate, pageTheme, shopTemplate, siteHost, siteName, siteOrigin } from "./brand"; // 去品牌化 (B 端清单第 1 步)
 import { lazyPage } from "./lazyPage";
 import { LiteShop } from "./LiteShop"; // 轻量版单页小店 (B 端清单第 2c 步)
 import { HomeScreenTip } from "./HomeScreen"; // 添加到手机主屏幕 (2026-12-01)
@@ -509,7 +510,7 @@ function NetworkSelector({ networks, selectedKey, onChange, label, hint }: { net
         {networks.map((network) => {
           const active = network.key === selectedKey;
           return (
-            <button key={network.key} type="button" role="radio" aria-checked={active} onClick={() => onChange(network.key)} className="jelly-press flex min-w-0 items-center gap-2 rounded-[16px] border-[3px] px-3 py-3 text-left" style={active ? { borderColor: "var(--xp-gold-hi)", background: "var(--xp-gold)", color: "var(--xp-on-accent)", boxShadow: "0 5px 0 rgba(0,0,0,0.5)" } : { borderColor: "rgba(255,255,255,0.28)", background: "rgba(255,255,255,0.08)", color: "#fff" }}>
+            <button key={network.key} type="button" role="radio" aria-checked={active} onClick={() => onChange(network.key)} className="jelly-press xp-net flex min-w-0 items-center gap-2 rounded-[16px] border-[3px] px-3 py-3 text-left" style={active ? { borderColor: "var(--xp-gold-hi)", background: "var(--xp-gold)", color: "var(--xp-on-accent)", boxShadow: "0 5px 0 rgba(0,0,0,0.5)" } : { borderColor: "rgba(255,255,255,0.28)", background: "rgba(255,255,255,0.08)", color: "#fff" }}>
               <span className="flex h-4 w-4 flex-none items-center justify-center rounded-full border-2" style={{ borderColor: active ? "#000" : "rgba(255,255,255,0.7)" }} aria-hidden>{active ? <span className="h-2 w-2 rounded-full" style={{ background: "var(--xp-on-accent)" }} /> : null}</span>
               <span className="font-display min-w-0 truncate text-[17px] font-black leading-none">{network.name}</span>
             </button>
@@ -555,8 +556,9 @@ function DesktopTopNav({ storeName, logoUrl, section, helpOpen, t, search, cartC
     { key: "me", label: t("nav.me", "我的") },
   ] as { key: DesktopNavKey; label: string }[]).filter((i) => !(isHostedShop() && i.key === "card")); // 托管店: no 虚拟卡
   const activeKey: DesktopNavKey = helpOpen ? "help" : section;
+  const edge = useGlassEdge<HTMLElement>(); // 液态玻璃: the bend at the rim (glassEdge.ts)
   return (
-    <header className="xp-topnav fixed inset-x-0 top-0 z-40" aria-label={tz("主导航")}>
+    <header ref={edge} className="xp-topnav fixed inset-x-0 top-0 z-40" aria-label={tz("主导航")}>
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-8">
         <button type="button" onClick={() => onNavigate("shop")} className="flex flex-none items-center gap-2.5" aria-label={storeName}>
           <img src={logoUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
@@ -805,8 +807,8 @@ export function App() {
   if (isAdmin) return <AdminGate />;
   if (legal) {
     const page = <LegalPage doc={legal} lang={legalLang} onLang={(l) => { setLegalLang(l); saveLang(l); }} onBack={() => { if (window.location.pathname.startsWith("/legal/")) window.location.href = "/"; else window.location.hash = "#/"; }} />;
-    // 单页版: the single page's footer links here, so the legal pages wear its colours too (theme.css lite-*)
-    return liteTemplate ? <div className="ui-shell min-h-screen" data-theme={liteTemplate}>{page}</div> : page;
+    // the shop's footer links here, so the legal pages wear its colours too (theme.css)
+    return <div className="ui-shell min-h-screen" data-theme={pageTheme()}>{page}</div>;
   }
   // 风险分 30–49 发货前确认链接 (2026-10-22): /#/confirm/<token> from the customer's email
   const confirmToken = window.location.hash.match(/^#\/confirm\/([A-Za-z0-9_-]{20,100})/)?.[1];
@@ -906,7 +908,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
   // 主题：主站用管理后台主页保存的主站主题（默认黑金）；合作伙伴店铺用合作伙伴在
   // 合作中心品牌设置里保存的主题（只影响自己的店铺，覆盖主站主题）。
   // 用户端（顾客）没有主题切换入口，不能自行切换，只能看。
-  const siteTheme: ThemeId = normalizeThemeId(settings["site_theme"]);
+  const siteTheme: ThemeId = normalizeThemeId(settings["site_theme"] ?? pageTheme());
 
   const agentContactMethods: ContactMethod[] = agentBranding ? [
     ...(agentBranding.twitter.trim() ? [{ id: -1, name: tz("推特"), content: agentBranding.twitter.trim(), link: /^https?:\/\//i.test(agentBranding.twitter.trim()) ? agentBranding.twitter.trim() : "" }] : []),
@@ -1008,6 +1010,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
   useEffect(() => { if (section === "card" && isHostedShop()) setSection("shop"); }, [section]);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
+  const navEdge = useGlassEdge<HTMLElement>(); // 液态玻璃: the bend at the bar's rim
+  const setNav = useCallback((el: HTMLElement | null) => { navRef.current = el; navEdge(el); }, [navEdge]);
   useEffect(() => {
     let raf = 0;
     const onScroll = () => {
@@ -2955,11 +2959,11 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
     <div className="mt-4">
       <p className="mb-2 text-[13px] font-bold text-[#43536e]">{cardPayMethod === "usdt" ? tz("付款") : tz("付款并填写凭证")}<span className="ml-2 text-[12px] font-medium text-[#6b7690]">{cardPayMethod === "usdt" ? usdtPayHint : tz("先付款，再把凭证填在这里，填好才能提交")}</span></p>
       {cardPayMethod === "usdt" && usdtEngine ? (
-        <div className="rounded-[24px] border-2 border-black bg-black p-4 text-[13px] font-semibold leading-relaxed text-white">
+        <div className="xp-paybox rounded-[24px] border-2 border-black bg-black p-4 text-[13px] font-semibold leading-relaxed text-white">
           {t("usdt.after_order", "下单后在付款弹窗里选网络，按页面显示的精确金额转账（每笔订单金额都不一样），转完自动确认，不用填哈希。")}
         </div>
       ) : cardPayMethod === "usdt" ? (
-        <div className="rounded-[24px] border-2 border-black bg-black p-4 text-white">
+        <div className="xp-paybox rounded-[24px] border-2 border-black bg-black p-4 text-white">
           <NetworkSelector networks={cardNetworks} selectedKey={selectedCardNetwork?.key ?? ""} onChange={setCardNetwork} label={t("pay.network_label", "转账网络")} hint={selectedCardNetwork?.hint || t("pay.network_select_hint", "请务必选对这个网络再转账")} />
           <p className="mt-4 text-[12px] font-bold opacity-80">{t("pay.card_usdt_amount_label", "应付与到账金额")}</p>
           <p className="font-display text-[26px] font-black leading-tight">{cardQuote?.usdtAmount ?? ""} USDT</p>
@@ -3019,7 +3023,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
       <RetailBanner settings={settings} desktop={desktop} />
       {desktop ? (
         <DesktopTopNav
-          storeName={agentBranding?.storeName || siteName()} logoUrl={agentBranding?.logoUrl || settings.site_logo_url || "./assets/logo.webp"}
+          storeName={agentBranding?.storeName || siteName()} logoUrl={agentBranding?.logoUrl || settings.site_logo_url || defaultLogo(shellTheme)}
           section={section} t={t} search={shopSearch} cartCount={cartCount}
           onSearch={(q) => { setShopSearch(q); if (section !== "shop" || detailSpecId != null) { setSection("shop"); setDetailSpecId(null); } }}
           onNavigate={(key) => {
@@ -3038,7 +3042,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
       {lite ? (
         <header className="mx-auto flex w-full max-w-[560px] items-center justify-between gap-3 px-4 pt-4" aria-label="店铺">
           <button type="button" onClick={onLiteHome} className="flex min-w-0 items-center gap-2.5 text-left">
-            <img src={settings.site_logo_url || "./assets/logo.webp"} alt="" className="h-9 w-9 flex-none rounded-full object-cover" />
+            <img src={settings.site_logo_url || defaultLogo(shellTheme)} alt="" className="h-9 w-9 flex-none rounded-full object-cover" />
             <span className="truncate text-[17px] font-black leading-tight" style={{ color: "var(--xp-text)" }}>{siteName()}</span>
           </button>
           <button type="button" onClick={onLiteHome} className="flex-none rounded-full px-3 py-1.5 text-[12.5px] font-bold" style={{ border: "1px solid var(--xp-border)", background: "var(--xp-surface)", color: "var(--xp-text)" }}>← 返回店铺</button>
@@ -3068,7 +3072,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
               <div><h1 className="font-display metal-title text-[38px] font-black leading-none tracking-[0.02em]">{t("shop.title", "购物")}</h1>{agentBranding?.contact ? <p className="mt-1.5 text-[12px] font-bold text-[#52617a]">{tz("联系：")}{agentBranding.contact}</p> : null}</div>
               <span className="flex flex-none items-center gap-2.5">
                 {desktop ? null : <LangToggle lang={lang} onChange={switchLang} compact />}
-                <img src={agentBranding?.logoUrl || settings.site_logo_url || "./assets/logo.webp"} alt={agentBranding?.storeName ? `${agentBranding.storeName} Logo` : `${siteName()} Logo`} className="h-10 w-10 rounded-full shadow-lg object-cover" />
+                {desktop && shellTheme === "glass" ? null : <img src={agentBranding?.logoUrl || settings.site_logo_url || defaultLogo(shellTheme)} alt={agentBranding?.storeName ? `${agentBranding.storeName} Logo` : `${siteName()} Logo`} className="h-10 w-10 rounded-full shadow-lg object-cover" />}
               </span>
             </div>
             {desktop ? null : (
@@ -3297,7 +3301,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                   </div>
                 ) : null}
                 {hideProofForm ? null : selectedPay?.methodKey === "usdt" ? (
-                  <div className="rounded-[24px] border-2 border-black bg-black p-4 text-white">
+                  <div className="xp-paybox rounded-[24px] border-2 border-black bg-black p-4 text-white">
                     <NetworkSelector networks={payNetworks} selectedKey={selectedPayNetwork?.key ?? ""} onChange={setPayNetwork} label={t("pay.network_label", "转账网络")} hint={selectedPayNetwork?.hint || t("pay.network_select_hint", "请务必选对这个网络再转账")} />
                     <p className="mt-4 text-[12px] font-bold opacity-80">{t("pay.usdt_amount_label", "应付 USDT")}</p>
                     <div className="flex items-center gap-2">
@@ -3552,11 +3556,11 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
               <div className="mt-4">
                 <p className="mb-2 text-[13px] font-bold text-[#43536e]">{selectedPay?.methodKey === "usdt" ? tz("付款") : tz("付款并填写凭证")}<span className="ml-2 text-[12px] font-medium text-[#6b7690]">{selectedPay?.methodKey === "usdt" ? usdtPayHint : tz("先付款，再把凭证填在这里，填好才能提交订单")}</span></p>
                 {selectedPay?.methodKey === "usdt" && usdtEngine ? (
-                  <div className="rounded-[24px] border-2 border-black bg-black p-4 text-[13px] font-semibold leading-relaxed text-white">
+                  <div className="xp-paybox rounded-[24px] border-2 border-black bg-black p-4 text-[13px] font-semibold leading-relaxed text-white">
                     {t("usdt.after_order", "下单后在付款弹窗里选网络，按页面显示的精确金额转账（每笔订单金额都不一样），转完自动确认，不用填哈希。")}
                   </div>
                 ) : selectedPay?.methodKey === "usdt" ? (
-                  <div className="rounded-[24px] border-2 border-black bg-black p-4 text-white">
+                  <div className="xp-paybox rounded-[24px] border-2 border-black bg-black p-4 text-white">
                     <NetworkSelector networks={detailNetworks} selectedKey={selectedDetailNetwork?.key ?? ""} onChange={setDetailNetwork} label={t("pay.network_label", "转账网络")} hint={selectedDetailNetwork?.hint || t("pay.network_select_hint", "请务必选对这个网络再转账")} />
                     <p className="mt-4 text-[12px] font-bold opacity-80">{t("pay.usdt_amount_label", "应付 USDT")}</p>
                     <div className="flex items-center gap-2">
@@ -3849,11 +3853,11 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                   )}
                 </div>
                 {cardPayMethod === "usdt" && usdtEngine ? (
-                  <div className="rounded-[24px] border-2 border-black bg-black p-4 text-[13px] font-semibold leading-relaxed text-white">
+                  <div className="xp-paybox rounded-[24px] border-2 border-black bg-black p-4 text-[13px] font-semibold leading-relaxed text-white">
                     {t("usdt.after_order", "下单后在付款弹窗里选网络，按页面显示的精确金额转账（每笔订单金额都不一样），转完自动确认，不用填哈希。")}
                   </div>
                 ) : cardPayMethod === "usdt" ? (
-                  <div className="rounded-[24px] border-2 border-black bg-black p-4 text-white">
+                  <div className="xp-paybox rounded-[24px] border-2 border-black bg-black p-4 text-white">
                     <NetworkSelector networks={cardNetworks} selectedKey={selectedCardNetwork?.key ?? ""} onChange={setCardNetwork} label={t("pay.network_label", "转账网络")} hint={selectedCardNetwork?.hint || t("pay.network_select_hint", "请务必选对这个网络再转账")} />
                     <p className="mt-4 text-[12px] font-bold opacity-80">{t("pay.card_usdt_amount_label", "应付与到账金额")}</p>
                     <p className="font-display text-[26px] font-black leading-tight">{cardQuote?.usdtAmount ?? ""} USDT</p>
@@ -5004,7 +5008,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6b7690]">{agentBranding?.storeName || siteName()}</p>
             <h1 className="font-display metal-title mt-1 text-[36px] font-black leading-none">{t("me.title", "我的")}</h1>
             <div className="xp-sheen mt-5 flex items-center gap-4 overflow-hidden rounded-[24px] border p-5" style={{ background: "var(--xp-hero-bg)", borderColor: "rgba(227,199,102,0.32)", boxShadow: "var(--xp-card-shadow)" }}>
-              <img src={agentBranding?.logoUrl || settings.site_logo_url || "./assets/logo.webp"} alt={agentBranding?.storeName ? `${agentBranding.storeName} Logo` : `${siteName()} Logo`} className="h-16 w-16 flex-none rounded-full object-cover" style={{ boxShadow: "0 0 0 2px rgba(227,199,102,0.55), 0 10px 24px rgba(0,0,0,0.5)" }} />
+              <img src={agentBranding?.logoUrl || settings.site_logo_url || defaultLogo(shellTheme)} alt={agentBranding?.storeName ? `${agentBranding.storeName} Logo` : `${siteName()} Logo`} className="h-16 w-16 flex-none rounded-full object-cover" style={{ boxShadow: "0 0 0 2px rgba(227,199,102,0.55), 0 10px 24px rgba(0,0,0,0.5)" }} />
               <div className="min-w-0">
                 <p className="font-display metal-title truncate text-[23px] font-black leading-tight">{agentBranding?.storeName || siteName()}</p>
                 {/* a hosted shop sells no 虚拟卡 and is the owner's own, not 「平台运营」 */}
@@ -5157,7 +5161,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
       ) : null}
 
       {desktop || productPageOpen || lite ? null : <nav
-        ref={navRef}
+        ref={setNav}
         aria-label={tz("主导航")}
         className="glass-nav fixed bottom-2 left-1/2 z-40 flex w-[calc(100%-16px)] max-w-[430px] items-end px-1.5 pb-1.5 pt-1"
         style={{ backdropFilter: "blur(26px) saturate(1.9)" }}

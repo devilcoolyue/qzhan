@@ -65,3 +65,25 @@ export function shopTemplate(): string {
   const t = document.querySelector('meta[name="shop-template"]')?.getAttribute("content") ?? "";
   return isPageTemplate(t) ? t : "";
 }
+/** The 商城版 colours this shop wears, known before the first request (<meta name="site-theme">, server.ts withSiteName). */
+export function pageTheme(): string {
+  return shopTemplate() || (document.querySelector('meta[name="site-theme"]')?.getAttribute("content") ?? "").trim() || "glass";
+}
+/** The shop's round mark while the owner has not uploaded one: our picture, or in 液态玻璃 the first letter of the name on black. */
+export function defaultLogo(theme: string): string {
+  if (theme !== "glass") return "./assets/logo.webp";
+  const ch = ([...siteName().trim()][0] ?? "店").replace(/[<>&"']/g, "");
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#1d1d1f"/><text x="32" y="33" dy=".35em" text-anchor="middle" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif" font-size="28" font-weight="600" fill="#fff">${ch}</text></svg>`)}`;
+}
+
+/** 后台外观：跟随系统（默认）/ 深色 / 浅色，存在这台设备上。登录页也用它。 */
+export type AdminLook = "system" | "obsidian" | "porcelain";
+export const LOOK_KEY = "sa-admin-look";
+export function readLook(): AdminLook {
+  try {
+    const v = window.localStorage.getItem(LOOK_KEY);
+    return v === "obsidian" || v === "porcelain" ? v : "system";
+  } catch {
+    return "system";
+  }
+}

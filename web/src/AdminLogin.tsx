@@ -4,7 +4,7 @@
 import { useRef, useState } from "react";
 import { authLogin, authReasonText, authSetOwnerPassword, SERVER_MISSING, type AuthSetup } from "./auth";
 import { nextStageAfterLogin, SetupFlow } from "./PartnerLogin";
-import { siteName } from "./brand";
+import { readLook, siteName } from "./brand";
 
 // AI 运营密钥（2026-10-24）：给 AI 助手的直达登录页，只有一个密钥框。路径用 /admin，维护期间也能打开。
 export const KEY_LOGIN_LINK = "/admin#/admin/key";
@@ -15,7 +15,7 @@ export function isKeyLoginRoute(): boolean {
 export function KeyOnlyLoginPage({ keyLogin, keyPending, keyMsg }: { keyLogin: (credential: string) => void; keyPending: boolean; keyMsg: string }) {
   const keyInputRef = useRef<HTMLInputElement>(null);
   return (
-    <div className="adm adm-login min-h-screen">
+    <div className="adm adm-login min-h-screen" data-look={readLook()}>
       <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-5 py-10">
         <p className="adm-brand">{siteName()}</p>
         <h1 className="font-display mt-1 text-[30px] font-black leading-tight">密钥登录</h1>
@@ -99,7 +99,7 @@ export function OwnerLoginPage({ onSessionReady, resumeSetup = "", keyLogin, key
   };
 
   return (
-    <div className="adm adm-login min-h-screen">
+    <div className="adm adm-login min-h-screen" data-look={readLook()}>
       <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-5 py-10">
         <p className="adm-brand">{siteName()}</p>
         <h1 className="font-display mt-1 text-[30px] font-black leading-tight">店主后台</h1>

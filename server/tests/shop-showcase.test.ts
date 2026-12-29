@@ -51,7 +51,7 @@ describe("the two styles and their colours", () => {
       expect(block).toContain(`color-scheme: ${c.dark ? "dark" : "light"};`);
     }
     expect(css).not.toContain('.ui-shell[data-theme^="lite-"] ');
-    expect(css).toContain('.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) .metal-title');
+    expect(css).toContain('.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) .metal-title');
   });
   test("店铺简介: a short public line the owner sets in 外观", () => {
     const d = settingDef("shop_intro")!;

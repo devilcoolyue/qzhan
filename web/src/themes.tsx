@@ -1,11 +1,12 @@
-export const THEME_IDS = ["blackgold", "starry", "jelly", "mono", "macaron"] as const;
+export const THEME_IDS = ["glass", "blackgold", "starry", "jelly", "mono", "macaron"] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 export function normalizeThemeId(value: string | null | undefined): ThemeId {
-  return (THEME_IDS as readonly string[]).includes(value ?? "") ? (value as ThemeId) : "blackgold";
+  return (THEME_IDS as readonly string[]).includes(value ?? "") ? (value as ThemeId) : "glass";
 }
 export interface ThemeMeta { id: ThemeId; name: string; desc: string; swatches: string[] }
 export const THEMES: ThemeMeta[] = [
-  { id: "blackgold", name: "默认黑金", desc: "深黑底 + 金色强调", swatches: ["#050506", "#17171a", "#e3c766", "#5fb2ff"] },
+  { id: "glass", name: "液态玻璃", desc: "浅灰底 + 玻璃导航 + 橙色点缀", swatches: ["#f5f5f7", "#ffffff", "#1d1d1f", "#ef6a1f"] },
+  { id: "blackgold", name: "经典黑金", desc: "深黑底 + 金色强调", swatches: ["#050506", "#17171a", "#e3c766", "#5fb2ff"] },
   { id: "starry", name: "蓝紫星空", desc: "深蓝紫底 + 星空 + 紫蓝强调", swatches: ["#07051a", "#2a2160", "#a78bfa", "#60a5fa"] },
   { id: "jelly", name: "彩虹果冻", desc: "高饱和糖果色 · 2.5D 立体果冻卡", swatches: ["#ff2e93", "#ffc400", "#00a9ff", "#00c853"] },
   { id: "mono", name: "黑白灰简约", desc: "纯黑白灰 · 极简高级", swatches: ["#f5f5f5", "#ffffff", "#111111", "#9a9a9a"] },

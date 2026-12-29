@@ -41,7 +41,7 @@ import { AiOperatorKeysCard } from "./AiOperatorKeys";
 import { formInstanceType, nextPlan, visiblePages } from "./adminPages"; // 页面登记表 (后台重整第 1 步)
 import { authLogout, authMe } from "./auth";
 import { KeyLoginSunsetCard, LoginSecurityCard } from "./AdminAuthTools";
-import { isHostedShop, isSelfHosted, siteName, siteWord } from "./brand";
+import { isHostedShop, isSelfHosted, readLook, siteName, siteWord } from "./brand";
 import { SelfRulesCard } from "./admin/SelfRulesCard"; // 单店版: 禁售词 and 防代付 are the owner's own (2026-12-17)
 import { PlanBar, UpgradePage } from "./PlanBar"; // 套餐开关 (B 端清单第 3 步)
 import { HomeBrief } from "./admin/HomeBrief"; // 首页经营简报 (后台重整第 3 步)
@@ -1877,7 +1877,7 @@ export function AdminApp() {
   };
 
   // 还在确认会话或已保存的密钥时不闪登录页
-  if (!loggedIn && ((!keyRoute && sessionQ.isPending) || (apiKey.length >= 4 && me.isPending))) return <div className="adm flex min-h-screen items-center justify-center text-[13px] text-[#a1a1a6]">正在登录…</div>;
+  if (!loggedIn && ((!keyRoute && sessionQ.isPending) || (apiKey.length >= 4 && me.isPending))) return <div data-look={readLook()} className="adm flex min-h-screen items-center justify-center text-[13px] text-[#a1a1a6]">正在登录…</div>;
   if (!loggedIn && keyRoute) {
     return <KeyOnlyLoginPage keyLogin={(credential) => { if (credential.length < 4) { setLoginMsg("请输入完整密钥"); return; } loginMut.mutate(credential); }} keyPending={loginMut.isPending} keyMsg={loginMsg || (!!apiKey && !!me.data && !me.data.ok ? "上次保存的密钥已经失效，请重新填。" : "")} />;
   }

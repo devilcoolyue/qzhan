@@ -29,7 +29,8 @@ describe("the single page's other pages keep its look", () => {
     expect(app).toContain("← 返回店铺");
     expect(app).toContain('useState<Lang>(() => (lite ? "zh" : detectLang()))');
     expect(app).toContain("const desktop = !lite && ");
-    expect(app).toContain('data-theme={liteTemplate}>{page}</div>'); // 服务条款 / 隐私 / 退款 from the single page's footer
+    expect(app).toContain('data-theme={pageTheme()}>{page}</div>'); // 服务条款 / 隐私 / 退款 from the footer, in the shop's own look:
+    expect(web("brand.ts")).toMatch(/function pageTheme\(\): string \{\s*return shopTemplate\(\) \|\|/); // the single page's when it has one
   });
   test("查订单 opens on a single-page shop with no products yet; a product that isn't there goes back to the single page", () => {
     const app = web("App.tsx");
@@ -70,7 +71,7 @@ describe("外观: first the style, then its colours", () => {
     expect(LITE_COLOURS.map((c) => c.name)).toEqual(["清爽蓝", "暖阳橙", "夜幕黑"]);
     expect(LITE_COLOURS.map((c) => shopStyleOf(c.id))).toEqual(["single", "single", "single"]);
     expect(["", "blackgold", "lite-pink", undefined].map((v) => shopStyleOf(v))).toEqual(["mall", "mall", "mall", "mall"]);
-    for (const id of ["blackgold", "starry", "jelly", "mono", "macaron"]) expect(PLAN_FEATURES[`theme_${id}`]?.label).toStartWith("商城版配色：");
+    for (const id of ["glass", "blackgold", "starry", "jelly", "mono", "macaron"]) expect(PLAN_FEATURES[`theme_${id}`]?.label).toStartWith("商城版配色：");
   });
   test("changing the style asks first (hard switch); a colour inside it is saved on the click (soft switch)", () => {
     const page = web("admin/ShopLookPage.tsx");
@@ -97,7 +98,7 @@ describe("外观: first the style, then its colours", () => {
 // 2026-12-22: on a computer the 商城版's top bar and order box had 黑金's dark background written in, under the light colours' dark words
 describe("the 商城版's light colours are readable on a computer", () => {
   const css = web("theme.css");
-  const LIGHT = ["jelly", "mono", "macaron"];
+  const LIGHT = ["glass", "jelly", "mono", "macaron"];
   const group = `.ui-shell:is(${LIGHT.map((t) => `[data-theme="${t}"]`).join(", ")})`;
   /** a rule's declarations, by its exact selector */
   const rule = (sel: string) => { const i = css.indexOf(`${sel} {`); return i < 0 ? `no rule for ${sel}` : css.slice(i + sel.length + 2, css.indexOf("}", i)); };

@@ -31,7 +31,8 @@ export const WIDGET_GROUPS = ["外观", "收款", "货源和卡台", "商品", "
 
 export const WIDGETS: readonly WidgetDef[] = [
   // 外观
-  { key: "theme_blackgold", name: "商城版配色：默认黑金", desc: "深黑底加金色", group: "外观", tiers: ALL },
+  { key: "theme_glass", name: "商城版配色：液态玻璃", desc: "浅灰底、黑字，浮起来的地方是玻璃", group: "外观", tiers: ALL },
+  { key: "theme_blackgold", name: "商城版配色：经典黑金", desc: "深黑底加金色", group: "外观", tiers: ALL },
   { key: "theme_starry", name: "商城版配色：蓝紫星空", desc: "深蓝紫底加星空", group: "外观", tiers: PRO },
   { key: "theme_jelly", name: "商城版配色：彩虹果冻", desc: "高饱和糖果色", group: "外观", tiers: PRO },
   { key: "theme_mono", name: "商城版配色：黑白灰简约", desc: "纯黑白灰，极简", group: "外观", tiers: PRO },

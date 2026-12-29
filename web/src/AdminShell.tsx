@@ -1,13 +1,13 @@
 import { taskMatches } from "./adminPages";
 // 后台外壳（后台重整第 2 步，2026-11-02，交接清单「新外壳和菜单」；样图 admin-rework/后台重整方案.html）。
-// 曜石黑为默认，系统是浅色模式时自动换瓷白；店主也可以在菜单底部手动选「跟随系统 / 曜石黑 / 瓷白」（只存在这台设备上）。
+// 默认跟随系统的深浅色；店主也可以在菜单底部手动选「跟随系统 / 深色 / 浅色」（只存在这台设备上）。
 // 电脑（1024 以上）：左边菜单 + 顶栏（组名、页面标签）；手机：底部 首页 / 商品 / 收款 / 订单 / 我的，「我的」是各组 + 搜索 + 外观 + 退出。
 // 2026-12-09：托管店的菜单是短的：首页 · 商品 · 进货 · 收款 · 订单 · 店铺，
 // 其余都在「更多功能」一页里（adminPages.ts shortGroups / moreSections）；一组里不常用的页收在标签最后的「更多」后面。
 // aiqq.io 自己的后台照旧是全部各组（多「开卡充值」「高级」）。
 // 样式都在 theme.css 的 `.adm-*` 段里；菜单和页面的说明来自页面登记表 adminPages.ts。
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { isHostedShop, isSelfHosted, siteName, subscribeSiteName } from "./brand";
+import { isHostedShop, isSelfHosted, LOOK_KEY, readLook, siteName, subscribeSiteName, type AdminLook } from "./brand";
 import { guideUrl } from "./QzhanGuide"; // 店主手册 (2026-11-05)
 // the pages and who sees them: adminPages.ts (后台重整第 1 步)
 import { ADMIN_GROUPS, hiddenInGroup, isMorePage, shortGroups, subTabsOf, type AdminGroupKey, type AdminPage } from "./adminPages";
@@ -53,23 +53,12 @@ export function AdmIcon({ name, className }: { name: string; className?: string 
   );
 }
 
-// 外观：跟随系统（默认）/ 曜石黑 / 瓷白，存在这台设备上
-export type AdminLook = "system" | "obsidian" | "porcelain";
-const LOOK_KEY = "sa-admin-look";
+// 外观：跟随系统（默认）/ 深色 / 浅色，存在这台设备上
 const LOOKS: { key: AdminLook; label: string; tip: string }[] = [
-  { key: "system", label: "跟随系统", tip: "电脑或手机是深色就用曜石黑，浅色就用瓷白" },
-  { key: "obsidian", label: "曜石黑", tip: "一直用深色" },
-  { key: "porcelain", label: "瓷白", tip: "一直用浅色" },
+  { key: "system", label: "跟随系统", tip: "跟着电脑或手机的深浅色走" },
+  { key: "obsidian", label: "深色", tip: "一直用深色" },
+  { key: "porcelain", label: "浅色", tip: "一直用浅色" },
 ];
-function readLook(): AdminLook {
-  try {
-    const v = window.localStorage.getItem(LOOK_KEY);
-    return v === "obsidian" || v === "porcelain" ? v : "system";
-  } catch {
-    return "system";
-  }
-}
-
 // 手机底栏：首页 / 商品 / 收款 / 订单 + 我的（和左边菜单一个顺序）
 const PHONE_BAR: { group: AdminGroupKey; label: string }[] = [
   { group: "home", label: "首页" },

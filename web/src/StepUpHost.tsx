@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { setStepUpHandler } from "./api";
 import { authReasonText, authStepUp } from "./auth";
+import { readLook } from "./brand";
 
 type Pending = { reason: string; resolve: (ok: boolean) => void };
 
@@ -44,7 +45,7 @@ export function StepUpHost() {
   };
 
   return (
-    <div className="adm fixed inset-0 z-[200] flex items-end justify-center bg-black/60 p-3 sm:items-center" style={{ background: "rgba(0,0,0,0.6)" }} role="dialog" aria-modal="true" aria-labelledby="step-up-title" onKeyDown={(e) => { if (e.key === "Escape") close(false); }}>
+    <div data-look={readLook()} className="adm fixed inset-0 z-[200] flex items-end justify-center bg-black/60 p-3 sm:items-center" style={{ background: "rgba(0,0,0,0.6)" }} role="dialog" aria-modal="true" aria-labelledby="step-up-title" onKeyDown={(e) => { if (e.key === "Escape") close(false); }}>
       <form className="adm-card w-full max-w-[380px] p-5" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <h2 id="step-up-title" className="font-display text-[18px] font-black">再输一次验证码</h2>
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#aeaeb2]">这一步涉及钱或密钥，要确认是你本人。输入验证器里现在的 6 位数字，确认后这一步会自动继续。{detail ? `（${detail}）` : ""}</p>

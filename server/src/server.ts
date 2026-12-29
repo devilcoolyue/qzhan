@@ -44,7 +44,7 @@ import { breakerLevel, configureSiteGate, gateCheck, gatePausedNow, maintenanceO
 import { emit as emitAlert } from "./core/alerts";
 import { DEFAULT_SITE_NAME, isMainSite, siteName } from "./core/brand";
 import { settingRaw } from "./core/db";
-import { SHOP_TEMPLATES } from "./core/settings_registry";
+import { SHOP_TEMPLATES, SITE_THEMES } from "./core/settings_registry";
 import { ensureHostedDefaults, ensureLegalTemplates, hostedRefusal, initHostedShop, isHostedShop, isSelfHosted } from "./core/hosted";
 import { syncMainOperator } from "./core/main_operator";
 import { syncLegalChanges } from "./core/legal_sync";
@@ -727,10 +727,14 @@ const TEMPLATE_COLORS: Record<string, { theme: string; bg: string }> = {
 };
 // 2026-12-01 (modules/home_screen.ts): the icons are the owner's own 180 / 192 / 512 PNGs when made, else the logo, else ours — Chrome
 // offers 「安装应用」 only with a 192 and a 512
+/** 商城版配色: only a known name goes into the page */
+function siteThemeOf(): string {
+  try { const t = settingRaw(ctx, "site_theme", "").trim(); return (SITE_THEMES as readonly string[]).includes(t) ? t : "glass"; } catch { return "glass"; }
+}
 function shopLook(): { name: string; short: string; home: HomeIcons; theme: string; bg: string } {
   const name = siteName(ctx);
   const template = (() => { try { return effectiveShopTemplate(ctx, settingRaw(ctx, "shop_template", "").trim()); } catch { return ""; } })();
-  const c = TEMPLATE_COLORS[template] ?? { theme: "#0b0b0d", bg: "#0b0b0d" };
+  const c = TEMPLATE_COLORS[template] ?? (siteThemeOf() === "glass" ? { theme: "#f5f5f7", bg: "#f5f5f7" } : { theme: "#0b0b0d", bg: "#0b0b0d" });
   return { name, short: [...name].slice(0, 12).join(""), home: homeIcons(ctx, PUBLIC_DIR), ...c };
 }
 function shopManifest(): Response {
@@ -771,10 +775,12 @@ function withSiteName(filePath: string): string | null {
   const reportMeta = /^https:\/\/[^\s"<>]+$/.test(report) ? `\n    <meta name="report-url" content="${report.replace(/&/g, "&amp;")}" />` : "";
   // a style with a home page of its own (单页版, 橱窗版, 价目单版); "" = the 商城, which needs no mark
   const tplMeta = template && (SHOP_TEMPLATES as readonly string[]).includes(template) ? `\n    <meta name="shop-template" content="${template}" />` : "";
+  // the 商城版's colours, so the first paint already wears them (web/src/brand.ts pageTheme)
+  const themeMeta = hosted && !template ? `\n    <meta name="site-theme" content="${siteThemeOf()}" />` : "";
   // 添加到桌面: a hosted shop's manifest, its icon and name on iPhones too
   const look = hosted ? shopLook() : null;
   const homeScreen = look ? `\n    <link rel="manifest" href="/manifest.webmanifest" />\n    <meta name="theme-color" content="${look.theme}" />\n    <meta name="apple-mobile-web-app-capable" content="yes" />\n    <meta name="mobile-web-app-capable" content="yes" />\n    <meta name="apple-mobile-web-app-title" content="${esc}" />\n    <link rel="apple-touch-icon" href="${look.home.apple.replace(/&/g, "&amp;")}" />` : "";
-  const metas = `${name === DEFAULT_SITE_NAME ? "" : `\n    <meta name="site-name" content="${esc}" />`}${hosted ? `\n    <meta name="hosted-shop" content="1" />` : ""}${isSelfHosted() ? `\n    <meta name="self-hosted" content="1" />` : ""}${reportMeta}${tplMeta}${homeScreen}${qzhan ? `\n    <meta name="qzhan-home" content="1" />` : ""}${redeem ? `\n    <meta name="redeem-home" content="1" />` : ""}`;
+  const metas = `${name === DEFAULT_SITE_NAME ? "" : `\n    <meta name="site-name" content="${esc}" />`}${hosted ? `\n    <meta name="hosted-shop" content="1" />` : ""}${isSelfHosted() ? `\n    <meta name="self-hosted" content="1" />` : ""}${reportMeta}${tplMeta}${themeMeta}${homeScreen}${qzhan ? `\n    <meta name="qzhan-home" content="1" />` : ""}${redeem ? `\n    <meta name="redeem-home" content="1" />` : ""}`;
   // 官网让人找得到 (2026-11-05): the Q站 官网's title, description and share card (Twitter / Telegram / WeChat read these, not the app)
   const title = qzhan ? QZHAN_TITLE : esc;
   const share = qzhan ? `\n    <link rel="icon" type="image/svg+xml" href="/qz-icon.svg" />\n    <meta name="theme-color" content="#E6E8EC" media="(prefers-color-scheme: light)" />\n    <meta name="theme-color" content="#0B0F1C" media="(prefers-color-scheme: dark)" />\n    <meta name="description" content="${QZHAN_DESC}" />\n    <link rel="canonical" href="${QZHAN_URL}/" />\n    <meta property="og:type" content="website" />\n    <meta property="og:site_name" content="Q站" />\n    <meta property="og:title" content="${QZHAN_TITLE}" />\n    <meta property="og:description" content="${QZHAN_DESC}" />\n    <meta property="og:url" content="${QZHAN_URL}/" />\n    <meta property="og:image" content="${QZHAN_IMAGE}" />\n    <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />\n    <meta name="twitter:card" content="summary_large_image" />\n    <meta name="twitter:site" content="@yourname" />\n    <meta name="twitter:title" content="${QZHAN_TITLE}" />\n    <meta name="twitter:description" content="${QZHAN_DESC}" />\n    <meta name="twitter:image" content="${QZHAN_IMAGE}" />` : "";

@@ -46,10 +46,10 @@ export function GptOrderActions({ order, email, lookupPassword, onChanged }: { o
       } else { void fetchLink(true); }
     };
     return (
-      <div className="mt-2 rounded-[14px] border-2 border-amber-300 bg-amber-50 p-3">
-        <p className="text-[12.5px] font-semibold leading-relaxed text-amber-900">{tz("办理需要一次人机验证，请点下面的按钮完成。不要重新下单。")}</p>
+      <div className="mt-2 rounded-[18px] p-4" style={{ background: "var(--xp-tint-gold-bg)", color: "var(--xp-tint-gold-text)" }}>
+        <p className="text-[12.5px] font-semibold leading-relaxed">{tz("办理需要一次人机验证，请点下面的按钮完成。不要重新下单。")}</p>
         <button type="button" disabled={busy} onClick={open} className="jelly-press mt-2 w-full rounded-full border-2 border-black bg-black py-2.5 text-[13px] font-black text-white disabled:opacity-50">{busy ? tz("正在准备验证入口…") : tz("完成人机验证")}</button>
-        {msg ? <p role="status" className="mt-2 text-[12px] font-bold text-amber-900">{msg}</p> : null}
+        {msg ? <p role="status" className="mt-2 text-[12px] font-bold">{msg}</p> : null}
       </div>
     );
   }
@@ -65,11 +65,11 @@ export function GptOrderActions({ order, email, lookupPassword, onChanged }: { o
       finally { setBusy(false); }
     };
     return (
-      <div className="mt-2 rounded-[14px] border-2 border-red-200 bg-red-50 p-3">
-        <p className="text-[12.5px] font-semibold leading-relaxed text-red-900">{tz("你的 ChatGPT session 已经失效。请重新登录 chatgpt.com，打开 chatgpt.com/api/auth/session，把页面上的全部内容复制粘贴到下面。不用重新付款。")}</p>
+      <div className="mt-2 rounded-[18px] p-4" style={{ background: "var(--xp-tint-red-bg)", color: "var(--xp-danger-text)" }}>
+        <p className="text-[12.5px] font-semibold leading-relaxed">{tz("你的 ChatGPT session 已经失效。请重新登录 chatgpt.com，打开 chatgpt.com/api/auth/session，把页面上的全部内容复制粘贴到下面。不用重新付款。")}</p>
         <textarea aria-label={tz("重新粘贴 session")} value={session} onChange={(e) => setSession(e.target.value)} rows={4} className="mt-2 w-full rounded-[12px] border-2 border-[#dde4ef] bg-white p-2 text-[12px]" placeholder="{&quot;accessToken&quot;: …}" />
         <button type="button" disabled={busy} onClick={() => void submit()} className="jelly-press mt-2 w-full rounded-full border-2 border-black bg-black py-2.5 text-[13px] font-black text-white disabled:opacity-50">{busy ? tz("提交中…") : tz("重新贴 session")}</button>
-        {msg ? <p role="status" className="mt-2 text-[12px] font-bold text-red-900">{msg}</p> : null}
+        {msg ? <p role="status" className="mt-2 text-[12px] font-bold">{msg}</p> : null}
       </div>
     );
   }
@@ -108,9 +108,9 @@ export function GptProgress({ order }: { order: { id: string; status: string; gp
       ? [tz("已转人工办理"), tz("自动开通这次没有完成，已经通知店主处理。不用重新付款，也不用重新下单，办好后会显示在这里。")]
       : [tz("这一单已停止办理"), tz("店主会为你办理退款。不用重新下单。")];
     return (
-      <div role="status" className="mt-2 rounded-[14px] border-2 border-amber-300 bg-amber-50 p-3">
-        <p className="text-[13px] font-black text-amber-900">{title}</p>
-        <p className="mt-1 text-[12.5px] font-semibold leading-relaxed text-amber-900">{body}</p>
+      <div role="status" className="mt-2 rounded-[18px] p-4" style={{ background: "var(--xp-tint-gold-bg)", color: "var(--xp-tint-gold-text)" }}>
+        <p className="text-[13px] font-black">{title}</p>
+        <p className="mt-1 text-[12.5px] font-semibold leading-relaxed">{body}</p>
       </div>
     );
   }
@@ -131,32 +131,32 @@ export function GptProgress({ order }: { order: { id: string; status: string; gp
   const waitingForYou = stage === "captcha" || stage === "session";
   const steps = [tz("提交申请"), tz("开通会员"), tz("完成")];
   return (
-    <div role="status" aria-live="polite" className="mt-2 rounded-[14px] border-2 border-sky-200 bg-sky-50 p-3 text-sky-900">
+    <div role="status" aria-live="polite" className="xp-progress mt-2 rounded-[18px] p-4" style={{ background: "var(--xp-inset)", color: "var(--xp-text)" }}>
       <p className="flex items-center gap-2 text-[13px] font-black">
         {waitingForYou ? null : (
           <span aria-hidden className="relative flex h-2.5 w-2.5 flex-none">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-sky-500" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" style={{ background: "var(--xp-accent-active)" }} />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full" style={{ background: "var(--xp-accent-active)" }} />
           </span>
         )}
         <span>{head[stage]}</span>
       </p>
-      <ol className="mt-2.5 grid grid-cols-3 gap-1.5" aria-label={tz("开通进度")}>
+      <ol className="mt-3 grid grid-cols-3 gap-1.5" aria-label={tz("开通进度")}>
         {steps.map((label, i) => {
           const state = i < current ? "done" : i === current ? "current" : "pending";
           return (
-            <li key={label} className={`rounded-[10px] px-2 py-1.5 text-center text-[11px] font-black ${state === "done" ? "bg-sky-600 text-white" : state === "current" ? "border-2 border-sky-500 bg-white text-sky-900" : "bg-white/60 text-sky-900/40"}`}>
-              {state === "done" ? "✓ " : ""}{label}
+            <li key={label} aria-current={state === "current" ? "step" : undefined} className="border-t-[3px] pt-2 text-[12px] font-bold" style={{ borderColor: state === "pending" ? "var(--xp-border-strong)" : "var(--xp-accent-active)", color: state === "pending" ? "var(--xp-dim)" : "var(--xp-text)" }}>
+              {label}{state === "done" ? <span className="sr-only">{tz("（已完成）")}</span> : null}
             </li>
           );
         })}
       </ol>
       {start ? (
-        <p className="mt-2 text-[11.5px] font-semibold tabular-nums text-sky-900/80">
+        <p className="mt-3 text-[12px] font-semibold tabular-nums" style={{ color: "var(--xp-dim)" }}>
           {tf("付款后已等 {0}", waited(elapsed))}{" · "}{slow ? tz("比平时慢一些，系统还在处理") : tf("通常 {0} 分钟内完成", TYPICAL_MIN)}
         </p>
       ) : null}
-      {waitingForYou ? null : <p className="mt-1 text-[11.5px] font-semibold leading-relaxed text-sky-900/70">{tz("这个页面会自动刷新，不用重新下单，也不用一直守着。")}</p>}
+      {waitingForYou ? null : <p className="mt-1 text-[12px] font-semibold leading-relaxed" style={{ color: "var(--xp-dim)" }}>{tz("这个页面会自动刷新，不用重新下单，也不用一直守着。")}</p>}
     </div>
   );
 }

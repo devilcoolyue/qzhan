@@ -552,11 +552,57 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
 }
 
 /* ============================================================
-   5 套店铺配色主题（只换配色变量，不动布局与逻辑）
-   data-theme 挂在 .ui-shell 上：主站恒为 blackgold（默认块即黑金，
+   6 套店铺配色主题（只换配色变量，不动布局与逻辑）
+   data-theme 挂在 .ui-shell 上：不带 data-theme 时是黑金（默认块即黑金，
    无需重复定义）；合作伙伴店铺按其后台保存的主题渲染。主题预览卡
    用 .xp-theme-scope + 同名 data-theme 在任意容器内复用同一套变量。
    ============================================================ */
+
+/* ---------- 1) 液态玻璃（2026-12-29 起的默认）：苹果官网式的浅灰底、黑字、扁平按钮；玻璃只给浮起来的东西。
+   这里只有颜色，形状和玻璃在 glass.css ---------- */
+.ui-shell[data-theme="glass"], .xp-theme-scope[data-theme="glass"] {
+  color-scheme: light;
+  --xp-bg: #f5f5f7;
+  --xp-bg-image: none;
+  --xp-surface: #ffffff;
+  --xp-surface-2: #f5f5f7;
+  --xp-surface-3: #e8e8ed;
+  --xp-inset: #f5f5f7;
+  --xp-text: #1d1d1f;
+  --xp-dim: #6e6e73;
+  --xp-faint: #86868b;
+  --xp-border: rgba(0, 0, 0, 0.08);
+  --xp-border-strong: rgba(0, 0, 0, 0.18);
+  --xp-gold: #bf4a0a;
+  --xp-gold-hi: #bf4a0a;
+  --xp-gold-deep: #8f3606;
+  --xp-blue: #bf4a0a;
+  --xp-blue-text: #bf4a0a;
+  --xp-card-radius: 28px;
+  --xp-card-shadow: none;
+  --xp-selected-bg: rgba(239, 106, 31, 0.08);
+  --xp-tint-gold-bg: #fff1e8;
+  --xp-tint-gold-text: #8f3606;
+  --xp-tint-blue-bg: #f0f0f3;
+  --xp-tint-red-bg: #fdefee;
+  --xp-tint-green-bg: #eaf6ee;
+  --xp-hero-bg: #ffffff;
+  --xp-nav-bg: rgba(255, 255, 255, 0.72);
+  --xp-accent-active: #ef6a1f;
+  --xp-on-accent: #ffffff;
+  --xp-btn-bg: #1d1d1f;
+  --xp-btn-text: #ffffff;
+  --xp-btn-border: #1d1d1f;
+  --xp-btn-shadow: none;
+  --xp-glass-bg: rgba(255, 255, 255, 0.58);
+  --xp-glass-bg-compact: rgba(255, 255, 255, 0.7);
+  --xp-glass-border: rgba(255, 255, 255, 0.7);
+  --xp-matte-bg: #ffffff;
+  --xp-body-text: #333336;
+  --xp-danger-text: #b3261e;
+  --xp-success-text: #1b6e3c;
+  --xp-scheme: light;
+}
 
 /* ---------- 2) 蓝紫星空：深蓝紫底 + 星空 + 紫蓝强调 ---------- */
 .ui-shell[data-theme="starry"], .xp-theme-scope[data-theme="starry"] {
@@ -1358,41 +1404,41 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
   --xp-body-text: #efe8da;
 }
 /* the big page title in the body colour (the single page has no metal lettering) */
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) .metal-title {
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) .metal-title {
   background: none !important;
   -webkit-text-fill-color: currentColor;
   color: var(--xp-text) !important;
 }
 /* the black 3D buttons of the full shop become the single page's flat accent button */
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) button[class*="bg-black"][class*="text-white"] {
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) button[class*="bg-black"][class*="text-white"] {
   background: var(--xp-btn-bg) !important;
   color: var(--xp-btn-text) !important;
   border-color: var(--xp-btn-border) !important;
   box-shadow: none !important;
 }
 /* black-and-gold status pills, the order timeline's done dots and lines: the single page's accent */
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) span[class*="bg-black"]:not([class*="bg-black/"]) {
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) span[class*="bg-black"]:not([class*="bg-black/"]) {
   background: var(--xp-btn-bg) !important;
   color: var(--xp-btn-text) !important;
   border-color: var(--xp-btn-border) !important;
 }
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="bg-[#fff8df]"] { background-color: var(--xp-tint-gold-bg) !important; }
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="text-[#8a6d1f]"], .ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="text-[#6d5510]"] { color: var(--xp-tint-gold-text) !important; }
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="border-[#8a6d1f]"] { border-color: var(--xp-gold) !important; }
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="bg-[#d9c58a]"] { background-color: var(--xp-gold) !important; }
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) .xp-order-bar {
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="bg-[#fff8df]"] { background-color: var(--xp-tint-gold-bg) !important; }
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="text-[#8a6d1f]"], .ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="text-[#6d5510]"] { color: var(--xp-tint-gold-text) !important; }
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="border-[#8a6d1f]"] { border-color: var(--xp-gold) !important; }
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="bg-[#d9c58a]"] { background-color: var(--xp-gold) !important; }
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) .xp-order-bar {
   background: var(--xp-surface) !important;
   color: var(--xp-text) !important;
   border: 1px solid var(--xp-border) !important;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08) !important;
 }
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) .xp-order-bar [class*="text-white"] { color: var(--xp-text) !important; }
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) .xp-order-bar [class*="text-white/"] { color: var(--xp-dim) !important; }
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) .xp-order-bar [class*="text-white"] { color: var(--xp-text) !important; }
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) .xp-order-bar [class*="text-white/"] { color: var(--xp-dim) !important; }
 /* the full shop's faint white lines and panes (made for a dark page) in the single page's own line and pane colours */
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="border-white/"] { border-color: var(--xp-border) !important; }
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="bg-white/["] { background-color: var(--xp-surface-2) !important; }
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="from-[#f2d169]"] { background-image: none !important; background-color: var(--xp-surface-3) !important; }
-.ui-shell:is([data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="from-[#f2d169]"] svg path { fill: var(--xp-text) !important; }
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="border-white/"] { border-color: var(--xp-border) !important; }
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="bg-white/["] { background-color: var(--xp-surface-2) !important; }
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="from-[#f2d169]"] { background-image: none !important; background-color: var(--xp-surface-3) !important; }
+.ui-shell:is([data-theme="glass"], [data-theme^="lite-"], [data-theme^="show-"], [data-theme^="menu-"]) [class*="from-[#f2d169]"] svg path { fill: var(--xp-text) !important; }
 
 /* ============================================================
    前端改版（2026-10-21，改版方案 + 质感动效样板）
@@ -1462,18 +1508,18 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
 .xp-order-box > button { flex: 1 1 0; justify-content: center; text-align: center; }
 
 /* 三套浅色配色（果冻、黑白灰、马卡龙）：顶栏、右边的下单框、商品页头图原来是照黑金写死的深底或白字，字看不清。换成各配色自己的底色和字色 */
-.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-topnav { background: var(--xp-nav-bg); border-bottom-color: var(--xp-border); box-shadow: 0 6px 20px rgba(64, 54, 77, 0.08); }
-.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-topnav-link[data-on="true"] { background: var(--xp-selected-bg); box-shadow: none; }
-.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) :is(.xp-topnav-search, .xp-topnav-cart, .xp-lang-toggle) { background: var(--xp-inset); border-color: var(--xp-border); }
-.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-topnav-search:focus-within { border-color: var(--xp-border-strong); }
-.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-lang-toggle button[data-on="true"] { background: var(--xp-surface); box-shadow: 0 1px 4px rgba(64, 54, 77, 0.18); }
-.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) :is(.xp-glass-card, .xp-order-box) { background: var(--xp-surface); border-color: var(--xp-border); box-shadow: var(--xp-card-shadow); }
-.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-order-box [class*="text-white"] { color: var(--xp-text); }
-.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-order-box [class*="text-white/"] { color: var(--xp-dim); }
-.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-order-box [class*="border-white/"] { border-color: var(--xp-border-strong); }
-.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-hero { color: var(--xp-text); }
+.ui-shell:is([data-theme="glass"], [data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-topnav { background: var(--xp-nav-bg); border-bottom-color: var(--xp-border); box-shadow: 0 6px 20px rgba(64, 54, 77, 0.08); }
+.ui-shell:is([data-theme="glass"], [data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-topnav-link[data-on="true"] { background: var(--xp-selected-bg); box-shadow: none; }
+.ui-shell:is([data-theme="glass"], [data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) :is(.xp-topnav-search, .xp-topnav-cart, .xp-lang-toggle) { background: var(--xp-inset); border-color: var(--xp-border); }
+.ui-shell:is([data-theme="glass"], [data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-topnav-search:focus-within { border-color: var(--xp-border-strong); }
+.ui-shell:is([data-theme="glass"], [data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-lang-toggle button[data-on="true"] { background: var(--xp-surface); box-shadow: 0 1px 4px rgba(64, 54, 77, 0.18); }
+.ui-shell:is([data-theme="glass"], [data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) :is(.xp-glass-card, .xp-order-box) { background: var(--xp-surface); border-color: var(--xp-border); box-shadow: var(--xp-card-shadow); }
+.ui-shell:is([data-theme="glass"], [data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-order-box [class*="text-white"] { color: var(--xp-text); }
+.ui-shell:is([data-theme="glass"], [data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-order-box [class*="text-white/"] { color: var(--xp-dim); }
+.ui-shell:is([data-theme="glass"], [data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-order-box [class*="border-white/"] { border-color: var(--xp-border-strong); }
+.ui-shell:is([data-theme="glass"], [data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-hero { color: var(--xp-text); }
 .ui-shell[data-theme="jelly"] .xp-hero .metal-title { background: none !important; color: var(--xp-text) !important; -webkit-text-fill-color: currentColor !important; filter: none; }
-.ui-shell:is([data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-hero > div:first-child > button { color: var(--xp-text); background: rgba(255, 255, 255, 0.6); border-color: var(--xp-border-strong); }
+.ui-shell:is([data-theme="glass"], [data-theme="jelly"], [data-theme="mono"], [data-theme="macaron"]) .xp-hero > div:first-child > button { color: var(--xp-text); background: rgba(255, 255, 255, 0.6); border-color: var(--xp-border-strong); }
 
 /* 手机：进商品页时底部只留这一条合计栏（主导航隐藏） */
 .xp-order-bar { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55) !important; }
@@ -1520,28 +1566,28 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 .adm {
-  /* 曜石黑 */
-  --adm-bg: #0a0a0c;
-  --adm-glow1: rgba(220, 196, 149, 0.13);
-  --adm-glow2: rgba(118, 138, 255, 0.07);
-  --adm-card: rgba(255, 255, 255, 0.045);
-  --adm-card-2: rgba(255, 255, 255, 0.03);
-  --adm-card-solid: #141416;
-  --adm-side: rgba(255, 255, 255, 0.025);
-  --adm-inset: rgba(255, 255, 255, 0.035);
-  --adm-text: #f3f1ec;
-  --adm-text-2: #d9d6cf;
-  --adm-dim: #a9a6a0;
-  --adm-faint: #8f8c86;
+  /* 深色 */
+  --adm-bg: #111113;
+  --adm-glow1: transparent;
+  --adm-glow2: transparent;
+  --adm-card: rgba(255, 255, 255, 0.06);
+  --adm-card-2: rgba(255, 255, 255, 0.04);
+  --adm-card-solid: #1c1c1e;
+  --adm-side: rgba(255, 255, 255, 0.04);
+  --adm-inset: rgba(255, 255, 255, 0.05);
+  --adm-text: #f5f5f7;
+  --adm-text-2: #dcdce0;
+  --adm-dim: #aeaeb2;
+  --adm-faint: #98989f;
   --adm-border: rgba(255, 255, 255, 0.085);
   --adm-border-strong: rgba(255, 255, 255, 0.16);
-  --adm-glass: rgba(14, 14, 17, 0.72);
-  --adm-gold: #dcc495;
-  --adm-gold-hi: #ecdab0;
-  --adm-gold-text: #e4cfa2;
-  --adm-gold-line: rgba(220, 196, 149, 0.55);
-  --adm-btn: linear-gradient(180deg, #ecdab0, #c8ab70);
-  --adm-btn-ink: #16120a;
+  --adm-glass: rgba(34, 34, 37, 0.62);
+  --adm-gold: #ff9a52;
+  --adm-gold-hi: #ffb27a;
+  --adm-gold-text: #ffad75;
+  --adm-gold-line: rgba(255, 154, 82, 0.55);
+  --adm-btn: #f5f5f7;
+  --adm-btn-ink: #1d1d1f;
   --adm-sel: rgba(255, 255, 255, 0.08);
   --adm-sel-ink: #ffffff;
   --adm-hover: rgba(255, 255, 255, 0.05);
@@ -1552,8 +1598,8 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
   --adm-ok-soft: rgba(127, 212, 176, 0.10);
   --adm-warn-soft: rgba(232, 180, 108, 0.09);
   --adm-bad-soft: rgba(240, 146, 139, 0.10);
-  --adm-badge: #e8b46c;
-  --adm-badge-ink: #16120a;
+  --adm-badge: #ff9a52;
+  --adm-badge-ink: #1d1d1f;
   --adm-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
   --adm-overlay: rgba(0, 0, 0, 0.6);
   --adm-fig: "Manrope", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
@@ -1568,32 +1614,32 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
   font-size: 14px;
   color-scheme: dark;
 }
-/* 瓷白：店主选了瓷白，或者「跟随系统」而系统是浅色 */
+/* 浅色：店主选了浅色，或者「跟随系统」而系统是浅色 */
 .adm[data-look="porcelain"] {
-  --adm-bg: #f4f4f6;
-  --adm-glow1: rgba(176, 146, 90, 0.12);
-  --adm-glow2: rgba(96, 116, 210, 0.07);
-  --adm-card: rgba(255, 255, 255, 0.82);
-  --adm-card-2: rgba(255, 255, 255, 0.66);
+  --adm-bg: #f5f5f7;
+  --adm-glow1: transparent;
+  --adm-glow2: transparent;
+  --adm-card: #ffffff;
+  --adm-card-2: #fbfbfd;
   --adm-card-solid: #ffffff;
-  --adm-side: rgba(255, 255, 255, 0.62);
-  --adm-inset: rgba(17, 17, 20, 0.035);
-  --adm-text: #111114;
-  --adm-text-2: #2a2a30;
-  --adm-dim: #55555d;
-  --adm-faint: #6c6c74;
-  --adm-border: rgba(17, 17, 20, 0.08);
-  --adm-border-strong: rgba(17, 17, 20, 0.16);
-  --adm-glass: rgba(250, 250, 252, 0.78);
-  --adm-gold: #96733b;
-  --adm-gold-hi: #96733b;
-  --adm-gold-text: #7d5f2e;
-  --adm-gold-line: rgba(150, 115, 59, 0.5);
-  --adm-btn: #121214;
+  --adm-side: rgba(255, 255, 255, 0.6);
+  --adm-inset: #f5f5f7;
+  --adm-text: #1d1d1f;
+  --adm-text-2: #333336;
+  --adm-dim: #515154;
+  --adm-faint: #6e6e73;
+  --adm-border: rgba(0, 0, 0, 0.07);
+  --adm-border-strong: rgba(0, 0, 0, 0.16);
+  --adm-glass: rgba(255, 255, 255, 0.6);
+  --adm-gold: #ef6a1f;
+  --adm-gold-hi: #bf4a0a;
+  --adm-gold-text: #b0440a;
+  --adm-gold-line: rgba(239, 106, 31, 0.6);
+  --adm-btn: #1d1d1f;
   --adm-btn-ink: #ffffff;
-  --adm-sel: rgba(17, 17, 20, 0.06);
-  --adm-sel-ink: #111114;
-  --adm-hover: rgba(17, 17, 20, 0.04);
+  --adm-sel: rgba(0, 0, 0, 0.06);
+  --adm-sel-ink: #1d1d1f;
+  --adm-hover: rgba(0, 0, 0, 0.04);
   --adm-orange: #b0680a;
   --adm-green: #11845a;
   --adm-blue: #3456c9;
@@ -1601,7 +1647,7 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
   --adm-ok-soft: rgba(17, 132, 90, 0.08);
   --adm-warn-soft: rgba(176, 104, 10, 0.08);
   --adm-bad-soft: rgba(196, 63, 57, 0.07);
-  --adm-badge: #121214;
+  --adm-badge: #1d1d1f;
   --adm-badge-ink: #ffffff;
   --adm-shadow: 0 20px 50px rgba(20, 20, 30, 0.10);
   --adm-overlay: rgba(20, 20, 26, 0.35);
@@ -1609,30 +1655,30 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
 }
 @media (prefers-color-scheme: light) {
   .adm[data-look="system"] {
-    --adm-bg: #f4f4f6;
-    --adm-glow1: rgba(176, 146, 90, 0.12);
-    --adm-glow2: rgba(96, 116, 210, 0.07);
-    --adm-card: rgba(255, 255, 255, 0.82);
-    --adm-card-2: rgba(255, 255, 255, 0.66);
+    --adm-bg: #f5f5f7;
+    --adm-glow1: transparent;
+    --adm-glow2: transparent;
+    --adm-card: #ffffff;
+    --adm-card-2: #fbfbfd;
     --adm-card-solid: #ffffff;
-    --adm-side: rgba(255, 255, 255, 0.62);
-    --adm-inset: rgba(17, 17, 20, 0.035);
-    --adm-text: #111114;
-    --adm-text-2: #2a2a30;
-    --adm-dim: #55555d;
-    --adm-faint: #6c6c74;
-    --adm-border: rgba(17, 17, 20, 0.08);
-    --adm-border-strong: rgba(17, 17, 20, 0.16);
-    --adm-glass: rgba(250, 250, 252, 0.78);
-    --adm-gold: #96733b;
-    --adm-gold-hi: #96733b;
-    --adm-gold-text: #7d5f2e;
-    --adm-gold-line: rgba(150, 115, 59, 0.5);
-    --adm-btn: #121214;
+    --adm-side: rgba(255, 255, 255, 0.6);
+    --adm-inset: #f5f5f7;
+    --adm-text: #1d1d1f;
+    --adm-text-2: #333336;
+    --adm-dim: #515154;
+    --adm-faint: #6e6e73;
+    --adm-border: rgba(0, 0, 0, 0.07);
+    --adm-border-strong: rgba(0, 0, 0, 0.16);
+    --adm-glass: rgba(255, 255, 255, 0.6);
+    --adm-gold: #ef6a1f;
+    --adm-gold-hi: #bf4a0a;
+    --adm-gold-text: #b0440a;
+    --adm-gold-line: rgba(239, 106, 31, 0.6);
+    --adm-btn: #1d1d1f;
     --adm-btn-ink: #ffffff;
-    --adm-sel: rgba(17, 17, 20, 0.06);
-    --adm-sel-ink: #111114;
-    --adm-hover: rgba(17, 17, 20, 0.04);
+    --adm-sel: rgba(0, 0, 0, 0.06);
+    --adm-sel-ink: #1d1d1f;
+    --adm-hover: rgba(0, 0, 0, 0.04);
     --adm-orange: #b0680a;
     --adm-green: #11845a;
     --adm-blue: #3456c9;
@@ -1640,7 +1686,7 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
     --adm-ok-soft: rgba(17, 132, 90, 0.08);
     --adm-warn-soft: rgba(176, 104, 10, 0.08);
     --adm-bad-soft: rgba(196, 63, 57, 0.07);
-    --adm-badge: #121214;
+    --adm-badge: #1d1d1f;
     --adm-badge-ink: #ffffff;
     --adm-shadow: 0 20px 50px rgba(20, 20, 30, 0.10);
     --adm-overlay: rgba(20, 20, 26, 0.35);

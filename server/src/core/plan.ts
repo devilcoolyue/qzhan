@@ -123,7 +123,8 @@ export const PLAN_FEATURES: Record<string, FeatureDef> = {
   pay_stripe: { label: "Stripe 收款", plan: "pro", isNew: true, actions: ["stripeCreatePayment"] },
   // 功能挂件 (core/widgets.ts): what used to be fixed for every shop of a plan
   // 外观 = 店铺样式（单页版 / 商城版）+ 这个样式里的配色
-  theme_blackgold: { label: "商城版配色：默认黑金", plan: "lite" },
+  theme_glass: { label: "商城版配色：液态玻璃", plan: "lite" },
+  theme_blackgold: { label: "商城版配色：经典黑金", plan: "lite" },
   theme_starry: { label: "商城版配色：蓝紫星空", plan: "pro" },
   theme_jelly: { label: "商城版配色：彩虹果冻", plan: "pro" },
   theme_mono: { label: "商城版配色：黑白灰简约", plan: "pro" },
@@ -160,7 +161,7 @@ export const PAY_WIDGETS: Record<string, string> = { alipay: "pay_qr_alipay", we
 /** 功能挂件: a 收款 gateway's api_instances type that belongs to a widget (a 货源平台's is inst_<type>) */
 const INSTANCE_WIDGETS: Record<string, string> = { xunhu: "pay_xunhu", stripe_shop: "pay_stripe" };
 /** 功能挂件: a theme's or a template's widget */
-const themeWidget = (id: string) => `theme_${id.trim() || "blackgold"}`;
+const themeWidget = (id: string) => `theme_${id.trim() || "glass"}`;
 const templateWidget = (v: string) => {
   const t = v.trim();
   return t.startsWith("lite-") ? "tpl_lite" : t.startsWith("show-") ? "tpl_show" : t.startsWith("menu-") ? "tpl_menu" : "tpl_classic";
@@ -624,7 +625,7 @@ function enforce(ctx: Ctx): string[] {
   // a theme this shop no longer has goes back to the first it has
   const theme = (db.query("SELECT value FROM settings WHERE key = 'site_theme'").get() as { value: string } | null)?.value ?? "";
   if (theme && PLAN_FEATURES[themeWidget(theme)] && !featureAllowed(ctx, themeWidget(theme))) {
-    const next = ["blackgold", "starry", "jelly", "mono", "macaron"].find((id) => featureAllowed(ctx, themeWidget(id))) ?? "blackgold";
+    const next = ["glass", "blackgold", "starry", "jelly", "mono", "macaron"].find((id) => featureAllowed(ctx, themeWidget(id))) ?? "glass";
     if (db.query("UPDATE settings SET value = ? WHERE key = 'site_theme' AND value != ?").run(next, next).changes) off.push("site_theme");
   }
   // 功能挂件 (only by the new state): a template or a 收款方式 taken away stops showing; the owner turns a 收款方式 back on when it returns
