@@ -196,6 +196,35 @@ function cardState(look: Look): [string, "idle" | "busy" | "ask" | "done" | "sto
   return look.stage === "queued" ? [tz("排队中"), "busy"] : [tz("开通中"), "busy"];
 }
 
+/** Where the codes are sold (设置 redeem_buy_url); "" = not set. */
+export const buyLink = (settings: Record<string, string>): string => (/^https:\/\//.test(settings.redeem_buy_url ?? "") ? settings.redeem_buy_url! : "");
+
+/** The first step: the glass card a code is typed on. Also the shop's home when only codes are for sale (GlassHome.tsx). */
+export function RedeemStart({ name, buy, typed, onType, busy = false, msg = "", onGo }: { name: string; buy: string; typed: string; onType: (v: string) => void; busy?: boolean; msg?: string; onGo: () => void }) {
+  return (
+    <>
+      <div className="rc-intro"><h1>{tz("兑换会员")}</h1><p>{tz("填兑换码，提交 ChatGPT Session，几分钟内自动开通。")}</p></div>
+      <form onSubmit={(e) => { e.preventDefault(); onGo(); }}>
+        <GlassCard size="hero" busy={busy}>
+          <div className="rc-face-row"><span className="rc-kind">{tz("会员兑换卡")}</span><span className="rc-small">{name}</span></div>
+          <input aria-label={tz("兑换码")} className="rc-code" value={typed} onChange={(e) => onType(tidy(e.target.value))} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="GPT-XXXX-XXXX-XXXX-XXXX" />
+          <div className="rc-face-row"><span className="rc-small">{tz("付款后拿到的兑换码")}</span><button type="submit" className="rc-btn" disabled={busy}>{busy ? tz("正在核对…") : tz("下一步")}</button></div>
+        </GlassCard>
+      </form>
+      <div className="rc-under">
+        {msg ? <div className="mx-auto max-w-[500px] pb-4"><Note tone="red" role="alert">{msg}</Note></div> : null}
+        <p>{tz("已经提交过？填同一张码就能看进度。")}</p>
+        {buy ? <p>{tz("还没有兑换码？")} <a href={buy} target="_blank" rel="noopener noreferrer" className="rc-link">{tz("去购买")}&nbsp;↗</a></p> : null}
+      </div>
+      <ol className="rc-how" aria-label={tz("怎么兑换")}>
+        {[[tz("填兑换码"), tz("GPT 开头的一串字符，整段粘贴也能认出来。")], [tz("提交 ChatGPT Session"), tz("登录要开通的账号，照着提示复制一段文字。不用给密码。")], [tz("自动开通"), tz("通常 5 分钟内办好，并替你取消自动续费。")]].map(([b, p], i) => (
+          <li key={b}><span aria-hidden>{i + 1}</span><div><b>{b}</b><p>{p}</p></div></li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
 export function RedeemPage() {
   const [lang, setLang] = useState<Lang>(detectLang);
   setCurrentLang(lang);
@@ -232,7 +261,7 @@ export function RedeemPage() {
   useEffect(() => {
     const fromLink = redeemRoute() ?? "";
     if (fromLink) void check(fromLink); else if (remembered()) void check(remembered(), true);
-    const onHash = () => { const c = redeemRoute(); if (c) { setTyped(c); void check(c); } else if (["", "#", "#/", "#/redeem"].includes(window.location.hash)) reset(false); };
+    const onHash = () => { const c = redeemRoute(); if (c) { setTyped(c); void check(c); } else if (window.location.hash === "#/redeem" || (redeemHome() && ["", "#", "#/"].includes(window.location.hash))) reset(false); };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -245,7 +274,7 @@ export function RedeemPage() {
   }, [active, code]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const theme = (settings.site_theme ?? "").trim() || pageTheme();
-  const buy = /^https:\/\//.test(settings.redeem_buy_url ?? "") ? settings.redeem_buy_url! : "";
+  const buy = buyLink(settings);
   const methods = (contacts.data?.methods ?? []).filter((m) => m.content || m.link);
   const logo = (settings.site_logo_url ?? "").trim();
   const bar = useGlassEdge<HTMLDivElement>();
@@ -256,31 +285,14 @@ export function RedeemPage() {
     <div className="ui-shell rc min-h-screen" data-theme={theme} lang={lang === "en" ? "en" : "zh-CN"}>
       <header className="rc-top">
         <div ref={bar} className="rc-bar lg-pane">
-          <div className="rc-shop">{logo ? <img src={logo} alt="" /> : <span className="lg-mark" aria-hidden>{[...name][0]}</span>}<span>{name}</span></div>
+          <a className="rc-shop" href="#/">{logo ? <img src={logo} alt="" /> : <span className="lg-mark" aria-hidden>{[...name][0]}</span>}<span>{name}</span></a>
           <button type="button" className="rc-lang" onClick={() => { const l: Lang = lang === "en" ? "zh" : "en"; saveLang(l); setLang(l); }}>{lang === "en" ? "中文" : "English"}</button>
         </div>
       </header>
 
       {!look || !state ? (
         <main className="rc-main">
-          <div className="rc-intro"><h1>{tz("兑换会员")}</h1><p>{tz("填兑换码，提交 ChatGPT Session，几分钟内自动开通。")}</p></div>
-          <form onSubmit={(e) => { e.preventDefault(); void check(typed); }}>
-            <GlassCard size="hero" busy={busy}>
-              <div className="rc-face-row"><span className="rc-kind">{tz("会员兑换卡")}</span><span className="rc-small">{name}</span></div>
-              <input aria-label={tz("兑换码")} className="rc-code" value={typed} onChange={(e) => { setTyped(tidy(e.target.value)); setMsg(""); }} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="GPT-XXXX-XXXX-XXXX-XXXX" />
-              <div className="rc-face-row"><span className="rc-small">{tz("付款后拿到的兑换码")}</span><button type="submit" className="rc-btn" disabled={busy}>{busy ? tz("正在核对…") : tz("下一步")}</button></div>
-            </GlassCard>
-          </form>
-          <div className="rc-under">
-            {msg ? <div className="mx-auto max-w-[500px] pb-4"><Note tone="red" role="alert">{msg}</Note></div> : null}
-            <p>{tz("已经提交过？填同一张码就能看进度。")}</p>
-            {buy ? <p>{tz("还没有兑换码？")} <a href={buy} target="_blank" rel="noopener noreferrer" className="rc-link">{tz("去购买")}&nbsp;↗</a></p> : null}
-          </div>
-          <ol className="rc-how" aria-label={tz("怎么兑换")}>
-            {[[tz("填兑换码"), tz("GPT 开头的一串字符，整段粘贴也能认出来。")], [tz("提交 ChatGPT Session"), tz("登录要开通的账号，照着提示复制一段文字。不用给密码。")], [tz("自动开通"), tz("通常 5 分钟内办好，并替你取消自动续费。")]].map(([b, p], i) => (
-              <li key={b}><span aria-hidden>{i + 1}</span><div><b>{b}</b><p>{p}</p></div></li>
-            ))}
-          </ol>
+          <RedeemStart name={name} buy={buy} typed={typed} onType={(v) => { setTyped(v); setMsg(""); }} busy={busy} msg={msg} onGo={() => void check(typed)} />
         </main>
       ) : (
         <main className="rc-main rc-two">
@@ -341,7 +353,7 @@ export function RedeemPage() {
 }
 
 /** The code as the seller's page prints it, for the address bar; anything odd stays as typed. */
-function tidy(text: string): string {
+export function tidy(text: string): string {
   const s = text.normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const m = /GPT([2-9A-HJKMNP-TV-Z]{16})/.exec(s) ?? /^(?!GPT)([2-9A-HJKMNP-TV-Z]{16})$/.exec(s); // "GPT-" and 13 more characters is a code still being typed
   return m ? `GPT-${m[1]!.match(/.{4}/g)!.join("-")}` : text;

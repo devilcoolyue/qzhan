@@ -17,7 +17,7 @@ import { renderMailHtml, renderMailText, type MailContent, type MailLook, type M
 import { sourceHash, translateToEnglish, TRANSLATED_FIELDS } from "./translate";
 import { getXunhuConfig, xunhuSign, verifyXunhuNotify, createXunhuPayment, parseXunhuCallback } from "./xunhu";
 import { cardProviders, subscriptionProviders } from "./providers/orbitcard";
-import { checkGptSetting, GPT_AUTO_SETTINGS, gptAutoClaim, gptAutoExecute, gptAutoQuery, gptAutoSpecs, gptCustomerActions, gptCustomerStages, gptSaleNotices, isGptEngineType } from "./modules/gpt_auto";
+import { checkGptSetting, GPT_AUTO_SETTINGS, gptAutoClaim, gptAutoEnabled, gptAutoExecute, gptAutoQuery, gptAutoSpecs, gptCustomerActions, gptCustomerStages, gptSaleNotices, isGptEngineType } from "./modules/gpt_auto";
 import { agentIdByHost, AGENT_DOMAIN_SETTINGS, CF_SECRET_KEYS, checkAgentDomainSetting, domainTakenBy, onAgentDeleted, onAgentStatusChanged, syncLegacyFromField, turnstileSecretForHost, turnstileSiteKeyForHost } from "./modules/agent_domains";
 import { payCardStates } from "./modules/pay_cards";
 import { usdtDisclaimerAccepted } from "./modules/usdt"; // USDT 自动收款免责 (2026-11-04)
@@ -6218,6 +6218,10 @@ export const Actions = {
       if (settings.shop_intro && shopIntroRefusal(ctx, settings.shop_intro)) delete settings.shop_intro; // a word added to the list since
       // nothing watches the chain for this shop (no engine, no old address the patrol reads): the page says the owner confirms
       if (!usdtEngineOn(ctx) && !(await getSetting(ctx, "usdt_address", "")).trim()) settings.usdt_by_hand = "1";
+      // for the home page (GlassHome.tsx): redeem_on = codes are in use here (made, or a selling address set); gpt_auto_on = GPT is opened
+      // by itself. With either one and nothing on sale, the home is the card a code is typed on.
+      if (settings.redeem_buy_url?.trim() || (await db.select({ id: schema.gptRedeemCodes.id }).from(schema.gptRedeemCodes).limit(1)).length > 0) settings.redeem_on = "1";
+      if (await gptAutoEnabled(ctx)) settings.gpt_auto_on = "1";
       // 店面跟着套餐走: what this shop's plan does not have, the page hides; without 合作伙伴 nothing of
       // theirs is sent (黑金合作价 ratios, the 「我要合作」 card, the poster) and a partner's ref code is a plain visit
       const off = storefrontOff(ctx);

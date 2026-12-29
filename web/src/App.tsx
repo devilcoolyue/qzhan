@@ -7,7 +7,7 @@ import { PayHandoffPage, payHandoffRoute } from "./PayHandoff";
 import { ConfirmDeliveryPage } from "./ConfirmDelivery";
 import { DeliveryCard, DeliveryDoneNote, parseDelivery } from "./DeliveryContent";
 import { detectLang, localizeStorefront, saveLang, setCurrentLang, termText, tf, tz, type Lang } from "./i18n";
-import { RichContent, ProductRichContent, coverSrc, safeHref } from "./rich";
+import { COVER_IMAGES, RichContent, ProductRichContent, coverSrc, safeHref } from "./rich";
 import { HomeCarousel, NoticeBar, ProductIntro, TopBanner, useProductRich, useStoreBanners, type StoreBanner } from "./RichStore";
 import { AiSupportButton, AiSupportChat } from "./AiSupport";
 import { UsdtOnlyNotice, UsdtPaySheet } from "./UsdtPay"; // USDT 聚合收款 (phase5-usdt.md)
@@ -24,6 +24,7 @@ import { LotteryOrdersHint, LotteryOrderTag, LotteryPage, lotteryRoute } from ".
 import { THEMES, ThemeOptionButton, normalizeThemeId, type ThemeId } from "./themes";
 import { useGlassEdge } from "./glassEdge";
 import { RedeemPage, redeemHome, redeemRoute } from "./Redeem"; // 兑换码 (2026-12-29)
+import { GlassHome, ProductArt, TwoTone, type HomeProduct } from "./GlassHome"; // 液态玻璃的首页和商品图 (2026-12-29)
 import { GPT_ACTIVE_STAGES, GptOrderActions, GptProgress } from "./GptOrderActions";
 import { apiDoc, defaultLogo, isHostedShop, isPageTemplate, pageTheme, shopTemplate, siteHost, siteName, siteOrigin } from "./brand"; // 去品牌化 (B 端清单第 1 步)
 import { lazyPage } from "./lazyPage";
@@ -3009,6 +3010,33 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
   const inAgentPortal = showAgent && agentView === "portal";
   const effectiveTheme: ThemeId = inAgentPortal ? agBrand.theme : agentBranding ? normalizeThemeId(agentBranding.theme) : siteTheme;
   const shellTheme: string = lite ? liteTemplate : effectiveTheme;
+  // 液态玻璃: its own layout too, not only its colours (GlassHome.tsx, glass.css .ah-* .ab-* .ag-*); the other looks keep theirs
+  const glass = shellTheme === "glass";
+  /** a step's heading on the product page: 「选择面额。 哪个适合你？」 in this look, a small label with a hint at the right in the others */
+  const stepTitle = (head: string, hint: string, glassHint: string) => (glass
+    ? <TwoTone className="ab-step" head={lang === "en" ? `${head}.` : `${head}。`} rest={glassHint} />
+    : <p className="mb-2 mt-6 flex items-center justify-between text-[13px] font-bold text-[#43536e]">{head}{hint ? <span className="text-[12px] font-medium text-[#6b7690]">{hint}</span> : null}</p>);
+  // the built-in article covers are plain colours: this look writes the category there instead
+  const articlePic = (a: ArticleT) => (glass && COVER_IMAGES[a.coverKey] ? null : coverSrc(a));
+  const glassProducts = (): HomeProduct[] => {
+    const picked = recommended.map((r) => r.brand.id);
+    const one = (b: BrandT, first: SpecT | undefined, sourced: boolean): HomeProduct => {
+      const low = b.specs.reduce((a, x) => (x.priceYuan < a.priceYuan ? x : a), b.specs[0]!);
+      const level = b.specs.map(levelOf).reduce((best, l) => ((STOCK_RANK[l] ?? 0) > (STOCK_RANK[best] ?? 0) ? l : best), "sold_out");
+      return {
+        key: `${sourced ? "s" : "b"}${b.id}`, specId: (first ?? b.specs[0]!).id, name: b.name, line: b.subtitle || low.description, specName: low.name, specCount: b.specs.length,
+        priceYuan: low.priceYuan, from: b.specs.some((x) => x.priceYuan !== low.priceYuan), partnerPrice: showBlackGoldPrice && low.priceYuan > 0 ? blackGoldPrice(low.priceYuan, low.isGpt) : "",
+        cover: b.coverUrl ?? "", logo: low.logoUrl || b.logoUrl, isGpt: b.specs.some((x) => x.isGpt),
+        soldOut: level === "sold_out", low: level === "low",
+      };
+    };
+    const own = brands.filter((b) => b.specs.length > 0);
+    return [
+      ...recommended.map((r) => ({ b: own.find((x) => x.id === r.brand.id), s: r.spec })).filter((x, i, all) => x.b && all.findIndex((y) => y.b === x.b) === i).map((x) => one(x.b!, x.s, false)),
+      ...own.filter((b) => !picked.includes(b.id)).map((b) => one(b, undefined, false)),
+      ...sourcedBrands.map((b) => one(b, undefined, true)),
+    ];
+  };
 
   const wrapCls = desktop ? "xp-desktop mx-auto w-full max-w-6xl px-8" : lite ? "mx-auto w-full max-w-[560px] px-4" : "mx-auto w-full max-w-[430px] px-4";
   // a product page on a phone shows only its own bar at the bottom, not the main navigation too
@@ -3049,7 +3077,25 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
         </header>
       ) : null}
       <div className={`xp-page ${wrapCls} ${desktop ? "pb-20 pt-24" : productPageOpen ? "pb-28 pt-5" : lite ? "pb-16 pt-5" : "pb-36 pt-5"}`} key={`${section}-${detailSpecId ?? ""}-${checkoutStage}`}>
-        {section === "shop" && !detail && (
+        {glass && section === "shop" && !detail && (
+          <GlassHome desktop={desktop} shopName={agentBranding?.storeName || siteName()} intro={agentBranding ? "" : (settings["shop_intro"] ?? "").trim()} contactLine={agentBranding?.contact ? `${tz("联系：")}${agentBranding.contact}` : ""}
+            products={glassProducts()} total={shopTotalCount} categories={shopCategories} category={shopCategory} onCategory={setShopCategory} search={shopSearch} onSearch={setShopSearch} onOpen={openProduct} settings={settings}
+            help={[...helpArticles].sort((a, b) => b.isPinned - a.isPinned).slice(0, 4)} onHelp={(id) => { const a = helpArticles.find((x) => x.id === id); if (!a) return; setSection("me"); setShowAgent(false); setShowHelp(true); setOpenHelpArticle(a); window.scrollTo(0, 0); }}
+            onHelpAll={() => { setSection("me"); setShowAgent(false); setShowHelp(true); setHelpCat("全部"); setOpenHelpArticle(null); window.scrollTo(0, 0); }}
+            onOrders={() => { setSection("orders"); window.scrollTo(0, 0); }} onContact={() => { if (aiOn) { openAi(); return; } setSection("me"); setShowHelp(false); setOpenHelpArticle(null); setShowAgent(false); setAgentView("home"); }}
+            langToggle={desktop ? null : <LangToggle lang={lang} onChange={switchLang} compact />}
+            partner={settings["promo_card_enabled"] === "1" && partnersOn ? { text: settings["agent_program_closed"] === "1" ? tz("开你自己的 Q站") : settings["promo_card_text"] || tz("我要合作"), onClick: () => { setSection("me"); setShowAgent(true); setAgentView("apply"); } } : null}
+            notice={<>
+              <NoticeBar banner={storeBanners.find((b) => b.slot === "home_notice")} lang={lang} onOpen={openBanner} />
+              {storeData?.agent ? null : <HomeScreenTip settings={settings} lang={lang} className="mb-3" style={{ background: "var(--xp-surface)", border: "1px solid var(--xp-border)", color: "var(--xp-text)" }} />}
+            </>}
+            banners={<>
+              {homeCarousel.length > 0 ? <HomeCarousel banners={homeCarousel} lang={lang} desktop={desktop} onOpen={openBanner} /> : null}
+              {shopCategory > 0 ? <TopBanner banners={storeBanners} slot="category_top" refId={shopCategory} lang={lang} desktop={desktop} onOpen={openBanner} /> : null}
+            </>} />
+        )}
+
+        {!glass && section === "shop" && !detail && (
           <div>
             <NoticeBar banner={storeBanners.find((b) => b.slot === "home_notice")} lang={lang} onOpen={openBanner} />
             {/* 添加到手机主屏幕 (HomeScreen.tsx, 2026-12-01): phones only, not on a partner's page (the app opens the shop itself) */}
@@ -3072,7 +3118,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
               <div><h1 className="font-display metal-title text-[38px] font-black leading-none tracking-[0.02em]">{t("shop.title", "购物")}</h1>{agentBranding?.contact ? <p className="mt-1.5 text-[12px] font-bold text-[#52617a]">{tz("联系：")}{agentBranding.contact}</p> : null}</div>
               <span className="flex flex-none items-center gap-2.5">
                 {desktop ? null : <LangToggle lang={lang} onChange={switchLang} compact />}
-                {desktop && shellTheme === "glass" ? null : <img src={agentBranding?.logoUrl || settings.site_logo_url || defaultLogo(shellTheme)} alt={agentBranding?.storeName ? `${agentBranding.storeName} Logo` : `${siteName()} Logo`} className="h-10 w-10 rounded-full shadow-lg object-cover" />}
+                <img src={agentBranding?.logoUrl || settings.site_logo_url || defaultLogo(shellTheme)} alt={agentBranding?.storeName ? `${agentBranding.storeName} Logo` : `${siteName()} Logo`} className="h-10 w-10 rounded-full shadow-lg object-cover" />
               </span>
             </div>
             {desktop ? null : (
@@ -3208,7 +3254,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
         )}
 
         {section === "shop" && detail && checkoutStage === "payment" && (
-          <div>
+          <div className={glass ? "ag ag-pay" : undefined}>
             <button type="button" onClick={() => { setCheckoutStage("configure"); setSubmittedOrder(null); setScPay(null); }} className="jelly-press text-sm font-semibold" style={{ color: "var(--xp-blue-text)" }}>‹ {t("pay.back", "返回修改")}</button>
             <h1 className="font-display mt-3 text-[28px] font-black leading-none">{t("pay.title", "付款")}</h1>
             {notice ? <div className="mt-4 rounded-[18px] border-2 border-[#bcdcff] bg-[#e8f3ff] p-3.5 text-[13px] font-semibold leading-relaxed" style={{ color: "var(--xp-blue-text)" }}>{notice}</div> : null}
@@ -3356,11 +3402,23 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
         )}
 
         {section === "shop" && detail && checkoutStage === "configure" && (
-          <div className={desktop ? "xp-detail-grid" : undefined}>
-          <div className="min-w-0">
-            <button type="button" onClick={closeProduct} className="jelly-press text-sm font-semibold" style={{ color: "var(--xp-blue-text)" }}>‹ {t("detail.back", "返回购物")}</button>
+          <div className={glass ? "ab" : desktop ? "xp-detail-grid" : undefined}>
+          {glass ? (
+            <div className="ab-stage">
+              <div className="ah-row"><button type="button" onClick={closeProduct} className="rc-link">‹&nbsp;{t("detail.back", "返回购物")}</button>{shareOn ? <ShareButton specId={detail.spec.id} agentRef={agentRef} lang={lang} desktop={desktop} /> : null}</div>
+              <div className="ab-pic"><ProductArt name={detail.brand.name} label={detail.spec.name} note={agentBranding?.storeName || siteName()} cover={detail.brand.coverUrl} logo={detail.spec.logoUrl || detail.brand.logoUrl} isGpt={!!detail.spec.isGpt} lazy={false} /></div>
+            </div>
+          ) : null}
+          <div className={glass ? "ab-steps" : "min-w-0"}>
+            {glass ? null : <button type="button" onClick={closeProduct} className="jelly-press text-sm font-semibold" style={{ color: "var(--xp-blue-text)" }}>‹ {t("detail.back", "返回购物")}</button>}
             <TopBanner banners={storeBanners} slot="product_top" refId={detail.brand.id} lang={lang} desktop={desktop} onOpen={openBanner} />
-            <div className="xp-hero xp-sheen relative mt-3 overflow-hidden rounded-[26px] border p-6 text-white" style={{ borderColor: "rgba(227,199,102,0.32)", boxShadow: "0 24px 46px rgba(0,0,0,0.45)", background: "radial-gradient(340px 170px at 82% -10%, rgba(178,138,46,.55), transparent 60%), radial-gradient(420px 220px at 8% 115%, rgba(142,207,255,.45), transparent 60%), linear-gradient(140deg,#000,#191919 55%,#2e2e2e)" }}>
+            {glass ? (
+              <header className="ab-head">
+                <h1>{tf("购买 {0}", detail.brand.name)}</h1>
+                <p className="ab-from">¥{detail.spec.priceYuan}{detail.brand.specs.length > 1 && detail.brand.specs.some((x) => x.priceYuan !== detail.spec.priceYuan) ? ` · ${detail.spec.name}` : ""}</p>
+                {detail.spec.intro || detail.brand.subtitle ? <p>{detail.spec.intro || detail.brand.subtitle}</p> : null}
+              </header>
+            ) : <div className="xp-hero xp-sheen relative mt-3 overflow-hidden rounded-[26px] border p-6 text-white" style={{ borderColor: "rgba(227,199,102,0.32)", boxShadow: "0 24px 46px rgba(0,0,0,0.45)", background: "radial-gradient(340px 170px at 82% -10%, rgba(178,138,46,.55), transparent 60%), radial-gradient(420px 220px at 8% 115%, rgba(142,207,255,.45), transparent 60%), linear-gradient(140deg,#000,#191919 55%,#2e2e2e)" }}>
               <ProductCover src={detail.brand.coverUrl} alt={detail.brand.name} className="xp-hero-cover" lazy={false} />
               {shareOn ? <div className="absolute right-4 top-4 z-[2]"><ShareButton specId={detail.spec.id} agentRef={agentRef} lang={lang} desktop={desktop} /></div> : null}
               <p className={`text-[11px] font-bold uppercase tracking-[0.16em] opacity-85${shareOn ? " pr-24" : ""}`}>{detail.brand.name}</p>
@@ -3371,7 +3429,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                 <span className="flex-1"><span className="font-display block text-[15px] font-black">{detail.brand.name}</span><span className="text-[12px] opacity-85">{t("shop.auto_delivery", "自动办理")} {" "}{tz("· 付款确认后开始")}</span></span>
                 <span className="rounded-full border-2 border-black bg-white px-3 py-1.5 text-[13px] font-black text-black">¥{detail.spec.priceYuan} {t("shop.from_price", "起")}</span>
               </div>
-            </div>
+            </div>}
 
             {/* 购买必读 first (redesign plan): a customer reads the limits before filling anything in */}
             {/* 商品富文本 on and written: the summary stays a two-line text, 展开 shows the rich version */}
@@ -3393,8 +3451,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
               </div>
             ) : null}
 
-            <p className="mb-2 mt-6 flex items-center justify-between text-[13px] font-bold text-[#43536e]">{t("detail.choose_spec", "选择面额")}<span className="text-[12px] font-medium text-[#6b7690]">{t("detail.pick_one", "选一个")}</span></p>
-            <div className={desktop ? "grid grid-cols-2 gap-3" : "space-y-2.5"}>
+            {stepTitle(t("detail.choose_spec", "选择面额"), t("detail.pick_one", "选一个"), detail.brand.specs.length > 1 ? tz("哪个适合你？") : "")}
+            <div className={desktop && !glass ? "grid grid-cols-2 gap-3" : "space-y-2.5"}>
               {detail.brand.specs.map((s) => {
                 const on = s.id === detail.spec.id;
                 const sOut = s.inventoryMode !== "unlimited" && s.inventoryQty <= 0;
@@ -3413,9 +3471,9 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
 
             {/* only one way to get it: nothing to choose, so nothing shown (redesign plan) */}
             <fieldset className={validFulfillment.length === 1 ? "hidden" : "mt-6"}>
-              <legend className="mb-2 flex w-full items-center justify-between text-[13px] font-bold text-[#43536e]">
-                <span>{t("detail.choose_way", "选择办理方式")}</span>
-                <span className="text-[12px] font-medium text-[#6b7690]">{tz("单选一个")}</span>
+              <legend className={glass ? "ab-step" : "mb-2 flex w-full items-center justify-between text-[13px] font-bold text-[#43536e]"}>
+                {glass ? <>{t("detail.choose_way", "选择办理方式")}{lang === "en" ? "." : "。"} <span>{tz("单选一个")}</span></> : <><span>{t("detail.choose_way", "选择办理方式")}</span>
+                <span className="text-[12px] font-medium text-[#6b7690]">{tz("单选一个")}</span></>}
               </legend>
               <div className="space-y-2.5">
                 {validFulfillment.map((f) => {
@@ -3463,7 +3521,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
               </section>
             ) : null}
 
-            <p className="mb-2 mt-6 text-[13px] font-bold text-[#43536e]">{t("detail.fill_info", "填写资料")}</p>
+            {stepTitle(t("detail.fill_info", "填写资料"), "", tz("发到哪里，怎么查单。"))}
             <div className="space-y-2.5">
               <label className="block">
                 <span className="sr-only">{t("detail.email_label", "收货邮箱")}</span>
@@ -3490,7 +3548,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
               ))}
             </div>
 
-            <p className="mb-2 mt-6 flex items-center justify-between text-[13px] font-bold text-[#43536e]">{t("detail.coupon_title", "优惠券")}<span className="text-[12px] font-medium text-[#6b7690]">{tz("可选")}</span></p>
+            {stepTitle(t("detail.coupon_title", "优惠券"), tz("可选"), tz("没有就跳过。"))}
             {couponApplied ? (
               <div className="flex items-center justify-between rounded-[18px] border-[2.5px] border-dashed px-4 py-3 text-[13.5px] font-bold" style={{ borderColor: GOLD, background: "var(--xp-selected-bg)" }}>
                 <span>🎟 {couponApplied.name}</span><span style={{ color: "#8a6d1f" }}>-¥{couponApplied.discount} · {payable === 0 ? tz("本单 0 元") : tf("还需付 ¥{0}", payable)}</span>
@@ -3503,7 +3561,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
             )}
             {couponMsg ? <p className="mt-2 text-[12.5px] font-semibold text-[#333]">{couponMsg}</p> : null}
 
-            <p className="mb-2 mt-6 flex items-center justify-between text-[13px] font-bold text-[#43536e]">{t("detail.pay_title", "选择付款方式")}<span className="text-[12px] font-medium text-[#6b7690]">{tz("选一个")}</span></p>
+            {stepTitle(t("detail.pay_title", "选择付款方式"), tz("选一个"), tz("用你顺手的。"))}
             {/* 预存 + 按单手续费: every shop tells its customers to pay here, never by a private transfer */}
             <p className="mb-2 rounded-[14px] bg-[#fff7e0] px-3 py-2 text-[12px] font-semibold leading-relaxed text-[#7a5b12]">{tz("请在本页下单付款。私下转账出了问题，平台查不到，也帮不了你。")}</p>
             {usdtOnlyHere ? <div className="mb-2.5"><UsdtOnlyNotice thresholdYuan={usdtOnlyFrom} t={t} onSupport={aiOn ? () => openAi(tz("满 ¥200 为什么只能 USDT？")) : undefined} /></div> : null}
@@ -3614,8 +3672,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
           </div>
 
           {/* desktop: the order box stays in view on the right; phones: quantity and the bar at the bottom as before */}
-          <aside className={desktop ? "xp-detail-aside" : undefined}>
-            {desktop ? (
+          <aside className={glass ? "ab-aside" : desktop ? "xp-detail-aside" : undefined}>
+            {desktop && !glass ? (
               <div className="xp-glass-card rounded-[22px] p-4">
                 <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: "var(--xp-faint)" }}>{t("detail.selected", "已选")}</p>
                 <p className="font-display mt-1 text-[17px] font-black leading-snug">{detail.brand.name} · {detail.spec.name}</p>
@@ -3623,7 +3681,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
               </div>
             ) : null}
             {maxQty > 1 ? (
-              <div className={desktop ? "xp-glass-card mt-3 rounded-[22px] p-4" : "mt-5 rounded-[22px] border-2 border-[#dde4ef] bg-white p-4"}>
+              <div className={glass ? "ab-qty" : desktop ? "xp-glass-card mt-3 rounded-[22px] p-4" : "mt-5 rounded-[22px] border-2 border-[#dde4ef] bg-white p-4"}>
                 <div className="flex items-center justify-between gap-3">
                   <div><p className="font-display text-[15px] font-black">{t("detail.quantity", "购买数量")}</p><p className="mt-0.5 text-[11.5px] text-[#6b7690]">{t("detail.quantity_max", "一笔最多")} {maxQty} {t("detail.quantity_unit", "件")}</p></div>
                   <div className="flex items-center gap-2">
@@ -3636,9 +3694,10 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
               </div>
             ) : null}
 
-            <div className={desktop
+            <div className={glass ? "xp-order-bar ab-bar" : desktop
               ? "xp-order-box mt-3 flex flex-wrap items-center gap-3 rounded-[22px] p-4"
               : "xp-order-bar sticky bottom-3 z-10 mt-5 flex items-center gap-3 rounded-[22px] border-2 border-[#333] bg-black p-3.5 text-white shadow-[0_10px_0_rgba(0,0,0,0.18),0_22px_40px_rgba(0,0,0,0.4)]"}>
+              {glass && desktop ? <div className="ab-what"><b>{detail.brand.name}</b><span>{detail.spec.name}{ful && validFulfillment.length > 1 ? ` · ${ful.name}` : ""}</span></div> : null}
               {cardAddOn ? (
                 <div className="min-w-0 flex-1">
                   <p className="text-[10.5px] leading-relaxed text-white/70">{tz("商品价 ¥")}{payable.toFixed(2)}{tz("，加开卡费 ¥30，加首充 $")}{Number.isFinite(addOnTopupUsd) ? addOnTopupUsd : 0}{tz("约¥")}{addOnTopupYuan.toFixed(2)}{isXunhuSelected ? tf("，含微信手续费 ¥{0}", xunhuFeeYuan.toFixed(2)) : isAlipayWapSelected ? tf(isStripeSelected ? "，含手续费 ¥{0}" : "，含支付宝手续费 ¥{0}", alipayWapFeeYuan.toFixed(2)) : ""}</p>
@@ -3653,17 +3712,18 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
               {maxQty > 1 && !lite ? <button type="button" disabled={soldOut} onClick={addToCart} className="jelly-press flex-none rounded-full border-[2px] border-white/40 px-3.5 py-3 text-[13px] font-black text-white disabled:opacity-50">{t("cart.add", "加入购物车")}</button> : null}
               <button type="button" disabled={soldOut || prepareOrderMut.isPending} onClick={goToPay} aria-disabled={!legalAck && settings["legal_consent_required"] !== "0"} className={`jelly-press font-display flex-none rounded-full border-[2.5px] px-5 py-3 text-[15px] font-black disabled:opacity-50 ${!legalAck && settings["legal_consent_required"] !== "0" ? "opacity-50" : ""}`} style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }}>{soldOut ? (saleNotice ? tz(saleNotice) : t("shop.sold_out", "已售完")) : prepareOrderMut.isPending ? tz("正在创建订单…") : t("detail.go_pay", "去支付")}</button>
             </div>
-            {lowStock && !soldOut ? <p className="mt-2 text-center text-[12px] font-bold" style={{ color: "var(--xp-blue-text)" }}>{t("shop.low_stock", "仅剩少量")}{tz("，想要就尽快下单。")}</p> : null}
+            {lowStock && !soldOut && !glass ? <p className="mt-2 text-center text-[12px] font-bold" style={{ color: "var(--xp-blue-text)" }}>{t("shop.low_stock", "仅剩少量")}{tz("，想要就尽快下单。")}</p> : null}
           </aside>
           </div>
         )}
 
         {section === "orders" && (
-          <div>
-            {lite ? null : <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6b7690]">{agentBranding?.storeName || siteName()}</p>}
+          <div className={glass ? "ag ag-orders" : undefined}>
+            {lite || glass ? null : <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6b7690]">{agentBranding?.storeName || siteName()}</p>}
             <h1 className="font-display metal-title mt-1 text-[36px] font-black leading-none">{t("orders.title", "查订单")}</h1>
-            <div className="mt-5 rounded-[28px] border-2 border-[#dde4ef] bg-white p-5 shadow-[0_8px_22px_rgba(10,20,50,0.05)]">
-              <div className="space-y-2.5">
+            {glass ? <p className="ag-lead">{tz("用下单时填的邮箱和查单密码。")}</p> : null}
+            <div className={glass ? "ag-form" : "mt-5 rounded-[28px] border-2 border-[#dde4ef] bg-white p-5 shadow-[0_8px_22px_rgba(10,20,50,0.05)]"}>
+              <div className={glass ? "ag-joined" : "space-y-2.5"}>
                 <label className="block"><span className="sr-only">{t("orders.email", "邮箱")}</span><input aria-label={t("orders.email", "邮箱")} value={lkEmail} onChange={(e) => setLkEmail(e.target.value)} placeholder={t("orders.email", "邮箱")} className="w-full rounded-[18px] border-2 border-[#dde4ef] bg-white px-4 py-3.5 text-sm font-semibold placeholder:text-[#98a2b8]" /></label>
                 <label className="block"><span className="sr-only">{t("orders.password", "查单密码")}</span><input aria-label={t("orders.password", "查单密码")} type="password" value={lkPass} onChange={(e) => setLkPass(e.target.value)} placeholder={t("orders.password", "查单密码")} className="w-full rounded-[18px] border-2 border-[#dde4ef] bg-white px-4 py-3.5 text-sm font-semibold placeholder:text-[#98a2b8]" /></label>
               </div>
@@ -4039,16 +4099,16 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
         )}
 
         {section === "activities" && !openArticle && (
-          <div>
+          <div className={glass ? "ag ag-news" : undefined}>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6b7690]">{agentBranding?.storeName || siteName()}</p>
             <h1 className="font-display metal-title mt-1 text-[36px] font-black leading-none">{t("activities.title", "活动")}</h1>
             <p className="mt-2 text-[13px] leading-relaxed text-[#6b7690]">{t("activities.subtitle", "不定期更新：薅羊毛、经验分享和实用知识")}</p>
             <div className="mt-5 space-y-4">
               {activityArticles.map((a) => {
-                const src = coverSrc(a);
+                const src = articlePic(a);
                 return (
                   <button key={a.id} type="button" aria-label={a.title} onClick={() => setOpenArticle(a)} className="jelly-press block w-full overflow-hidden rounded-[26px] border-2 border-[#dde4ef] bg-white text-left shadow-[0_8px_0_rgba(16,24,40,0.05),0_14px_26px_rgba(10,20,50,0.07)]">
-                    {src ? <img src={src} alt={a.title} className="h-[168px] w-full object-cover" /> : <span className="block h-[168px] w-full" style={{ background: a.id % 2 ? "linear-gradient(140deg,#000,#3a2f12)" : "linear-gradient(140deg,#8ecfff,#cfe9ff)" }} />}
+                    {src ? <img src={src} alt={a.title} className="h-[168px] w-full object-cover" /> : glass ? <span className="ag-pic" aria-hidden>{tz(a.category)}</span> : <span className="block h-[168px] w-full" style={{ background: a.id % 2 ? "linear-gradient(140deg,#000,#3a2f12)" : "linear-gradient(140deg,#8ecfff,#cfe9ff)" }} />}
                     <span className="block p-4">
                       <span className="flex items-center gap-2">
                         <span className="rounded-full border-[1.5px] border-[#ecd28a] bg-[#fdf3d7] px-2 py-0.5 text-[10.5px] font-extrabold text-[#7a5c10]">{a.category}</span>
@@ -4068,10 +4128,10 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
         )}
 
         {section === "activities" && openArticle && (
-          <div>
+          <div className={glass ? "ag ag-read" : undefined}>
             <button type="button" onClick={() => setOpenArticle(null)} className="jelly-press text-sm font-semibold" style={{ color: "var(--xp-blue-text)" }}>‹ {t("activities.back", "返回活动")}</button>
             <div className="mt-4 overflow-hidden rounded-[28px] border-2 border-[#dde4ef] bg-white">
-              {coverSrc(openArticle) ? <img src={coverSrc(openArticle)!} alt={openArticle.title} className="h-[190px] w-full object-cover" /> : null}
+              {articlePic(openArticle) ? <img src={articlePic(openArticle)!} alt={openArticle.title} className="h-[190px] w-full object-cover" /> : null}
               <div className="p-6">
                 <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: "var(--xp-blue-text)" }}>{openArticle.category} · {openArticle.publishedLabel} {" "}{tz("· 约")}{" "}{openArticle.readMinutes} {t("articles.minutes", "分钟")}</p>
                 <h2 className="font-display mt-2 text-[24px] font-black leading-tight">{openArticle.title}</h2>
@@ -4958,7 +5018,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
         )}
 
         {section === "me" && !showAgent && showHelp && openHelpArticle && (
-          <div>
+          <div className={glass ? "ag ag-read" : undefined}>
             <button type="button" onClick={() => setOpenHelpArticle(null)} className="jelly-press text-sm font-semibold" style={{ color: "var(--xp-blue-text)" }}>‹ {t("help.back", "返回帮助教程")}</button>
             <div className="mt-4 rounded-[28px] border-2 border-[#dde4ef] bg-white p-6">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: "var(--xp-blue-text)" }}>{openHelpArticle.category} · {openHelpArticle.publishedLabel} {" "}{tz("· 约")}{" "}{openHelpArticle.readMinutes} {t("articles.minutes", "分钟")}</p>
@@ -4971,7 +5031,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
         )}
 
         {section === "me" && !showAgent && showHelp && !openHelpArticle && (
-          <div>
+          <div className={glass ? "ag ag-help" : undefined}>
             <button type="button" onClick={() => setShowHelp(false)} className="jelly-press text-sm font-semibold" style={{ color: "var(--xp-blue-text)" }}>‹ {t("me.title", "我的")}</button>
             <h1 className="font-display metal-title mt-3 text-[36px] font-black leading-none">{t("help.title", "帮助教程")}</h1>
             <p className="mt-2 text-[13px] leading-relaxed text-[#6b7690]">{t("help.subtitle", "下单、付款和交付常见问题都在这里")}</p>
@@ -4989,7 +5049,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
               </button>
             ) : null}
             <div className="mt-4 space-y-3">
-              {shownHelp.map((a) => (
+              {shownHelp.filter((a) => !(glass && helpCat === "全部" && a === pinnedHelp)).map((a) => (
                 <button key={a.id} type="button" aria-label={a.title} onClick={() => setOpenHelpArticle(a)} className="jelly-press flex w-full items-center gap-3 rounded-[26px] border-2 border-[#dde4ef] bg-white p-4 text-left shadow-[0_8px_0_rgba(16,24,40,0.05)]">
                   <span className="flex h-12 w-12 flex-none items-center justify-center rounded-[16px] border-2 border-black/40 text-white" style={{ background: a.isPinned ? "linear-gradient(140deg,#0d1520,#5f87a8)" : "linear-gradient(140deg,#000,#3a2f12)" }}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.7A1.7 1.7 0 0 0 5 19.7z" /><path d="M5 16.5V4.5M19 18H6.7M9 7.5h6" /></svg>
@@ -5004,7 +5064,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
         )}
 
         {section === "me" && !showAgent && !showHelp && (
-          <div>
+          <div className={glass ? "ag ag-me" : undefined}>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6b7690]">{agentBranding?.storeName || siteName()}</p>
             <h1 className="font-display metal-title mt-1 text-[36px] font-black leading-none">{t("me.title", "我的")}</h1>
             <div className="xp-sheen mt-5 flex items-center gap-4 overflow-hidden rounded-[24px] border p-5" style={{ background: "var(--xp-hero-bg)", borderColor: "rgba(227,199,102,0.32)", boxShadow: "var(--xp-card-shadow)" }}>

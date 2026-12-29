@@ -122,3 +122,16 @@ describe("the 商城版's light colours are readable on a computer", () => {
     }
   });
 });
+
+describe("液态玻璃的版式 (GlassHome.tsx)", () => {
+  test("only this look has the new home; the others keep the one in App.tsx", () => {
+    const app = web("App.tsx");
+    for (const line of ['const glass = shellTheme === "glass";', '{glass && section === "shop" && !detail && (', '{!glass && section === "shop" && !detail && (']) expect([line, app.includes(line)]).toEqual([line, true]);
+  });
+  test("the word drawn for a product comes from its name", async () => {
+    const { wordFor, wordRatio } = await import("../../web/src/GlassCard");
+    expect(["ChatGPT Plus", "ChatGPT Plus会员", "Claude Pro 月卡", "ChatGPT Go", "ChatGPT Team", "ChatGPT 代充", "Google One", "Product Hunt", "Netflix 会员"].map((n) => wordFor(n))).toEqual(["PLUS", "PLUS", "PRO", "GO", "TEAM", "GPT", "", "", ""]);
+    expect(wordFor("会员代充", true)).toBe("GPT");
+    for (const w of ["PLUS", "PRO", "TEAM", "GO", "GPT"]) expect(wordRatio(w)).toBeGreaterThan(1.8);
+  });
+});

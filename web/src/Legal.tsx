@@ -236,7 +236,7 @@ export function LegalFooter({ settings, lang, agentName, agentContact }: { setti
   const docs: LegalDoc[] = agentName ? ["terms", "privacy", "refund"] : hosted ? ["terms", "privacy", "refund", ...(noReferral ? [] : ["referral" as const])] : ["terms", "privacy"];
   const en = lang === "en";
   return (
-    <footer className="mt-8 px-1 pb-4 text-center text-[11px] leading-relaxed opacity-70">
+    <footer className="xp-legal mt-8 px-1 pb-4 text-center text-[11px] leading-relaxed opacity-70">
       <p className="flex flex-wrap justify-center gap-x-3 gap-y-1">{docs.map((d) => <a key={d} href={`#/legal/${d}`} className="underline">{legalTitle(d, lang)}</a>)}{!agentName && hosted && settings["referral_enabled"] === "1" ? <a href="#/promoter/join" className="underline">{en ? "Become a referrer" : "成为推广员"}</a> : null}{email ? <a href={`mailto:${email}`} className="underline">{en ? "Contact" : "联系我们"}</a> : !hosted && !agentName ? <a href="https://github.com/sanqian30006688/qzhan/issues" target="_blank" rel="noreferrer" className="underline">{en ? "Contact (the project page)" : "联系我们（项目主页）"}</a> : null}{!agentName && hosted ? <HomeScreenLink settings={settings} lang={lang} /> : null}{reportUrl() ? <a href={reportUrl()} target="_blank" rel="noreferrer" className="underline">{en ? "Report" : "举报"}</a> : null}</p>
       {agentName ? (
         <>

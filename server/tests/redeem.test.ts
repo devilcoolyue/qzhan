@@ -306,6 +306,20 @@ describe("后台", () => {
     await set("redeem_home", "0");
     expect(await (await fetch(`${s.url}/`)).text()).not.toContain('name="redeem-home"');
   });
+
+  test("the shop's home is told when codes are in use and when GPT is opened by itself; never a code or how many", async () => {
+    const home = async () => { const r = (await s.call("getStorefront", {})).settings; return [r.redeem_on, r.gpt_auto_on]; };
+    setting("redeem_buy_url", "");
+    expect(await home()).toEqual([undefined, "1"]);
+    setting("redeem_buy_url", "https://pay.example.com/item/abc");
+    expect(await home()).toEqual(["1", "1"]);
+    setting("redeem_buy_url", "");
+    const [code] = await make();
+    expect(await home()).toEqual(["1", "1"]);
+    expect(JSON.stringify(await s.call("getStorefront", {}))).not.toContain(code!.slice(-4));
+    setting("gpt_auto_enabled", "0");
+    expect(await home()).toEqual(["1", undefined]);
+  });
 });
 
 // last: it uses up this address's tries
