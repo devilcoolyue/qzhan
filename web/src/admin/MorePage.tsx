@@ -1,7 +1,7 @@
 // 更多功能：托管店的菜单只留 首页 · 商品 · 进货 · 收款 · 订单 · 店铺，
 // 其余的功能都列在这一页，每个一句大白话说它是干什么的，点一下进去。列什么由页面登记表算（adminPages.ts moreSections）：
 // 只列这家店的套餐有的；什么都没拿掉，只是不堆在菜单里。
-import { AdmIcon, type AdminBadges } from "../AdminShell";
+import type { AdminBadges } from "../AdminShell";
 import { moreSections, type AdminPage } from "../adminPages";
 import { guideUrl } from "../QzhanGuide";
 import { Button, PageLead } from "./ui";
@@ -29,16 +29,6 @@ const PLAIN: Partial<Record<AdminPage, string>> = {
   providerdash: "接的货源平台成功了多少单、花了多少钱",
   flows: "要分几步发货的商品，每一步做什么。一般不用动",
 };
-/** one line under each group's name */
-const HINT: Record<string, string> = {
-  marketing: "让更多人来买",
-  store: "邮件、Telegram 群、店里的文字、AI 帮手",
-  partners: "找人帮你卖，或者给别的店供货",
-  security: "防刷单、改密码、查记录、导出数据",
-  products: "商品的进阶设置",
-  supply: "进货的进阶设置",
-};
-
 export function MorePage({ allowed, badges, onGo, upgradeTo }: {
   /** the pages this viewer may open (adminPages.ts visiblePages) */
   allowed: ReadonlySet<string>;
@@ -50,15 +40,15 @@ export function MorePage({ allowed, badges, onGo, upgradeTo }: {
   const sections = moreSections(allowed);
   return (
     <div className="adm-ui adm-morepage">
-      <PageLead title="更多功能">这些用得上再来开，不开也不影响卖货。每个功能下面一句话说它是干什么的，点一下就进去。</PageLead>
+      <PageLead title="更多功能">用得上再来开，不开也不影响卖货。</PageLead>
       {sections.map((s) => (
         <section key={s.key} aria-label={s.title}>
-          <h2><AdmIcon name={s.icon} /><span>{s.title}</span>{HINT[s.key] ? <small>{HINT[s.key]}</small> : null}</h2>
+          <h2>{s.title}</h2>
           <div className="adm-morepage-cards">
             {s.pages.map((p) => {
               const n = badges[p.key as AdminPage] ?? 0;
               return (
-                <button key={p.key} type="button" className="adm-morepage-card jelly-press" onClick={() => onGo(p.key as AdminPage)}>
+                <button key={p.key} type="button" className="adm-morepage-card" onClick={() => onGo(p.key as AdminPage)}>
                   <b>{p.label}{n ? <span className="adm-badge" aria-label={`${n} 项要处理`}>{n}</span> : null}</b>
                   <span>{PLAIN[p.key as AdminPage] ?? p.desc}</span>
                   <em aria-hidden="true">›</em>
@@ -70,7 +60,7 @@ export function MorePage({ allowed, badges, onGo, upgradeTo }: {
       ))}
       {sections.length === 0 ? <p className="adm-morepage-none">你的套餐现在没有别的功能要设置。</p> : null}
       <div className="adm-morepage-foot">
-        <span>没找到想要的？在菜单上面的「找功能」里搜它的名字（手机上点右上角的放大镜），或者看店主手册。</span>
+        <span>没找到想要的？点放大镜搜名字，或者看店主手册。</span>
         <a className="adm-b jelly-press" data-kind="outline" data-size="sm" href={guideUrl()} target="_blank" rel="noreferrer">店主手册</a>
         {upgradeTo && allowed.has("upgrade") ? <Button kind="text" size="sm" onClick={() => onGo("upgrade")}>看看{upgradeTo}多了什么 ›</Button> : null}
       </div>

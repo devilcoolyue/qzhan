@@ -49,8 +49,8 @@ import { ProductsPage } from "./admin/ProductsPage"; // 一页上架商品 (后�
 import { PayCardsPage } from "./admin/PayCardsPage"; // 收款卡片 (后台重整第 5 步)
 import { ProfilePage } from "./admin/ProfilePage"; // 店铺资料 (后台重整第 6 步)
 import { EmailStatus } from "./admin/EmailStatus"; // 邮件页顶上的发信状态 (后台重整第 6 步)
-import { Badge, Button, EmptyState, Field, FlowSteps, Money, MoreSettings, PageLead, Panel, PanelHead, Skeleton, Toggle } from "./admin/ui"; // 订单详情；订单列表 (第 7 步)
-import { OrderCard, type OrderCardActions } from "./admin/OrderCard"; // 订单列表一单一张卡片 (后台重整第 7 步)
+import { Badge, Button, EmptyState, Field, FlowSteps, Money, MoreSettings, PageLead, Panel, PanelHead, SetRow, Skeleton, Toggle } from "./admin/ui"; // 订单详情；订单列表 (第 7 步)
+import { OrderCard, realEmail, type OrderCardActions } from "./admin/OrderCard"; // 订单列表一单一张卡片 (后台重整第 7 步)
 import { orderTime } from "./admin/orderWords";
 import { auditLine, OPERATOR_WORD, snapshotLabel } from "./admin/auditWords"; // 操作记录的中文 (后台重整第 7 步)
 import { BigOrderCard } from "./admin/BigOrderCard"; // 大单先放行
@@ -519,6 +519,7 @@ export function AdminApp() {
   const [assignBusy, setAssignBusy] = useState(false);
   const [tradeMsg, setTradeMsg] = useState("");
   const [tradeSearch, setTradeSearch] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [tradeKeyword, setTradeKeyword] = useState("");
   const [tradeDatePreset, setTradeDatePreset] = useState<"all" | "today" | "7d" | "30d" | "custom">("all");
   const [tradeDateFrom, setTradeDateFrom] = useState("");
@@ -875,6 +876,8 @@ export function AdminApp() {
   // 能一起确认到账的：只算「等你确认到账」的单（优惠券扣住的先审核，不能顺手确认）
   const pendingTradeRows = useMemo(() => tradeRows.filter((row) => row.todo === "pay"), [tradeRows]);
   const tradeFiltered = !!(tradeSearch.trim() || tradeDatePreset !== "all" || tradeFilter || payFilter || fulFilter || emailFilter || emailAnomalyOnly || couponHoldOnly);
+  // 「更多筛选」平时收着；里面用着几项就写几
+  const moreFilterCount = [tradeDatePreset !== "all", payFilter, fulFilter, emailFilter, emailAnomalyOnly, couponHoldOnly].filter(Boolean).length;
   const clearTradeFilters = () => { setTradeSearch(""); setTradeDatePreset("all"); setTradeFilter(""); setPayFilter(""); setFulFilter(""); setEmailFilter(""); setEmailAnomalyOnly(false); setCouponHoldOnly(false); };
   const tradeDetailRow = useMemo(() => tradeRows.find((row) => row.id === tradeDetailId) ?? null, [tradeDetailId, tradeRows]);
   const tradeDetailVerifyItem = tradeDetailId ? verifyByOrderId.get(tradeDetailId) : undefined;
@@ -945,7 +948,7 @@ export function AdminApp() {
   };
   // 订单卡片上的按钮（后台重整第 7 步）：确认框和接口调用照旧，原来写在每一行里
   const orderCardActs = (o: TradeOrderRow): OrderCardActions => ({
-    open: () => { if (o.kind === "gpt_topup") { setPage("gpt"); setGptDetailId(o.id); return; } setTradeDetailId(o.id); setAdminNewEmail(o.email); setOrderActionMsg(""); setAssignRef(""); setAssignReason(""); setAssignMsg(null); },
+    open: () => { if (o.kind === "gpt_topup") { setPage("gpt"); setGptDetailId(o.id); return; } setTradeDetailId(o.id); setAdminNewEmail(realEmail(o.email)); setOrderActionMsg(""); setAssignRef(""); setAssignReason(""); setAssignMsg(null); },
     confirm: () => openTradeConfirm(o),
     reject: () => openTradeReject(o),
     refund: () => openRefundOrder(o),
@@ -1249,11 +1252,12 @@ export function AdminApp() {
   const contactsQ = useQuery({ queryKey: ["admin-contact-methods"], queryFn: () => api.adminListContactMethods({}), enabled: loggedIn && (page === "contacts" || page === "profile") });
   const [contactForm, setContactForm] = useState({ id: 0, name: "", content: "", link: "", sortOrder: 0, isEnabled: 1 });
   const [contactMsg, setContactMsg] = useState("");
-  const resetContactForm = () => setContactForm({ id: 0, name: "", content: "", link: "", sortOrder: 0, isEnabled: 1 });
+  const [contactAdding, setContactAdding] = useState(false); // 「加一种联系方式」点开了没有
+  const resetContactForm = () => { setContactForm({ id: 0, name: "", content: "", link: "", sortOrder: 0, isEnabled: 1 }); setContactAdding(false); };
   // 新加的排在最后（不用店主填排第几的数字；要换位置点「上移」「下移」）
   const nextContactOrder = () => Math.max(-1, ...(contactsQ.data?.methods ?? []).map((m) => m.sortOrder)) + 1;
   const saveContactMut = useMutation({
-    mutationFn: () => api.adminSaveContactMethod({ id: contactForm.id || undefined, name: contactForm.name, content: contactForm.content, link: contactForm.link, sortOrder: contactForm.id ? contactForm.sortOrder : nextContactOrder(), isEnabled: contactForm.isEnabled }),
+    mutationFn: () => api.adminSaveContactMethod({ id: contactForm.id || undefined, name: contactForm.name, content: contactForm.content, link: contactForm.link, sortOrder: (contactsQ.data?.methods ?? []).find((m) => m.id === contactForm.id)?.sortOrder ?? nextContactOrder(), isEnabled: contactForm.isEnabled }),
     onSuccess: (result) => {
       setContactMsg(result.ok ? (contactForm.id ? "改好了" : "加好了，店里马上能看到") : result.reason);
       if (result.ok) { resetContactForm(); void qc.invalidateQueries({ queryKey: ["admin-contact-methods"] }); void qc.invalidateQueries({ queryKey: ["contact-methods"] }); }
@@ -1909,45 +1913,45 @@ export function AdminApp() {
 
   // 客服联系方式（Telegram、微信、QQ…）：「店铺资料」第 ② 节里的一块，老的单独一页（contacts）也用它
   const contactRows = contactsQ.data?.methods ?? [];
+  // 表单平时收着：点「加一种」或「改」才展开；单独那一页一条都没有时直接展开
+  const contactAt = contactRows.findIndex((m: ContactMethod) => m.id === contactForm.id); // 正在改的是第几条
+  const contactFormOpen = contactAdding || contactForm.id > 0 || (page === "contacts" && !contactsQ.isPending && contactRows.length === 0);
   const contactsBlock = page === "contacts" || page === "profile" ? (
     <div className="adm-ui adm-contacts">
       {page === "contacts" ? <PageLead title="客服联系方式">顾客在店里看到的联系方式，排第一的最显眼。</PageLead> : null}
       {contactRows.length ? (
         <ul className="adm-contacts-list">
-          {contactRows.map((method: ContactMethod, index: number) => (
+          {contactRows.map((method: ContactMethod) => (
             <li key={method.id}>
-              <div>
-                <span className="adm-contacts-name"><b>{method.name}</b><Badge tone={method.isEnabled ? "ok" : "plain"}>{method.isEnabled ? "显示中" : "没显示"}</Badge></span>
-                <p>{method.content}</p>
-                {method.link ? <small>{method.link}</small> : null}
-              </div>
-              <div className="adm-contacts-acts">
-                {contactRows.length > 1 ? <><Button kind="text" size="sm" aria-label={`上移 ${method.name}`} disabled={index === 0} onClick={() => void moveContact(index, -1)}>上移</Button>
-                <Button kind="text" size="sm" aria-label={`下移 ${method.name}`} disabled={index === contactRows.length - 1} onClick={() => void moveContact(index, 1)}>下移</Button></> : null}
-                <Button size="sm" aria-label={`改 ${method.name}`} onClick={() => { setContactForm({ ...method }); setContactMsg(""); }}>改</Button>
-                <Button kind="text" size="sm" aria-label={`删掉 ${method.name}`} disabled={deleteContactMut.isPending} onClick={() => deleteContactMut.mutate(method.id)}>删掉</Button>
-              </div>
+              <span className="adm-contacts-name"><b>{method.name}</b>{method.isEnabled ? null : <Badge>没显示</Badge>}</span>
+              <p>{method.content}</p>
+              <Button kind="text" size="sm" aria-label={`改 ${method.name}`} onClick={() => { setContactForm({ ...method }); setContactMsg(""); }}>改</Button>
             </li>
           ))}
         </ul>
       ) : contactsQ.isPending ? <p className="adm-prod-muted">正在读取…</p> : null}
-      <div className="adm-contacts-form">
+      {contactFormOpen ? <div className="adm-contacts-form">
         <div className="adm-contacts-pick">
           <span>{contactForm.id ? "改这一条：" : "加一种："}</span>
           {contactForm.id ? null : ["Telegram", "微信", "QQ"].map((name) => <button key={name} type="button" className="adm-contacts-chip" data-on={contactForm.name === name ? "true" : "false"} onClick={() => setContactForm({ ...contactForm, name })}>{name}</button>)}
         </div>
-        <div className="adm-prod-grid">
+        <div className="adm-rows">
           <label className="adm-field"><span>叫什么</span><input className="adm-input" aria-label="联系方式叫什么" value={contactForm.name} onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })} placeholder="例如 Telegram" /></label>
           <label className="adm-field"><span>号码或账号</span><input className="adm-input" aria-label="号码或账号" value={contactForm.content} onChange={(e) => setContactForm({ ...contactForm, content: e.target.value })} placeholder="例如 @xiaozhou_kefu" /></label>
           <label className="adm-field"><span>点了打开的链接 <small>可以不填</small></span><input className="adm-input" aria-label="点了打开的链接" value={contactForm.link} onChange={(e) => setContactForm({ ...contactForm, link: e.target.value })} placeholder="例如 https://t.me/xiaozhou_kefu" /></label>
+          <SetRow label="显示在店里" hint="关掉以后顾客看不到，这一条还留着"><Toggle checked={contactForm.isEnabled === 1} onChange={(on) => setContactForm({ ...contactForm, isEnabled: on ? 1 : 0 })} label="显示在店里" /></SetRow>
         </div>
         <div className="adm-contacts-foot">
-          <label className="adm-contacts-show"><Toggle checked={contactForm.isEnabled === 1} onChange={(on) => setContactForm({ ...contactForm, isEnabled: on ? 1 : 0 })} label="显示在店里" /><span>显示在店里 <small>关掉以后顾客看不到，这一条还留着</small></span></label>
-          {contactForm.id ? <Button onClick={() => { resetContactForm(); setContactMsg(""); }}>不改了</Button> : null}
+          {contactForm.id ? <div className="adm-contacts-acts">
+            {contactRows.length > 1 ? <><Button kind="text" size="sm" disabled={contactAt <= 0} onClick={() => void moveContact(contactAt, -1)}>上移</Button>
+            <Button kind="text" size="sm" disabled={contactAt < 0 || contactAt === contactRows.length - 1} onClick={() => void moveContact(contactAt, 1)}>下移</Button></> : null}
+            <Button kind="text" size="sm" className="adm-b-red" disabled={deleteContactMut.isPending} onClick={() => deleteContactMut.mutate(contactForm.id)}>删掉</Button>
+          </div> : null}
+          {contactForm.id || contactAdding ? <Button onClick={() => { resetContactForm(); setContactMsg(""); }}>取消</Button> : null}
           <Button kind={page === "contacts" ? "primary" : "outline"} disabled={saveContactMut.isPending || !contactForm.name.trim() || !contactForm.content.trim()} onClick={() => saveContactMut.mutate()}>{saveContactMut.isPending ? "正在保存…" : contactForm.id ? "保存这一条" : "加上"}</Button>
         </div>
-        {contactMsg ? <p role="status" className="adm-prod-muted">{contactMsg}</p> : null}
-      </div>
+      </div> : <button type="button" className="adm-row-add" onClick={() => { setContactAdding(true); setContactMsg(""); }}><i aria-hidden="true">＋</i>加一种联系方式</button>}
+      {contactMsg ? <p role="status" className="adm-prod-muted adm-contacts-msg">{contactMsg}</p> : null}
     </div>
   ) : null;
 
@@ -2070,18 +2074,18 @@ export function AdminApp() {
           {(page === "trade" || page === "trade_review") && (
             <div className="adm-orders">
               {/* 「全部订单 · 要处理」两个标签在外壳顶上（AdminShell），这里只放标题 */}
-              <PageLead title={page === "trade_review" ? "要处理" : "全部订单"}>{page === "trade_review" ? "等你动手的订单都在这里：确认到账、手动发货。办完一张少一张，空了就是没事。" : "顾客下的每一单都在这里。找某一单：搜订单号、顾客邮箱或商品名。"}</PageLead>
-              <OrderFlows key={page} startOpen={page === "trade_review"} />
+              <PageLead title={page === "trade_review" ? "要处理" : "全部订单"} />
               <div className="adm-orders-filters">
-                <input className="adm-input" aria-label="搜索订单号邮箱商品名" value={tradeSearch} onChange={(e) => setTradeSearch(e.target.value)} placeholder="搜订单号、顾客邮箱、商品名" />
+                <input className="adm-input" type="search" aria-label="搜索订单号邮箱商品名" value={tradeSearch} onChange={(e) => setTradeSearch(e.target.value)} placeholder="订单号、邮箱、商品名" />
+                {page === "trade" ? <div className="adm-prod-tabs" aria-label="订单状态">{([["", "全部"], ["已提交", "未付款"], ["已支付", "已付款"], ["已交付", "已发货"], ["已退款", "已退款"]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={tradeFilter === value} data-on={tradeFilter === value ? "true" : "false"} onClick={() => setTradeFilter(value)}>{label}</button>)}</div> : null}
+                <button type="button" className="adm-filter-btn" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>更多筛选{moreFilterCount ? ` ${moreFilterCount}` : ""}</button>
+              </div>
+              {filtersOpen ? <Panel aria-label="更多筛选" className="adm-orders-panel">
                 <div className="adm-prod-tabs" aria-label="下单时间">{([["all", "全部时间"], ["today", "今天"], ["7d", "最近 7 天"], ["30d", "最近 30 天"], ["custom", "自己选"]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={tradeDatePreset === value} data-on={tradeDatePreset === value ? "true" : "false"} onClick={() => setTradeDatePreset(value)}>{label}</button>)}</div>
                 {tradeDatePreset === "custom" ? <div className="adm-orders-dates">
                   <Field label="从">{(id) => <input id={id} className="adm-input" aria-label="交易开始日期" type="date" value={tradeDateFrom} onChange={(e) => setTradeDateFrom(e.target.value)} />}</Field>
                   <Field label="到">{(id) => <input id={id} className="adm-input" aria-label="交易结束日期" type="date" value={tradeDateTo} onChange={(e) => setTradeDateTo(e.target.value)} />}</Field>
                 </div> : null}
-                {page === "trade" ? <div className="adm-prod-tabs" aria-label="订单状态">{([["", "全部"], ["已提交", "未付款"], ["已支付", "已付款"], ["已交付", "已发货"], ["已退款", "已退款"]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={tradeFilter === value} data-on={tradeFilter === value ? "true" : "false"} onClick={() => setTradeFilter(value)}>{label}</button>)}</div> : null}
-              </div>
-              <MoreSettings title="更多筛选" defaultOpen={!!(payFilter || fulFilter || emailFilter || emailAnomalyOnly || couponHoldOnly)}>
                 <div className="adm-orders-more">
                   <Field label="付款">{(id) => <select id={id} className="adm-input" aria-label="支付状态筛选" value={payFilter} onChange={(e) => setPayFilter(e.target.value)}><option value="">全部</option><option value="待核验">等你确认到账</option><option value="已确认">已确认到账</option><option value="核验异常">付款对不上</option></select>}</Field>
                   <Field label="发货">{(id) => <select id={id} className="adm-input" aria-label="发货状态筛选" value={fulFilter} onChange={(e) => setFulFilter(e.target.value)}><option value="">全部</option><option value="排队">排队</option><option value="执行中">发货中</option><option value="结果未知">不确定发出去没有</option><option value="待人工">等你手动发货</option><option value="失败">发货没成功</option><option value="成功">已发货</option><option value="无任务">没有发货任务</option></select>}</Field>
@@ -2091,7 +2095,7 @@ export function AdminApp() {
                   <label><Toggle checked={emailAnomalyOnly} onChange={setEmailAnomalyOnly} label="只看邮件有问题的" />只看邮件有问题的</label>
                   <label><Toggle checked={couponHoldOnly} onChange={setCouponHoldOnly} label="只看优惠券等审核的" />只看优惠券等审核的</label>
                 </div>
-              </MoreSettings>
+              </Panel> : null}
               {page === "trade_review" && pendingTradeRows.length ? <div className="adm-orders-batch" aria-label="批量确认到账">
                 <span>{pendingTradeRows.length} 笔付款等你确认到账{selectedVerifyIds.length ? `，选了 ${selectedVerifyIds.length} 笔` : ""}</span>
                 <Button kind="outline" size="sm" onClick={() => setSelectedVerifyIds(selectedVerifyIds.length === pendingTradeRows.length ? [] : pendingTradeRows.map((row) => row.id))}>{selectedVerifyIds.length === pendingTradeRows.length ? "全不选" : "全选"}</Button>
@@ -2118,11 +2122,12 @@ export function AdminApp() {
                   </li>)}</ul>
                 </div> : null}
               </MoreSettings>
+              <OrderFlows />
               {tradeDetailId ? (<><div className="adm-drawer-back" aria-hidden="true" onClick={() => { setTradeDetailId(""); setOrderActionMsg(""); }} /><div role="dialog" aria-modal="true" aria-label="订单详情" className="adm-drawer"><div className="adm-drawer-head"><div className="min-w-0"><p className="adm-drawer-kicker">订单详情</p><h2 className="adm-fig">{tradeDetailId}</h2></div><Button kind="outline" size="sm" onClick={() => { setTradeDetailId(""); setOrderActionMsg(""); }}>关闭</Button></div>
               {tradeDetailQ.data?.order ? (<div className="mt-3 space-y-3 text-[12px] text-white/75">
                 {(() => { const o = tradeDetailQ.data.order!; const tone = (x: string) => (/已交付|已发货|已确认|已完成|成功/.test(x) ? "ok" : /失败|拒绝|已取消|作废|退款/.test(x) ? "bad" : /待|中|未/.test(x) ? "warn" : "plain") as "ok" | "bad" | "warn" | "plain"; return (
                   <section aria-label="订单概要" className="adm-drawer-sum">
-                    <div className="adm-drawer-sum-top"><div className="min-w-0"><b>{o.brandName} · {o.specName}</b><span>{o.email} · {new Date(o.createdAt).toLocaleString("zh-CN", { hour12: false })}</span></div><Money fen={Math.round(o.payableYuan * 100)} size="lg" /></div>
+                    <div className="adm-drawer-sum-top"><div className="min-w-0"><b>{o.brandName} · {o.specName}</b><span>{realEmail(o.email) || "顾客没留邮箱"} · {new Date(o.createdAt).toLocaleString("zh-CN", { hour12: false })}</span></div><Money fen={Math.round(o.payableYuan * 100)} size="lg" /></div>
                     <div className="adm-drawer-tags"><Badge tone={tone(o.status)}>{o.status}</Badge><Badge tone={tone(o.paymentStatus)}>付款：{o.paymentStatus}</Badge>{o.fulfillmentStatus ? <Badge tone={tone(o.fulfillmentStatus)}>发货：{o.fulfillmentStatus}</Badge> : null}{o.holdStatus ? <Badge tone="warn">{o.holdStatus}</Badge> : null}{o.usdtAmount ? <Badge>≈ {o.usdtAmount} USDT</Badge> : null}{o.voided ? <Badge tone="bad">已作废</Badge> : null}</div>
                   </section>); })()}
                 <section aria-label="顾客的付款凭证" className="rounded-[12px] border border-amber-300/25 bg-amber-400/[0.06] p-3">

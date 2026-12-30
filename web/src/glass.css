@@ -569,16 +569,9 @@ textarea.rc-field { min-height: 148px; resize: vertical; font-family: ui-monospa
 }
 .adm { font-family: -apple-system, "SF Pro Text", var(--adm-font); }
 .adm-glass { -webkit-backdrop-filter: var(--adm-lg-blur); backdrop-filter: var(--adm-lg-blur); }
-.adm-side { left: 12px; top: 12px; bottom: 12px; width: 236px; border: 0; border-radius: 26px; background: var(--adm-glass); box-shadow: var(--adm-lg-edge), var(--adm-lg-drop); overflow-y: auto; scrollbar-width: none; }
-.adm-group-btn { border-radius: 14px; }
-.adm-side-card { padding: 8px 10px; border: 0; background: transparent; }
-.adm-side-search .adm-input { border-radius: 14px; border-color: transparent; }
 .adm-look, .adm-seg { border: 0; border-radius: 999px; background: var(--adm-sel); }
 .adm-look-btn, .adm-seg-btn { border-radius: 999px; }
 .adm-look-btn[data-on="true"], .adm-seg-btn[data-on="true"] { background: var(--adm-knob); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
-.adm-top { border-bottom: 0; background: color-mix(in srgb, var(--adm-bg) 72%, transparent); }
-.adm-top-ic { color: var(--adm-faint); }
-.adm-top-search { border: 0; background: var(--adm-sel); }
 .adm-card, .adm-panel { border-color: transparent; border-radius: 22px; }
 .adm-btn-primary, .adm-b[data-kind="primary"] { box-shadow: none; font-weight: 600; }
 .adm-btn-primary { border-radius: 999px; }
@@ -601,10 +594,7 @@ textarea.rc-field { min-height: 148px; resize: vertical; font-family: ui-monospa
   .adm-bottom { --adm-glass: color-mix(in srgb, var(--adm-card-solid) 80%, transparent); left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); padding: 4px; border: 0; border-radius: 31px; background: var(--adm-glass); box-shadow: var(--adm-lg-edge), var(--adm-lg-drop); }
   .adm-bottom-item { padding: 6px 4px; border-radius: 27px; color: var(--adm-text); }
   .adm-bottom-item[data-on="true"] { background: var(--adm-sel); font-weight: 600; color: var(--adm-gold-text); }
-  .adm-bottom-item[data-on="true"] .adm-bottom-icon { background: transparent; }
-  .adm-more { border-top: 0; }
-  .adm-more-desc { line-height: 1.5; }
-  .adm-prod-tabs, .adm-subtabs { scrollbar-width: none; }
+  .adm-prod-tabs { scrollbar-width: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .adm-glass { background: var(--adm-card-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }

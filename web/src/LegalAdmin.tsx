@@ -59,10 +59,10 @@ export function LegalAdmin() {
   if (!d?.ok) return <div className="p-6 text-red-300">{d?.reason?.startsWith("owner_only") ? "这个页面只有站长（所有者）能打开。" : `读取失败：${d ? reasonText(d.reason) : String(ov.error ?? "")}`}</div>;
 
   return (
-    <div className="space-y-6">
+    <div className="adm-flat space-y-4">
       <div>
-        <h2 className="text-xl font-semibold text-white">法律文书</h2>
-        <p className="mt-1 text-sm text-white/60">服务条款、隐私政策、退款与交付政策、合作分站协议、推广员协议。改文书就是发布一个新版本，旧版本一直留着；可以定在以后某天生效，到那天北京时间 0 点自动换成新版。顾客下单、合作伙伴同意时记下的是当时的版本。</p>
+        <h1 className="font-display text-[26px] font-black">法律文书</h1>
+        <p className="mt-1 text-sm text-white/60">改文书就是发布一个新版本，旧版本一直留着。可以定在以后某天生效。</p>
       </div>
       {msg ? <div role="status" className="rounded-lg border border-[#c9a227]/40 bg-[#c9a227]/10 px-3 py-2 text-sm text-white">{msg}</div> : null}
 

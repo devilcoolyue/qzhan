@@ -371,9 +371,9 @@ export function ProductsPage({ lite, bbpayOn, collectOn, onOpenLegacy, guided }:
     return (
       <div className="adm-prod adm-prod-edit">
         <PageLead title={ed.brandId ? ed.name || "编辑商品" : "上架新商品"} aside={<Button kind="text" onClick={back}>‹ 全部商品</Button>}>
-          {ed.brandId ? "改完点最下面的「保存」，顾客马上看到新的。" : "从上往下填，填完点最下面的「保存并上架」，顾客马上就能买。"}
+          {ed.brandId ? null : "从上往下填，填完点最下面的「保存并上架」，顾客马上就能买。"}
         </PageLead>
-        <FlowSteps name="四步" steps={steps} />
+        {ed.brandId ? null : <FlowSteps name="四步" steps={steps} />}
 
         <div className="adm-prod-cols">
           <div className="adm-prod-main">
@@ -605,7 +605,7 @@ export function ProductsPage({ lite, bbpayOn, collectOn, onOpenLegacy, guided }:
           </div>
         ) : null}
         <div className="adm-prod-actions">
-          <span className="adm-prod-actions-note">{!ed.name.trim() ? "还差：商品名" : !s1 ? (simple || ed.rows.some(named) ? "还差：价格" : "还差：给每一种起个名字（比如 1 个月）") : !s3 && ed.delivery === "codes" ? "还没放卡密：可以先保存，放了卡密顾客才买得到" : !s3 ? "第 3 步还没填完" : savedNow ? "" : `都填好了，点「${ed.brandId ? "保存" : "保存并上架"}」`}</span>
+          <span className="adm-prod-actions-note">{!ed.name.trim() ? "还差：商品名" : !s1 ? (simple || ed.rows.some(named) ? "还差：价格" : "还差：给每一种起个名字（比如 1 个月）") : !s3 && ed.delivery === "codes" ? "还没放卡密：可以先保存，放了卡密顾客才买得到" : !s3 ? (ed.delivery === "supply" ? "还差：从哪个货源平台买" : "还差：顾客下单时要填什么") : savedNow ? "" : `都填好了，点「${ed.brandId ? "保存" : "保存并上架"}」`}</span>
           <Button kind="outline" onClick={back}>返回</Button>
           <Button kind="primary" disabled={!!busy} onClick={() => void save()}>{busy || (ed.brandId ? "保存" : "保存并上架")}</Button>
         </div>
@@ -619,9 +619,7 @@ export function ProductsPage({ lite, bbpayOn, collectOn, onOpenLegacy, guided }:
   const supplyBound = new Set((supply.data?.ok ? supply.data.specs : []).filter((x) => x.binding?.mode === "order").map((x) => x.specId));
   return (
     <div className="adm-prod">
-      <PageLead title="商品" aside={<Button kind="primary" onClick={openNew} disabled={!!busy}>上架新商品</Button>}>
-        你卖的东西都在这里。点一个商品，能改名字、价格、放卡密；右边的开关是上架和下架。
-      </PageLead>
+      <PageLead title="商品" aside={<Button kind="primary" onClick={openNew} disabled={!!busy}>上架新商品</Button>} />
       {!allBrands.length ? <FlowSteps name="上架四步" steps={[{ label: "写名字和价格", state: "on" }, { label: "选怎么发货", hint: "不会选就用「自动发卡密」" }, { label: "放卡密", hint: "一行一张" }, { label: "保存并上架", hint: "顾客马上能买" }]} /> : null}
       {(cats.data?.categories ?? []).length > 1 ? (
         <div className="adm-prod-tabs" role="tablist" aria-label="分类">

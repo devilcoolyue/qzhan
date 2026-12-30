@@ -1,20 +1,11 @@
 // 订单页顶上的「一张订单怎么走」。
 // 店主最常问的是「顾客付了钱怎么还没发货」：用收款码收钱时，第 3 步要店主自己点「确认到账」。三条流程一看就知道哪一步要自己动手。
-// 「要处理」上第一次是展开的，收起以后记在这台设备上（localStorage），下次就是一行；「全部订单」上一直是一行。
-import { useState } from "react";
+// 平时收成一行，放在订单页最下面（2026-12-30）。
 import { FlowLegend, FlowSteps } from "./ui";
 
-const SEEN_KEY = "sa-admin-order-flows-seen";
-
-export function OrderFlows({ startOpen }: { startOpen: boolean }) {
-  const [open, setOpen] = useState(() => { if (!startOpen) return false; try { return window.localStorage.getItem(SEEN_KEY) !== "1"; } catch { return true; } });
-  const toggle = (next: boolean) => {
-    if (next === open) return;
-    setOpen(next);
-    if (!next) { try { window.localStorage.setItem(SEEN_KEY, "1"); } catch { /* private window: this visit only */ } }
-  };
+export function OrderFlows() {
   return (
-    <details className="adm-moreset adm-orderflows" open={open} onToggle={(e) => toggle(e.currentTarget.open)}>
+    <details className="adm-moreset adm-orderflows">
       <summary>一张订单怎么走：哪一步要你动手</summary>
       <div className="adm-moreset-body">
         <div className="adm-orderflows-one">

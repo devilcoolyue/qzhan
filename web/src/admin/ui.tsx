@@ -175,7 +175,7 @@ export function ProgressBar({ value, label }: { value: number; label?: string })
 }
 
 // ── 流程图和分步──
-// 一页顶上一条：这件事分几步、现在在哪一步、哪一步要你动手。橙色 = 要你动手，蓝色 = 系统自动做，绿色 = 做完了。
+// 一页顶上一条：这件事分几步、现在在哪一步、哪一步要你动手。实心 = 要你动手，空心 = 系统自动做，绿色 = 做完了。
 // 样式在 theme.css 最后的「店主后台更简单」段。
 
 /** 去后台的另一页（Admin.tsx 听 sa-admin-goto；不是后台页的名字会被忽略） */
@@ -209,12 +209,12 @@ export function FlowSteps({ name, steps, legend = false, className = "" }: { nam
   );
 }
 
-/** 橙色、蓝色各是什么意思 */
+/** 实心、空心的圆各是什么意思 */
 export function FlowLegend() {
   return (
     <p className="adm-flow-legend" aria-hidden="true">
-      <span data-state="you"><i />橙色 = 要你动手</span>
-      <span data-state="auto"><i />蓝色 = 系统自动做</span>
+      <span data-state="you"><i />实心 = 要你动手</span>
+      <span data-state="auto"><i />空心 = 系统自动做</span>
     </p>
   );
 }
@@ -233,7 +233,7 @@ export function MiniFlow({ steps }: { steps: { text: string; state?: "you" | "au
   );
 }
 
-/** 大一点的单选卡片：上面一条小流程（橙色 = 要你动手，蓝色 = 系统自动做），下面名字和一句话。上架商品「东西怎么给他」用 */
+/** 大一点的单选卡片：上面一条小流程（实心 = 要你动手，空心 = 系统自动做），下面名字和一句话。上架商品「东西怎么给他」用 */
 export function ChoiceCards<T extends string>({ options, value, onChange, name }: {
   options: { value: T; label: string; hint?: string; tag?: string; flow?: { text: string; state?: "you" | "auto" }[]; disabled?: boolean }[];
   value: T; onChange: (v: T) => void; name: string;
@@ -269,28 +269,40 @@ export function PageLead({ title, children, aside }: { title: ReactNode; childre
   );
 }
 
-/** 带圈数字的一节：① 卖什么、卖多少钱 */
-export function NumSection({ n, title, note, children, dim = false }: { n: number; title: ReactNode; note?: ReactNode; children: ReactNode; dim?: boolean }) {
+/** 一组设置，像系统设置那样：标题写在白卡外面，卡里一行一项（rows），说明用小灰字写在卡下面（foot） */
+export function SetGroup({ title, note, foot, rows = false, children, dim = false }: { title?: ReactNode; note?: ReactNode; foot?: ReactNode; rows?: boolean; children: ReactNode; dim?: boolean }) {
   return (
-    <section className="adm-panel adm-num" data-dim={dim ? "true" : "false"}>
-      <div className="adm-num-head">
-        <i aria-hidden="true">{n}</i>
-        <h2><span className="sr-only">第 {n} 步：</span>{title}</h2>
-        {note ? <span>{note}</span> : null}
-      </div>
-      {children}
+    <section className="adm-set" data-dim={dim ? "true" : "false"}>
+      {title ? <div className="adm-set-head"><h2>{title}</h2>{note ? <span>{note}</span> : null}</div> : null}
+      <div className={rows ? "adm-panel adm-rows" : "adm-panel"}>{children}</div>
+      {foot ? <p className="adm-set-foot">{foot}</p> : null}
     </section>
+  );
+}
+
+/** 从上往下填的一节（上架商品、店铺资料）。第几步只念给读屏软件听，画面上不画圈圈 */
+export function NumSection({ n, title, ...rest }: { n: number; title: ReactNode; note?: ReactNode; foot?: ReactNode; rows?: boolean; children: ReactNode; dim?: boolean }) {
+  return <SetGroup title={<><span className="sr-only">第 {n} 步：</span>{title}</>} {...rest} />;
+}
+
+/** 一行设置：左边名字和小灰字，右边开关、按钮这些 */
+export function SetRow({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="adm-row">
+      <div className="adm-row-text"><span>{label}</span>{hint ? <small>{hint}</small> : null}</div>
+      {children ? <div className="adm-row-side">{children}</div> : null}
+    </div>
   );
 }
 
 /** 「这些词是什么意思」：一页里用到的词，一句话一个 */
 export function WordList({ title = "这些词是什么意思", words }: { title?: string; words: [string, ReactNode][] }) {
   return (
-    <aside className="adm-panel adm-words" aria-label={title}>
-      <h2>{title}</h2>
-      <dl>
+    <details className="adm-moreset adm-words">
+      <summary>{title}</summary>
+      <dl className="adm-moreset-body">
         {words.map(([w, d]) => <div key={w}><dt>{w}</dt><dd>{d}</dd></div>)}
       </dl>
-    </aside>
+    </details>
   );
 }

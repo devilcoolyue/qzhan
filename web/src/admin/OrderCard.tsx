@@ -1,5 +1,5 @@
 // 订单列表的一单（后台重整第 7 步，2026-11-03，方案页「手机 · 订单」）：电脑和手机都是一张卡片。
-// 上面商品、金额、订单号和时间（点开看详情）；中间几个小标签；要店主动手的单多一句话和一个主按钮，旁边是它的反面（驳回 / 退款 / 作废）。
+// 一单一行：商品、订单号和时间、状态、金额，整行点开看详情；要店主动手的单下面多一句话和一个主按钮，旁边是它的反面（驳回 / 退款 / 作废）。
 // 取消订单、退款这些不常用的在详情里。确认框、接口调用都还在 Admin.tsx（openTradeConfirm 这些），这里只摆按钮。
 import { Badge, Button } from "./ui";
 import { orderBadges, orderTime, orderTodoLine, type OrderLike } from "./orderWords";
@@ -11,6 +11,9 @@ export type OrderCardActions = {
   /** 第 9 次核对 G: ask the gateway again about a payment we could not check */
   recheck: () => void;
 };
+
+/** 用兑换码下单又没留邮箱的，服务端会填一个 …@redeem.invalid 占位；那不是顾客的邮箱，不给店主看。 */
+export const realEmail = (email: string) => (email.endsWith("@redeem.invalid") ? "" : email);
 
 const KIND_WORD: Record<string, string> = { card_apply: "开卡单", card_recharge: "充值单", gpt_topup: "GPT 单" };
 
@@ -33,17 +36,17 @@ export function OrderCard({ o, act, selected, onSelect }: { o: OrderCardRow; act
         {onSelect ? <input type="checkbox" className="adm-order-check" aria-label={`选中订单 ${o.id}`} checked={!!selected} onChange={(e) => onSelect(e.target.checked)} /> : null}
         <button type="button" className="adm-order-open" onClick={act.open} aria-label={`看订单 ${o.id} 的详情`}>
           <span className="adm-order-name">{KIND_WORD[o.kind] ? <Badge>{KIND_WORD[o.kind]}</Badge> : null}<b>{name}</b></span>
+          <span className="adm-order-tags">{orderBadges(o).map((b) => <Badge key={b.text} tone={b.tone}>{b.text}</Badge>)}</span>
           <span className="adm-order-sum adm-fig">¥{o.payableYuan.toFixed(2)}</span>
-          <span className="adm-order-meta"><span className="adm-fig">{o.id}</span><span>{orderTime(o.createdAt)}</span>{o.email ? <span className="adm-order-mail">{o.email}</span> : null}</span>
+          <span className="adm-order-go" aria-hidden="true">›</span>
+          <span className="adm-order-meta"><span className="adm-fig">{o.id}</span><span>{orderTime(o.createdAt)}</span>{realEmail(o.email) ? <span className="adm-order-mail">{o.email}</span> : null}</span>
         </button>
       </div>
-      <div className="adm-order-tags">{orderBadges(o).map((b) => <Badge key={b.text} tone={b.tone}>{b.text}</Badge>)}</div>
-      {todo ? <p className="adm-order-todo">{todo.text}</p> : null}
-      <div className="adm-order-actions">
-        {todo && main ? <Button kind="primary" size="sm" onClick={main}>{todo.button}</Button> : null}
+      {todo ? <div className="adm-order-todo">
+        <p>{todo.text}</p>
         {opposite ? <Button kind="danger" size="sm" onClick={opposite.run}>{opposite.label}</Button> : null}
-        <Button kind={todo ? "text" : "outline"} size="sm" onClick={act.open}>详情</Button>
-      </div>
+        {main ? <Button kind="primary" size="sm" onClick={main}>{todo.button}</Button> : null}
+      </div> : null}
     </article>
   );
 }

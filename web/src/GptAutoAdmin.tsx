@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { confirmBox } from "./admin/dialogs"; // 后台自己的确认框（第 7 步收尾）
+import { Toggle } from "./admin/ui";
 
 const GOLD = "#c9a227";
 const GOLD_HI = "#e3c766";
@@ -127,14 +128,14 @@ export function GptAutoAdmin() {
   );
 
   return (
-    <div>
+    <div className="adm-flat">
       <h1 className="font-display text-[26px] font-black">GPT 自动代充</h1>
-      <p className="mt-1 text-[12.5px] leading-relaxed text-white/50">顾客付款后，系统用你在代充平台的账户，自动给顾客的 ChatGPT 账号开通会员。平台由我们接好，你按下面 3 步做：接平台、给商品选套餐、打开总开关。结果不明的单会停下来转人工，不会重复提交。打开这页不会调用平台。</p>
+      <p className="mt-1 text-[12.5px] leading-relaxed text-white/50">顾客付款后，自动用你在代充平台的余额给他开通会员。</p>
       {msg ? <p role={msg.ok ? "status" : "alert"} className={`mt-3 rounded-[12px] px-3 py-2 text-[12.5px] font-semibold ${msg.ok ? "bg-emerald-500/10 text-emerald-200" : "bg-red-500/15 text-red-200"}`}>{msg.text}</p> : null}
 
       <div className={box}>
-        <h2 className={h2} style={{ color: GOLD_HI }}>第 1 步 · 接代充平台</h2>
-        <p className="mt-1 text-[12px] text-white/55">选一个平台，贴上你在那个平台自己申请的钥匙，点「保存并测试连接」。可以接好几家，不同商品走不同平台。钥匙保存后只能换、不能看。</p>
+        <h2 className={h2} style={{ color: GOLD_HI }}>第 1 步 · 代充平台</h2>
+        <p className="mt-1 text-[12px] text-white/55">贴上你在平台申请的钥匙，点「保存并测试连接」。钥匙保存后只能换、不能看。</p>
         {d.platforms.length === 0 ? <p className="mt-2 text-[12.5px] text-white/60">现在还没有可以接的代充平台，平台开放后会出现在这里。</p> : null}
         <div className="mt-2 space-y-2">
           {d.platforms.map((p) => <PlatformCard key={p.key} p={p} busy={busy} run={run} />)}
@@ -142,20 +143,20 @@ export function GptAutoAdmin() {
       </div>
 
       <div className={box}>
-        <h2 className={h2} style={{ color: GOLD_HI }}>第 2 步 · 给商品选平台和套餐</h2>
-        <p className="mt-1 text-[12px] text-white/55">每个要自动代充的商品，选一个平台和一个套餐（套餐是第 1 步测试连接时从平台读到的）。选好后，顾客下单要贴 ChatGPT 登录信息、勾选风险须知；这个商品不用放库存，每天卖几单在第 3 步设。选「人工办理」就是付款后进「待人工」，由你自己办。</p>
+        <h2 className={h2} style={{ color: GOLD_HI }}>第 2 步 · 商品用哪个套餐</h2>
+        <p className="mt-1 text-[12px] text-white/55">选好后这个商品不用放库存。选「人工办理」就是付款后由你自己办。</p>
         <ProductBindings products={d.products} bound={bound} platforms={ready} all={d.platforms} busy={busy} run={run} />
       </div>
 
       <div className={box}>
-        <h2 className={h2} style={{ color: GOLD_HI }}>第 3 步 · 打开总开关</h2>
+        <h2 className={h2} style={{ color: GOLD_HI }}>第 3 步 · 总开关</h2>
         <ul className="mt-1 space-y-0.5 text-[12px]">
           <li className={ready.length ? "text-emerald-200" : "text-amber-200"}>{ready.length ? `✓ 第 1 步：已接好 ${ready.map((p) => p.name).join("、")}` : "○ 第 1 步：还没有测试通过的平台"}</li>
           <li className={bound.length ? "text-emerald-200" : "text-amber-200"}>{bound.length ? `✓ 第 2 步：${bound.length} 个商品选好了套餐` : "○ 第 2 步：还没有商品选套餐"}</li>
         </ul>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <p className="text-[12.5px] text-white/70">{on ? "开着：付款后自动办理。" : "关着：不调用任何平台，GPT 单付款后进「待人工」。"}</p>
-          <button type="button" disabled={busy !== ""} onClick={async () => { if (await confirmBox(on ? "确定关掉 GPT 自动代充？关掉后新付款的 GPT 单进「待人工」。" : `确定打开 GPT 自动代充？打开后付款的 GPT 单会自动用你在平台的余额办理。${ready.length && bound.length ? "" : "（前两步还没做完，打开了也不会自动办理。）"}`)) void saveSetting("gpt_auto_enabled", on ? "0" : "1", on ? "总开关已关" : "总开关已打开"); }} className={goldBtn} style={on ? { background: "#f87171" } : gold}>{on ? "关掉" : "打开"}</button>
+          <Toggle label="GPT 自动代充总开关" checked={on} disabled={busy !== ""} onChange={async () => { if (await confirmBox(on ? "确定关掉 GPT 自动代充？关掉后新付款的 GPT 单进「待人工」。" : `确定打开 GPT 自动代充？打开后付款的 GPT 单会自动用你在平台的余额办理。${ready.length && bound.length ? "" : "（前两步还没做完，打开了也不会自动办理。）"}`)) void saveSetting("gpt_auto_enabled", on ? "0" : "1", on ? "总开关已关" : "总开关已打开"); }} />
         </div>
         <div className="mt-3 rounded-[14px] border border-white/10 bg-black/30 p-3">
           {d.pauses.length === 0 ? <p className="text-[13px] font-bold text-emerald-200">没有暂停</p> : null}

@@ -142,7 +142,7 @@ export function HomeScreenCard({ featureOn, featurePlan, onUpgrade }: { featureO
   const plan = featurePlan("home_screen");
 
   return (
-    <section aria-labelledby="home-screen-title" className="mt-4 rounded-[20px] border border-white/10 bg-white/[0.04] p-4">
+    <section aria-labelledby="home-screen-title" className="adm-flat mt-4 rounded-[20px] border border-white/10 bg-white/[0.04] p-4">
       <div className="flex flex-wrap items-baseline gap-2">
         <h2 id="home-screen-title" className="font-display text-[15px] font-black text-white">手机主屏幕</h2>
         <span className="text-[12px] text-white/50">顾客把本店像 App 一样放到手机桌面，点一下就打开</span>

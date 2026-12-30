@@ -6,6 +6,7 @@ import { App } from "./App";
 import { StepUpHost } from "./StepUpHost";
 import "./theme.css";
 import "./glass.css";
+import "./glass-admin.css";
 
 const rootEl = document.querySelector<HTMLElement>("[data-generated-space-root]");
 if (!rootEl) {

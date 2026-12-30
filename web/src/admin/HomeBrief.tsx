@@ -10,7 +10,7 @@ import type { AdminPage } from "../adminPages";
 import { isHostedShop, siteName } from "../brand";
 import { homeMode, NEW_PRODUCT_INTENT, roadOf } from "./road";
 import { OpenedCard, RoadMap, ShopLink } from "./RoadMap";
-import { Button, EmptyState, Panel, ProgressBar, Skeleton } from "./ui";
+import { Button, EmptyState, PageLead, Panel, ProgressBar, Skeleton } from "./ui";
 
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 function greeting(d: Date): string {
@@ -92,6 +92,29 @@ function Head({ icon, title, aside, onMore }: { icon: string; title: string; asi
   );
 }
 
+/** 近 7 天：一天一根细柱。最高的一天和今天写着数，别的指到（或按 Tab 停到）才显示 */
+function Week({ fen, orders, onMore }: { fen: number[]; orders: number[]; onMore: () => void }) {
+  const top = Math.max(...fen), sum = fen.reduce((a, b) => a + b, 0), count = orders.reduce((a, b) => a + b, 0);
+  const now = new Date();
+  return (
+    <section className="adm-panel adm-week" aria-label="近 7 天的收入">
+      <header><b>近 7 天</b><span>{yuanText(sum)}，{count} 单</span><Button kind="text" size="sm" onClick={onMore}>详细报表</Button></header>
+      <ol>
+        {fen.map((v, i) => {
+          const back = fen.length - 1 - i, day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
+          const text = `${day.getMonth() + 1} 月 ${day.getDate()} 日：${yuanText(v)}，${orders[i] ?? 0} 单`;
+          return (
+            <li key={i} tabIndex={0} aria-label={text} data-now={back === 0 ? "true" : undefined} data-top={v === top ? "true" : undefined}>
+              <span className="adm-week-bar"><i style={{ height: `${v ? Math.max(3, (v / top) * 100) : 0}%` }}><b>{yuanText(v, 0)}</b></i></span>
+              <small>{back === 0 ? "今天" : `周${WEEK[day.getDay()]}`}</small>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 const ago = (t: number) => {
   const m = Math.max(0, Math.round((Date.now() - t) / 60_000));
   return m < 2 ? "刚刚" : m < 60 ? `${m} 分钟前` : m < 1440 ? `${Math.floor(m / 60)} 小时前` : `${Math.floor(m / 1440)} 天前`;
@@ -127,7 +150,9 @@ export function HomeBrief({ onGo, canOpen = () => true, owner = false }: { owner
   const lifetime = !!plan && plan.expiresAt - Date.now() > 50 * 365 * 86_400_000;
   const setupDone = d.setup.items.filter((i) => i.done).length;
   const nextSetup = d.setup.items.find((i) => !i.done);
-  const fen7 = d.dayFen.slice(-7), orders7 = d.dayOrders.slice(-7);
+  // a shop open for less than a week has fewer days: the ones before it opened count as nothing sold
+  const week = (list: number[]) => [...Array<number>(Math.max(0, 7 - list.length)).fill(0), ...list.slice(-7)];
+  const fen7 = week(d.dayFen), orders7 = week(d.dayOrders);
   const yesterdayFen = d.dayFen.length >= 2 ? d.dayFen[d.dayFen.length - 2]! : 0;
   const name = siteName();
   const repeatShare = d.customers ? d.repeatCustomers / d.customers : 0;
@@ -165,50 +190,34 @@ export function HomeBrief({ onGo, canOpen = () => true, owner = false }: { owner
   if (easy && view !== "report") {
     const details = d.status.details.filter(t => !t.startsWith("发信还是测试") || !todos.some(x => x.key === "mail"));
     const urgent = todos.some(t => t.tone === "bad" || t.page === "trade_review" || t.key === "ai_requests");
-    const pending = todoList && <section className="adm-dash-card" aria-label="要处理">
-        <Head icon="todo" title="现在要处理" aside={todos.length + " 件"} />
+    const next = !setup && !road.opened ? (road.now?.key === "order" ? "等第一单" : road.now?.key === "codes" ? "有商品缺货" : road.now?.title.join("")) : "";
+    const pending = (todoList || next) && <section className="adm-panel adm-todo" aria-label="要处理">
         {todoList}
+        {next ? <div className="adm-dash-todos"><div className="adm-dash-todo"><i aria-hidden="true" /><span>{next}</span><Button size="sm" onClick={() => changeView("start")}>继续开张</Button></div></div> : null}
       </section>;
     return <div className="adm-dash adm-owner-home">
+      {setup ? null : <header className="adm-now">
+        <h1>{today.getMonth() + 1} 月 {today.getDate()} 日 星期{WEEK[today.getDay()]}</h1>
+        <button type="button" onClick={() => onGo("finance")} aria-label={`今天收入 ${yuanText(d.todayFen)}，看收入明细`}><small>¥</small>{yuanText(d.todayFen).slice(1)}</button>
+        <p>{d.todayOrders ? <>今天收入，{d.todayOrders} 单已付款</> : "今天还没有订单"}</p>
+      </header>}
       {details.length > 0 && <div className="adm-brief-status">{details.map(t => <p key={t}>{t}</p>)}</div>}
       {(!setup || urgent) && pending}
       {setup ? <RoadMap road={road} onGo={onGo} canOpen={canOpen} onDismiss={() => changeView("daily")}
         lite={!plan || plan.plan === "lite"} bbpayOn={!!plan?.features.find(x => x.key === "bbpay")?.allowed} share={canShare} />
         : <>
-          <Panel className="adm-today">
-            <div className="adm-start-head">
-              <b>{name} · 今天</b><Button kind="text" size="sm" onClick={() => changeView("report")}>查看详细报表 ›</Button>
-            </div>
-            <div className="adm-today-numbers">
-              <button type="button" onClick={() => onGo("finance")}><span>今天收入</span><b>{yuanText(d.todayFen)}</b></button>
-              <button type="button" onClick={() => onGo("trade")}><span>已付款订单</span><b>{d.todayOrders} 单</b></button>
-            </div>
-            {!todoList && <p>现在没有要处理的事。</p>}
-            {!road.opened && <div className="adm-start-head"><span>{road.now?.key === "order" ? "等第一单" : road.now?.key === "codes" ? "有商品缺货" : road.now?.title.join("")}</span>
-              <Button size="sm" kind="primary" onClick={() => changeView("start")}>继续开张路线 ›</Button></div>}
+          {fen7.some((v) => v > 0) ? <Week fen={fen7} orders={orders7} onMore={() => changeView("report")} /> : null}
+          <footer className="adm-home-foot">
             <ShopLink share={canShare && (road.opened || road.now?.key === "order")} />
-          </Panel>
-          <nav className="adm-tasks" aria-label="常用操作">
-            {[...QUICK, { icon: "spark", label: "连接自己的 AI", page: "aihosting" as const }, { icon: "store", label: "店铺资料", page: "profile" as const }]
-              .filter(x => canOpen(x.page)).map(x => <button key={x.page} type="button" onClick={() => goQuick(x.page)}><Icon name={x.icon} />{x.label}<Icon name="chevron" size={15} /></button>)}
-          </nav>
-          {road.opened && road.later.length > 0 && d.setup.show && <Button kind="text" onClick={() => onGo("legal")}>查看服务条款和退款政策 ›</Button>}
+            {road.opened && road.later.length > 0 && d.setup.show && <Button kind="text" size="sm" onClick={() => onGo("legal")}>服务条款和退款政策</Button>}
+            {fen7.some((v) => v > 0) ? null : <Button kind="text" size="sm" onClick={() => changeView("report")}>详细报表</Button>}
+          </footer>
         </>}
       {setup && !urgent && pending}
     </div>;
   }
 
-  return (
-    <div className="adm-dash">
-      {easy && <div><Button size="sm" onClick={() => changeView("daily")}>‹ 回到经营首页</Button></div>}
-      <div className="adm-dash-top">
-        <p className="adm-dash-date"><b>{today.getMonth() + 1} 月 {today.getDate()} 日 星期{WEEK[today.getDay()]}</b>　{greeting(today)}</p>
-        <button type="button" className="adm-brief-live" data-tone={d.status.tone} onClick={() => setStatusOpen((v) => !v)} aria-expanded={statusOpen} data-tip={d.status.details.length ? "点开看详情" : undefined}>
-          <i aria-hidden="true" />{d.status.text}
-        </button>
-      </div>
-      {statusOpen && d.status.details.length ? <Panel className="adm-brief-status">{d.status.details.map((t) => <p key={t}>{t}</p>)}</Panel> : null}
-
+  const setupBlocks = <>
       {mode === "opened" && canShare ? <OpenedCard later={road.later} onGo={onGo} canOpen={canOpen} onDismiss={() => dismiss.mutate()} dismissing={dismiss.isPending} /> : null}
       {mode === "opened" && msg ? <p className="adm-brief-err">{msg}</p> : null}
       {mode === "strip" ? (
@@ -237,6 +246,44 @@ export function HomeBrief({ onGo, canOpen = () => true, owner = false }: { owner
           ) : null}
         </Panel>
       ) : null}
+  </>;
+
+  // 店主的详细报表（2026-12-30）：近 30 天一个大数和一条线，别的数一行一个
+  if (easy) {
+    const rows: [string, ReactNode][] = [
+      ["今天", `${yuanText(d.todayFen)}，${d.todayOrders} 单`],
+      ["昨天", yuanText(yesterdayFen)],
+      ["平均每单", yuanText(d.avgFen)],
+      ["累计订单", `${d.totalOrders} 单`],
+      ["顾客", d.repeatCustomers ? `${d.customers} 位，${d.repeatCustomers} 位是回头客` : `${d.customers} 位`],
+      ...(d.milestone ? [["最近的里程碑", `${d.milestone.title}，${shortDay(d.milestone.at)}`] as [string, ReactNode]] : []),
+      ...(d.next.title ? [["下一个里程碑", d.next.remainingFen ? `${d.next.title}，还差 ${yuanText(d.next.remainingFen)}` : d.next.title] as [string, ReactNode]] : []),
+    ];
+    return <div className="adm-dash adm-owner-home adm-report">
+      <PageLead title="报表" aside={<Button kind="text" onClick={() => changeView("daily")}>‹ 今天</Button>} />
+      {setupBlocks}
+      <section className="adm-panel adm-report-top" aria-label={d.windowLabel}>
+        <header><b>{d.windowLabel}</b>{d.deltaPct !== null && d.deltaPct > 0 ? <span>较前 30 天多 {d.deltaPct}%</span> : <span>{d.windowOrders} 单</span>}</header>
+        <p className="adm-report-num">{yuanText(d.windowFen)}</p>
+        {d.dayFen.some((v) => v > 0) ? <Area points={d.dayFen} label="每天的收入" height={150} /> : <small>第一单来了以后，这里会画出每天的收入。</small>}
+      </section>
+      <section className="adm-panel adm-rows" aria-label="别的数">
+        {rows.map(([k, v]) => <div key={k} className="adm-row"><span>{k}</span><b className="adm-fig">{v}</b></div>)}
+      </section>
+    </div>;
+  }
+
+  return (
+    <div className="adm-dash">
+      <div className="adm-dash-top">
+        <p className="adm-dash-date"><b>{today.getMonth() + 1} 月 {today.getDate()} 日 星期{WEEK[today.getDay()]}</b>　{greeting(today)}</p>
+        <button type="button" className="adm-brief-live" data-tone={d.status.tone} onClick={() => setStatusOpen((v) => !v)} aria-expanded={statusOpen} data-tip={d.status.details.length ? "点开看详情" : undefined}>
+          <i aria-hidden="true" />{d.status.text}
+        </button>
+      </div>
+      {statusOpen && d.status.details.length ? <Panel className="adm-brief-status">{d.status.details.map((t) => <p key={t}>{t}</p>)}</Panel> : null}
+
+      {setupBlocks}
 
       <div className="adm-dash-grid">
         <section className="adm-dash-card adm-dash-shop adm-dash-span2" aria-label="店铺">

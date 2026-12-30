@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
-import { Badge, Button, ConfirmDialog, EmptyState, Field, goAdmin, MoreSettings, Panel, PanelHead, Skeleton, Stat, Toggle } from "./admin/ui";
+import { Badge, Button, ConfirmDialog, EmptyState, Field, goAdmin, Panel, PanelHead, SetGroup, SetRow, Skeleton, Stat, Toggle } from "./admin/ui";
 
 type Data = Awaited<ReturnType<typeof api.adminRedeemList>>;
 type StateKey = "" | "unused" | "active" | "attention" | "done" | "void";
@@ -101,24 +101,24 @@ export function RedeemAdmin() {
   return (
     <div className="adm-orders">
       <div className="adm-prod-head"><h1>兑换码</h1>{making || !total ? null : <Button kind="primary" onClick={() => { setMaking(true); setMsg(null); }}>生成兑换码</Button>}</div>
-      <p className="adm-orders-hint">生成一批兑换码，贴到发卡平台当卡密卖。顾客付款拿到码，到本店兑换页自己开通：开通会员、取消续费、移除支付卡都自动做。</p>
+      <p className="adm-orders-hint">贴到发卡平台当卡密卖，顾客拿到码，来本店兑换页自己开通。</p>
 
       {!d.products.length ? <p role="alert" className="adm-prod-msg">还没有接上「GPT 自动代充」的商品，先去 <button type="button" className="underline" onClick={() => goAdmin("gptauto")}>GPT 自动代充</button> 选好商品和套餐。</p>
         : !d.gptOn ? <p role="alert" className="adm-prod-msg">「GPT 自动代充」总开关没开，顾客现在兑换不了（码不会用掉）。<button type="button" className="underline" onClick={() => goAdmin("gptauto")}>去打开</button></p> : null}
 
       {total ? (
         <Panel aria-label="总数">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+          <div className="adm-stats">
             <Stat label="未使用" value={d.counts.unused} />
             <Stat label="处理中" value={d.counts.active} />
             <Stat label="要处理" value={d.counts.attention} />
             <Stat label="已完成" value={d.counts.done} />
             <Stat label="已作废" value={d.counts.void} />
           </div>
-          <p className="adm-field-hint mt-4">
+          <p className="adm-field-hint adm-stats-note">
             {bal ? `OrbitCard 余额 $${bal}。` : balance.isPending ? "正在查 OrbitCard 余额…" : "OrbitCard 余额没查到。"}
             {d.dailyCap > 0 ? `每天最多办 ${d.dailyCap} 单，多出来的自动排到第二天。` : "每天办多少单不限。"}
-            {" "}余额不够时顾客的单会排队，充值后自动继续。<button type="button" className="underline" onClick={() => goAdmin("gptauto")}>改每天的单数</button>
+            {" "}<button type="button" className="underline" onClick={() => goAdmin("gptauto")}>改每天的单数</button>
           </p>
         </Panel>
       ) : null}
@@ -185,20 +185,17 @@ export function RedeemAdmin() {
         </Panel>
       ) : d.products.length ? null : <EmptyState text="接好 GPT 自动代充以后，在这里生成兑换码。" />}
 
-      <MoreSettings title="首页和购买入口" defaultOpen={!d.home}>
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0"><p className="text-[14.5px] font-semibold">首页只做兑换</p><p className="adm-field-hint mt-1">打开后，顾客进本店首页看到的就是兑换页，不再直接卖东西。兑换页的地址一直是 {window.location.host}/#/redeem。</p></div>
+      <SetGroup title="首页和购买入口" rows foot={<>兑换页的地址一直是 {window.location.host}/#/redeem，首页换不换都能打开。</>}>
+        <SetRow label="首页只做兑换" hint="打开后，顾客进本店首页看到的就是兑换页，不再直接卖东西">
           <Toggle checked={d.home} label="首页只做兑换" disabled={!!busy} onChange={(on) => void save("redeem_home", on ? "1" : "0", on ? "首页已换成兑换页" : "首页已换回商店")} />
-        </div>
-        <div className="mt-4">
-          <Field label="买兑换码的网址（选填）" hint="填发卡平台上的商品链接，兑换页会显示「还没有兑换码？去购买」。">{(id) => (
-            <div className="flex gap-2">
+        </SetRow>
+        <Field label="买兑换码的网址（选填）" hint="填发卡平台上的商品链接，兑换页会显示「还没有兑换码？去购买」">{(id) => (
+            <div className="adm-row-side">
               <input id={id} className="adm-input min-w-0 flex-1" inputMode="url" placeholder="https://" value={buyUrl ?? d.buyUrl} onChange={(e) => setBuyUrl(e.target.value)} />
-              <Button disabled={!!busy || buyUrl === null || buyUrl.trim() === d.buyUrl} onClick={() => void save("redeem_buy_url", (buyUrl ?? "").trim(), "购买网址已保存").then((ok) => { if (ok) setBuyUrl(null); })}>保存</Button>
+              <Button size="sm" disabled={!!busy || buyUrl === null || buyUrl.trim() === d.buyUrl} onClick={() => void save("redeem_buy_url", (buyUrl ?? "").trim(), "购买网址已保存").then((ok) => { if (ok) setBuyUrl(null); })}>保存</Button>
             </div>
           )}</Field>
-        </div>
-      </MoreSettings>
+      </SetGroup>
 
       <ConfirmDialog open={!!voiding} title={voiding?.title ?? ""} consequence={voiding?.text ?? ""} reversible={false} confirmLabel="作废" danger busy={busy === "void"} onCancel={() => setVoiding(null)}
         onConfirm={() => { const v = voiding!; void run("void", () => api.adminRedeemVoid({ ids: v.ids ?? [], batch: v.batch ?? "" }), "已作废").then(() => setVoiding(null)); }} />

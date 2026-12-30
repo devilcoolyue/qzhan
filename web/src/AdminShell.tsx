@@ -1,12 +1,14 @@
 import { taskMatches } from "./adminPages";
 // 后台外壳（后台重整第 2 步，2026-11-02，交接清单「新外壳和菜单」；样图 admin-rework/后台重整方案.html）。
-// 默认跟随系统的深浅色；店主也可以在菜单底部手动选「跟随系统 / 深色 / 浅色」（只存在这台设备上）。
-// 电脑（1024 以上）：左边菜单 + 顶栏（组名、页面标签）；手机：底部 首页 / 商品 / 收款 / 订单 / 我的，「我的」是各组 + 搜索 + 外观 + 退出。
+// 默认跟随系统的深浅色；店主也可以在「我的」里手动选「跟随系统 / 深色 / 浅色」（只存在这台设备上）。
+// 2026-12-30 改成液态玻璃：没有左边菜单了。电脑（1024 以上）顶上浮一条玻璃菜单，右边一小块是搜索和「我的」；一组里的页是下面一排字。
+// 手机：底部浮一条 首页 / 商品 / 收款 / 订单 / 我的，旁边一个圆是搜索。「我的」是底栏放不下的几组 + 店铺链接 + 外观 + 退出。
 // 2026-12-09：托管店的菜单是短的：首页 · 商品 · 进货 · 收款 · 订单 · 店铺，
 // 其余都在「更多功能」一页里（adminPages.ts shortGroups / moreSections）；一组里不常用的页收在标签最后的「更多」后面。
 // aiqq.io 自己的后台照旧是全部各组（多「开卡充值」「高级」）。
-// 样式都在 theme.css 的 `.adm-*` 段里；菜单和页面的说明来自页面登记表 adminPages.ts。
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+// 样式在 glass-admin.css（版式）和 theme.css 的 `.adm-*` 段（颜色和零件）；菜单和页面的说明来自页面登记表 adminPages.ts。
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useGlassEdge } from "./glassEdge";
 import { isHostedShop, isSelfHosted, LOOK_KEY, readLook, siteName, subscribeSiteName, type AdminLook } from "./brand";
 import { guideUrl } from "./QzhanGuide"; // 店主手册 (2026-11-05)
 // the pages and who sees them: adminPages.ts (后台重整第 1 步)
@@ -43,6 +45,7 @@ const ICON_PATHS: Record<string, ReactNode> = {
   truck: <><path d="M2.5 5.5h9v8h-9zM11.5 8.5h3.2l2.8 2.8v2.2h-6" /><circle cx="5.8" cy="15" r="1.5" /><circle cx="14.2" cy="15" r="1.5" /></>,
   grid: <><rect x="3.5" y="3.5" width="5" height="5" rx="1.2" /><rect x="11.5" y="3.5" width="5" height="5" rx="1.2" /><rect x="3.5" y="11.5" width="5" height="5" rx="1.2" /><rect x="11.5" y="11.5" width="5" height="5" rx="1.2" /></>,
   search: <><circle cx="9" cy="9" r="5.5" /><path d="m13.5 13.5 3.5 3.5" /></>,
+  back: <path d="m12 4.5-5.5 5.5 5.5 5.5" />,
   out: <path d="M11 4h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4M8 13.5 4.5 10 8 6.5M4.5 10H13" />,
 };
 export function AdmIcon({ name, className }: { name: string; className?: string }) {
@@ -52,6 +55,7 @@ export function AdmIcon({ name, className }: { name: string; className?: string 
     </svg>
   );
 }
+
 
 // 外观：跟随系统（默认）/ 深色 / 浅色，存在这台设备上
 const LOOKS: { key: AdminLook; label: string; tip: string }[] = [
@@ -66,6 +70,9 @@ const PHONE_BAR: { group: AdminGroupKey; label: string }[] = [
   { group: "pay", label: "收款" },
   { group: "orders", label: "订单" },
 ];
+
+// 填资料、改设置的页窄一些，一行一项读起来不用扫很远；列表、报表用宽的
+const NARROW: ReadonlySet<string> = new Set(["dashboard", "profile", "contacts", "legal", "telegram", "email", "tggroup", "terms", "aisupport", "aihosting", "usdt", "redeem", "upgrade", "more", "system", "audit", "export", "blacklist"]);
 
 // 「更多」: the groups whose extra tabs the owner opened, kept on this device
 const TABS_KEY = "sa-admin-more-tabs";
@@ -126,22 +133,23 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
     // closing while an extra page is open: back to the group's first page, or the tabs would open again at once
     if (tabsOpen && isMorePage(page)) { const first = meta.group.pages.find((p) => !p.more); if (first) onNavigate(first.key); }
   };
-  // 合并的页（后台重整第 7 步）：「合作伙伴 › 权限和分级」这类页亮着父页的菜单标签，页顶一排父页和它的子页
-  const tabKey = (metaRaw.parent ?? page) as AdminPage;
   const allowedRows = useMemo(() => (ADMIN_GROUPS as unknown as readonly ShellGroup[]).flatMap((g) => g.pages.filter((p) => allowedPages.has(p.key)).map((p) => ({ ...p, group: g }))), [allowedPages]);
-  const subTabs = subTabsOf(allowedPages, tabKey, page, short, expanded) as unknown as readonly ShellPage[];
+  // 一组里的页和它们的子页排成一排（2026-12-30）：「货源平台」后面直接就是「GPT 自动代充」，不再分两层
+  const tabs = meta.group.pages.flatMap((p) => {
+    const subs = subTabsOf(allowedPages, p.key, page, short, expanded) as unknown as readonly ShellPage[];
+    return subs.length > 1 ? subs.map((x) => (x.key === p.key ? { ...x, label: x.subLabel ?? x.label } : x)) : [p];
+  });
   const tabBadge = (key: AdminPage): number => (badges[key] ?? 0) + allowedRows.filter((p) => p.parent === key).reduce((sum, p) => sum + (badges[p.key] ?? 0), 0);
+  const hasTabs = (!metaRaw.navHidden || !!metaRaw.parent) && (tabs.length > 1 || moreTabs > 0);
   const [navSearch, setNavSearch] = useState("");
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [meOpen, setMeOpen] = useState(false); // 「我的」：电脑是头像下面的小菜单，手机是底下弹上来的一块
+  const [searchOpen, setSearchOpen] = useState(false);
   const [look, setLook] = useState<AdminLook>(readLook);
   const chooseLook = (next: AdminLook) => {
     setLook(next);
     try { window.localStorage.setItem(LOOK_KEY, next); } catch { /* private window: this visit only */ }
   };
-  const sideSearchRef = useRef<HTMLInputElement>(null);
-  const moreSearchRef = useRef<HTMLInputElement>(null);
   const shopName = useSyncExternalStore(subscribeSiteName, siteName);
-  const host = typeof window !== "undefined" ? window.location.host : "";
 
   // a group's number counts every page of it, the ones behind 「更多」 too
   const groupBadge = (groupKey: AdminGroupKey): number => {
@@ -161,22 +169,24 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
     return list;
   }, [query, allGroups, allowedRows, short]);
 
-  // Ctrl K（Mac 上 ⌘K）：电脑聚焦菜单搜索，手机打开「我的」
+  // Ctrl K（Mac 上 ⌘K）打开搜索，Esc 关掉
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        if (window.matchMedia("(min-width: 1024px)").matches) sideSearchRef.current?.focus();
-        else { setMoreOpen(true); window.setTimeout(() => moreSearchRef.current?.focus(), 50); }
-      }
-      if (e.key === "Escape") setMoreOpen(false);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setMeOpen(false); setSearchOpen(true); }
+      if (e.key === "Escape") { setMeOpen(false); setSearchOpen(false); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  useEffect(() => { setMoreOpen(false); setNavSearch(""); window.scrollTo({ top: 0 }); }, [page]);
+  const closeAll = () => { setMeOpen(false); setSearchOpen(false); setNavSearch(""); };
+  useEffect(() => {
+    closeAll(); window.scrollTo({ top: 0 });
+    // 手机上这一排字比屏幕宽：把选中的那个露出来
+    const on = document.querySelector<HTMLElement>('.adm-tab[data-on="true"]'), row = on?.parentElement;
+    if (on && row) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }, [page]);
 
-  const go = (next: AdminPage) => { onNavigate(next); setMoreOpen(false); setNavSearch(""); };
+  const go = (next: AdminPage) => { onNavigate(next); closeAll(); };
   const goGroup = (groupKey: AdminGroupKey) => {
     const group = groups.find((g) => g.key === groupKey) ?? allGroups.find((g) => g.key === groupKey);
     if (!group) return;
@@ -187,7 +197,7 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
   const searchResults = query ? (
     <div className="adm-search-list">
       {matches.map((m) => (
-        <button key={m.key} type="button" onClick={() => go(m.key)} data-tip={m.desc} className="adm-search-item jelly-press" disabled={!!m.soon}>
+        <button key={m.key} type="button" onClick={() => go(m.key)} data-tip={m.desc} className="adm-search-item" disabled={!!m.soon}>
           <span className="adm-search-crumb">{short && m.group.more ? "更多功能 › " : ""}{m.group.title} ›</span> <span>{m.label}</span>
           {m.soon ? <span className="adm-soon-pill">即将推出</span> : null}
           {badges[m.key] ? <span className="adm-badge" aria-label={`${badges[m.key]} 项要处理`}>{badges[m.key]}</span> : null}
@@ -200,245 +210,140 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
   const lookSwitch = (
     <div className="adm-look" role="group" aria-label="后台外观">
       {LOOKS.map((l) => (
-        <button key={l.key} type="button" data-on={look === l.key ? "true" : "false"} data-tip={l.tip} aria-pressed={look === l.key} onClick={() => chooseLook(l.key)} className="adm-look-btn jelly-press">{l.label}</button>
+        <button key={l.key} type="button" data-on={look === l.key ? "true" : "false"} aria-pressed={look === l.key} onClick={() => chooseLook(l.key)} className="adm-look-btn">{l.label}</button>
       ))}
     </div>
   );
-  const feeSide = feeCard && allowedPages.has("upgrade") ? (
-    <button type="button" onClick={() => go("upgrade")} data-tip="" className="adm-side-card jelly-press">
-      <span className="adm-side-card-title">按单付费 · {feeCard}</span>
-      <span className="adm-side-card-desc">流水、充值、退预存</span>
-    </button>
-  ) : null;
-  const upgradeCard = upgradeTo && allowedPages.has("upgrade") ? (
-    <button type="button" onClick={() => go("upgrade")} data-tip="" className="adm-side-card adm-upgrade-card jelly-press">
-      <span className="adm-upgrade-title">升级到{upgradeTo}</span>
-      <span className="adm-upgrade-desc">看看能多出哪些功能</span>
-    </button>
-  ) : null;
-  // 单店版: 「由 Q站 搭建」 in the admin's corner too, leading to 关于 (version, copyright, licence: GPL-3.0's Appropriate Legal Notices)
-  const aboutCard = isSelfHosted() && allowedPages.has("upgrade") ? (
-    <button type="button" onClick={() => go("upgrade")} data-tip="" className="adm-side-card jelly-press">
-      <span className="adm-side-card-title">由 Q站 搭建</span>
-      <span className="adm-side-card-desc">关于、版本和开源许可</span>
-    </button>
-  ) : null;
+  const feeRow = feeCard && allowedPages.has("upgrade") ? <button type="button" onClick={() => go("upgrade")} className="adm-me-row"><span>按单付费</span><small>{feeCard}</small></button> : null;
+  const upgradeRow = upgradeTo && allowedPages.has("upgrade") ? <button type="button" onClick={() => go("upgrade")} className="adm-me-row"><span>升级到{upgradeTo}</span><small>›</small></button> : null;
   // 店主手册: on the 官网 for a hosted shop's owner, in the source repository for 单店版 (aiqq.io's own admin has no use for it)
-  const guideCard = isHostedShop() ? (
-    <a href={guideUrl()} target="_blank" rel="noreferrer" data-tip="" className="adm-side-card jelly-press">
-      <span className="adm-side-card-title">店主手册 ↗</span>
-      <span className="adm-side-card-desc">开店后做什么、每个功能在哪里</span>
-    </a>
-  ) : null;
-  const shopCard = (
-    <a href="#/" data-tip="" className="adm-side-card jelly-press">
-      <span className="adm-side-card-title">看我的店 ↗</span>
-      <span className="adm-side-card-desc">{host}</span>
-    </a>
+  const guideRow = isHostedShop() ? <a href={guideUrl()} target="_blank" rel="noreferrer" className="adm-me-row"><span>店主手册</span><small>↗</small></a> : null;
+  const shopRow = <a href="#/" className="adm-me-row"><span>看我的店</span><small>↗</small></a>;
+  // 单店版: 「由 Q站 搭建」 in the admin too, leading to 关于 (version, copyright, licence: GPL-3.0's Appropriate Legal Notices)
+  const aboutRow = isSelfHosted() && allowedPages.has("upgrade") ? <button type="button" onClick={() => go("upgrade")} className="adm-me-row"><span>关于</span><small>由 Q站 搭建</small></button> : null;
+  const initial = (user.name.trim()[0] ?? shopName.trim()[0] ?? "Q").toUpperCase();
+  const me = (
+    <>
+      <div className="adm-me-head">
+        <span className="adm-avatar" aria-hidden="true">{initial}</span>
+        <div className="min-w-0"><b className="truncate">{shopName}</b><small className="truncate">{[user.name, planLine ?? user.role].filter(Boolean).join(" · ")}</small></div>
+      </div>
+      <div className="adm-me-rows">{feeRow}{upgradeRow}{shopRow}{guideRow}{aboutRow}</div>
+      {lookSwitch}
+      <button type="button" onClick={onLogout} className="adm-me-row adm-me-out"><span>退出登录</span></button>
+    </>
   );
+
+  // 选中的那一格是一小块更亮的玻璃，换组时滑过去
+  const activeKey = inMore ? "more" : meta.group.key;
+  const dockRef = useRef<HTMLElement | null>(null);
+  const dockGlass = useGlassEdge<HTMLElement>(), sideGlass = useGlassEdge<HTMLDivElement>(), backGlass = useGlassEdge<HTMLButtonElement>(), barGlass = useGlassEdge<HTMLElement>(), findGlass = useGlassEdge<HTMLButtonElement>();
+  const dockIn = useCallback((el: HTMLElement | null) => { dockRef.current = el; dockGlass(el); }, [dockGlass]);
+  useLayoutEffect(() => {
+    const dock = dockRef.current; if (!dock) return;
+    const place = () => {
+      const on = dock.querySelector<HTMLElement>('[data-on="true"]'); if (!on || !on.offsetWidth) return;
+      dock.style.setProperty("--x", `${on.offsetLeft}px`); dock.style.setProperty("--w", `${on.offsetWidth}px`);
+    };
+    place();
+    const ro = new ResizeObserver(place); ro.observe(dock);
+    return () => ro.disconnect();
+  }, [activeKey, groups, look]);
+  // 「更多功能」里的页：左上角一颗玻璃的返回
+  const back = inMore && page !== "more";
+  const dot = (n: number) => (n ? <span className="adm-badge" aria-label={`${n} 项要处理`}>{n}</span> : null);
 
   return (
     <div className="adm min-h-screen" data-look={look}>
+      <div className="adm-wall" aria-hidden="true" />
       <TipLayer />
-      {/* 电脑：左侧菜单 */}
       {/* key={look}: Chrome does not repaint what sits on a frosted bar when the look changes; a fresh bar does */}
-      <aside key={`side-${look}`} className="adm-side adm-glass hidden lg:flex" aria-label="后台菜单">
-        <div className="adm-brand-row">
-          <span className="adm-logo" aria-hidden="true">{(shopName.trim()[0] ?? "Q").toUpperCase()}</span>
-          <div className="min-w-0">
-            <p className="adm-brand-name">{shopName}</p>
-            <p className="adm-brand-line">{planLine ?? "管理后台"}</p>
-          </div>
-        </div>
-        <label className="adm-side-search">
-          <span className="sr-only">搜索功能</span>
-          <AdmIcon name="search" className="adm-side-search-ic" />
-          <input ref={sideSearchRef} aria-label="搜索菜单" value={navSearch} onChange={(e) => setNavSearch(e.target.value)} placeholder="想做什么？  ⌘K" className="adm-input adm-input-search w-full" />
-        </label>
-        <nav aria-label="后台导航" className="adm-nav">
-          {query ? searchResults : groups.map((g) => {
+      <header key={`hud-${look}`} className="adm-hud" data-back={back ? "true" : "false"}>
+        {back ? <button ref={backGlass} type="button" onClick={() => go("more")} className="adm-glass adm-back" data-tip="回到「更多功能」"><AdmIcon name="back" />更多功能</button> : null}
+        <nav ref={dockIn} className="adm-glass adm-dock" aria-label="后台导航">
+          <span className="adm-lens" aria-hidden="true" />
+          {groups.map((g) => {
             const active = !inMore && g.key === meta.group.key;
-            const n = groupBadge(g.key);
+            return <button key={g.key} type="button" onClick={() => goGroup(g.key)} data-on={active ? "true" : "false"} aria-current={active ? "page" : undefined} className="adm-dock-item">{g.title}{g.key === "home" ? null : dot(groupBadge(g.key))}</button>;
+          })}
+          {/* 更多功能：短菜单以外的都在这一页 */}
+          {short ? <button type="button" onClick={() => go("more")} data-on={inMore ? "true" : "false"} aria-current={inMore ? "page" : undefined} className="adm-dock-item" aria-label="更多功能">更多{dot(moreBadge)}</button> : null}
+        </nav>
+        <div ref={sideGlass} className="adm-glass adm-dock-side">
+          <button type="button" onClick={() => { setMeOpen(false); setSearchOpen(true); }} aria-label="搜索功能" data-tip="搜索功能  ⌘K"><AdmIcon name="search" /></button>
+          <button type="button" onClick={() => setMeOpen((v) => !v)} aria-label="我的" aria-expanded={meOpen} aria-controls="adm-me"><span className="adm-avatar" aria-hidden="true">{initial}</span></button>
+        </div>
+      </header>
+
+      <DialogHost />
+      <main className="adm-main xp-page" data-w={NARROW.has(page) ? "narrow" : "wide"} data-back={back ? "true" : "false"} key={page}>
+        {hasTabs ? (
+          <div role="tablist" aria-label={`${meta.group.title}的页面`} className="adm-tabs no-scrollbar">
+            {tabs.map((p) => (
+              <button key={p.key} type="button" role="tab" aria-selected={p.key === page} onClick={() => go(p.key)} data-on={p.key === page ? "true" : "false"} data-tip={p.desc} className="adm-tab" disabled={!!p.soon}>
+                {p.label}
+                {p.soon ? <span className="adm-soon-dot" aria-label="即将推出" /> : null}
+                {dot(badges[p.key] ?? 0)}
+              </button>
+            ))}
+            {/* 这一组里不常用的页：点「更多」排在后面，再点收起（这台设备记住） */}
+            {moreTabs > 0 ? (
+              <button type="button" onClick={toggleTabs} aria-expanded={tabsOpen} data-tip={tabsOpen ? "把不常用的几页收起来" : `「${meta.group.title}」里还有 ${moreTabs} 页不常用的`} className="adm-tab adm-tab-more">
+                {tabsOpen ? "收起" : "更多…"}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {metaRaw.soon ? <SoonPage meta={metaRaw} /> : children}
+      </main>
+
+      {/* 手机：底部 首页 / 商品 / 收款 / 订单 / 我的，旁边一个圆是搜索 */}
+      <div key={`phone-${look}`} className="adm-phone">
+        <nav ref={barGlass} className="adm-glass adm-bottom" aria-label="后台底部导航">
+          {phoneBar.map((item) => {
+            const g = groups.find((x) => x.key === item.group)!;
+            const active = !meOpen && !inMore && meta.group.key === item.group;
             return (
-              <div key={g.key}>
-                <button type="button" onClick={() => goGroup(g.key)} data-on={active ? "true" : "false"} data-tip={g.pages.length === 1 ? g.pages[0]!.desc : `这一组有：${g.pages.map((p) => p.label).join("、")}`} className="adm-group-btn jelly-press" aria-current={active ? "page" : undefined}>
-                  <AdmIcon name={g.icon} />
-                  <span className="flex-1 text-left">{g.title}</span>
-                  {n ? <span className="adm-badge" aria-label={`${n} 项要处理`}>{n}</span> : null}
-                </button>
-                {active && g.pages.length > 1 ? (
-                  <div className="adm-side-pages">
-                    {g.pages.map((p) => (
-                      <button key={p.key} type="button" onClick={() => go(p.key)} data-on={p.key === tabKey ? "true" : "false"} data-tip={p.desc} className="adm-side-page jelly-press" disabled={!!p.soon}>
-                        <span className="flex-1 text-left">{p.label}</span>
-                        {p.soon ? <span className="adm-soon-pill">即将推出</span> : null}
-                        {tabBadge(p.key) ? <span className="adm-badge">{tabBadge(p.key)}</span> : null}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
+              <button key={item.group} type="button" onClick={() => goGroup(item.group)} data-on={active ? "true" : "false"} className="adm-bottom-item" aria-current={active ? "page" : undefined}>
+                <AdmIcon name={g.icon} />
+                <span>{item.label}</span>
+                {item.group === "home" ? null : dot(groupBadge(item.group))}
+              </button>
             );
           })}
-          {/* 更多功能：短菜单以外的都在这一页；正在看其中一组时，这一组的页列在下面 */}
-          {!query && short ? (
-            <div className="adm-nav-more">
-              <button type="button" onClick={() => go("more")} data-on={inMore ? "true" : "false"} data-tip="" className="adm-group-btn jelly-press" aria-current={inMore ? "page" : undefined}>
-                <AdmIcon name="grid" />
-                <span className="flex-1 text-left">更多功能<small>{moreGroups.map((g) => g.title).slice(0, 3).join("、") || "全部功能"}</small></span>
-                {moreBadge ? <span className="adm-badge" aria-label={`${moreBadge} 项要处理`}>{moreBadge}</span> : null}
-              </button>
-              {inMore && page !== "more" && meta.group.pages.length > 0 ? (
-                <div className="adm-side-pages">
-                  <p className="adm-side-caption">{meta.group.title}</p>
-                  {meta.group.pages.map((p) => (
-                    <button key={p.key} type="button" onClick={() => go(p.key)} data-on={p.key === tabKey ? "true" : "false"} data-tip={p.desc} className="adm-side-page jelly-press" disabled={!!p.soon}>
-                      <span className="flex-1 text-left">{p.label}</span>
-                      {tabBadge(p.key) ? <span className="adm-badge">{tabBadge(p.key)}</span> : null}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+          <button type="button" onClick={() => setMeOpen((v) => !v)} data-on={meOpen || inMore || !phoneBar.some((b) => b.group === meta.group.key) ? "true" : "false"} className="adm-bottom-item" aria-expanded={meOpen} aria-controls="adm-me">
+            <AdmIcon name="user" />
+            <span>我的</span>
+            {dot(moreBadge)}
+          </button>
         </nav>
-        <div className="adm-side-foot">
-          {feeSide}
-          {upgradeCard}
-          {guideCard}
-          {aboutCard}
-          {shopCard}
-          {lookSwitch}
-          <div className="adm-user-row">
-            <span className="adm-avatar" aria-hidden="true">{(user.name.trim()[0] ?? "我").toUpperCase()}</span>
-            <div className="min-w-0 flex-1">
-              <p className="adm-user-name truncate">{user.name || "—"}</p>
-              <p className="adm-user-role">{user.role} · {user.scopeCount} 项权限</p>
-            </div>
-            <button type="button" onClick={onLogout} className="adm-icon-btn jelly-press" aria-label="退出登录" data-tip="退出后台，下次要重新登录。"><AdmIcon name="out" /></button>
-          </div>
-        </div>
-      </aside>
-
-      <div className="lg:pl-[248px]">
-        {/* 顶栏：组名 + 页面标签 */}
-        <header key={`top-${look}`} className="adm-top adm-glass">
-          <div className="adm-top-row">
-            <p className="adm-top-title">
-              <AdmIcon name={page === "more" ? "grid" : meta.group.icon} className="adm-top-ic" />
-              {inMore && page !== "more" ? <button type="button" onClick={() => go("more")} className="adm-top-crumb jelly-press" data-tip="回到「更多功能」，看还有哪些功能">更多功能 ›</button> : null}
-              {page === "upgrade" && isSelfHosted() ? "关于" : metaRaw.navHidden && !metaRaw.parent ? metaRaw.label : meta.group.title}
-            </p>
-            <div className="ml-auto flex shrink-0 items-center gap-2">
-              <button type="button" onClick={() => { if (window.matchMedia("(min-width: 1024px)").matches) sideSearchRef.current?.focus(); else { setMoreOpen(true); window.setTimeout(() => moreSearchRef.current?.focus(), 50); } }} className="adm-top-search jelly-press" aria-label="搜索功能" data-tip="按名字找功能，例如「退款」「卡密」">
-                <AdmIcon name="search" className="adm-ic-sm" />
-                <span className="hidden sm:inline">搜索</span>
-              </button>
-              <span className="adm-user-chip lg:hidden">{user.name || "—"}</span>
-            </div>
-          </div>
-          {(!metaRaw.navHidden || metaRaw.parent) && (meta.group.pages.length > 1 || moreTabs > 0) ? (
-            <div role="tablist" aria-label={`${meta.group.title}的页面`} className="adm-tabs no-scrollbar">
-              {meta.group.pages.map((p) => (
-                <button key={p.key} type="button" role="tab" aria-selected={p.key === tabKey} onClick={() => go(p.key)} data-on={p.key === tabKey ? "true" : "false"} data-tip={p.desc} className="adm-tab jelly-press" disabled={!!p.soon}>
-                  {p.label}
-                  {p.soon ? <span className="adm-soon-dot" aria-label="即将推出" /> : null}
-                  {tabBadge(p.key) ? <span className="adm-badge">{tabBadge(p.key)}</span> : null}
-                </button>
-              ))}
-              {/* 这一组里不常用的页：点「更多」排在后面，再点收起（这台设备记住） */}
-              {moreTabs > 0 ? (
-                <button type="button" onClick={toggleTabs} aria-expanded={tabsOpen} data-tip={tabsOpen ? "把不常用的几页收起来" : `「${meta.group.title}」里还有 ${moreTabs} 页不常用的`} className="adm-tab adm-tab-more jelly-press">
-                  {tabsOpen ? "收起" : `更多 ${moreTabs}`}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-        </header>
-
-        <DialogHost />
-        <main className="adm-main xp-page" key={page}>
-          {subTabs.length > 1 ? (
-            <div role="tablist" aria-label={`${adminPageMeta(tabKey).label}的分页`} className="adm-subtabs no-scrollbar">
-              {subTabs.map((p) => (
-                <button key={p.key} type="button" role="tab" aria-selected={p.key === page} data-on={p.key === page ? "true" : "false"} onClick={() => go(p.key)}>
-                  {p.key === tabKey ? p.subLabel ?? p.label : p.label}
-                  {badges[p.key] ? <span className="adm-badge">{badges[p.key]}</span> : null}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {metaRaw.soon ? <SoonPage meta={metaRaw} /> : children}
-        </main>
+        <button ref={findGlass} type="button" onClick={() => { setMeOpen(false); setSearchOpen(true); }} className="adm-glass adm-bottom-find" aria-label="搜索功能"><AdmIcon name="search" /></button>
       </div>
 
-      {/* 手机：底部 首页 / 订单 / 商品 / 收款 / 我的 */}
-      <nav className="adm-bottom adm-glass lg:hidden" aria-label="后台底部导航">
-        {phoneBar.map((item) => {
-          const g = groups.find((x) => x.key === item.group)!;
-          const active = !moreOpen && !inMore && meta.group.key === item.group;
-          const n = groupBadge(item.group);
-          return (
-            <button key={item.group} type="button" onClick={() => goGroup(item.group)} data-on={active ? "true" : "false"} className="adm-bottom-item jelly-press" aria-current={active ? "page" : undefined}>
-              <span className="adm-bottom-icon"><AdmIcon name={g.icon} /></span>
-              <span>{item.label}</span>
-              {n ? <span className="adm-badge adm-badge-float">{n}</span> : null}
-            </button>
-          );
-        })}
-        <button type="button" onClick={() => setMoreOpen((v) => !v)} data-on={moreOpen || inMore || !phoneBar.some((b) => b.group === meta.group.key) ? "true" : "false"} className="adm-bottom-item jelly-press" aria-expanded={moreOpen} aria-controls="adm-more-sheet">
-          <span className="adm-bottom-icon"><AdmIcon name="user" /></span>
-          <span>我的</span>
-          {moreBadge ? <span className="adm-badge adm-badge-float">{moreBadge}</span> : null}
-        </button>
-      </nav>
+      {meOpen ? (
+        <div className="adm-me-back" onClick={() => setMeOpen(false)}>
+          <div id="adm-me" role="dialog" aria-label="我的" className="adm-pop adm-me" onClick={(e) => e.stopPropagation()}>
+            {/* 手机底栏放不下的几组 */}
+            <div className="adm-me-rows adm-me-groups">
+              {groups.filter((g) => !phoneBar.some((b) => b.group === g.key)).map((g) => (
+                <button key={g.key} type="button" onClick={() => goGroup(g.key)} className="adm-me-row"><span>{g.title}</span>{dot(groupBadge(g.key))}<small>›</small></button>
+              ))}
+              {short ? <button type="button" onClick={() => go("more")} className="adm-me-row"><span>更多功能</span>{dot(moreBadge)}<small>›</small></button> : null}
+            </div>
+            {me}
+          </div>
+        </div>
+      ) : null}
 
-      {moreOpen ? (
-        <div className="adm-more-backdrop lg:hidden" onClick={() => setMoreOpen(false)}>
-          <div id="adm-more-sheet" role="dialog" aria-label="我的" className="adm-more adm-glass" onClick={(e) => e.stopPropagation()}>
-            <div className="adm-more-handle" aria-hidden="true" />
-            <label className="block">
+      {searchOpen ? (
+        <div className="adm-find-back" onClick={closeAll}>
+          <div role="dialog" aria-label="搜索功能" className="adm-pop adm-find" onClick={(e) => e.stopPropagation()}>
+            <label>
               <span className="sr-only">搜索功能</span>
-              <input ref={moreSearchRef} aria-label="搜索功能" value={navSearch} onChange={(e) => setNavSearch(e.target.value)} placeholder="找功能，例如「退款」「卡密」" className="adm-input w-full" />
+              <AdmIcon name="search" />
+              <input autoFocus aria-label="搜索功能" value={navSearch} onChange={(e) => setNavSearch(e.target.value)} onKeyDown={(e) => { const first = matches[0]; if (e.key === "Enter" && !e.nativeEvent.isComposing && first && !first.soon) go(first.key); }} placeholder="改价、补货、退款…" />
             </label>
-            {query ? searchResults : (
-              <div className="adm-more-grid">
-                {groups.map((g) => {
-                  const n = groupBadge(g.key);
-                  return (
-                    <button key={g.key} type="button" onClick={() => goGroup(g.key)} data-on={!inMore && g.key === meta.group.key ? "true" : "false"} data-tip="" className="adm-more-cell jelly-press">
-                      <span className="adm-more-icon"><AdmIcon name={g.icon} /></span>
-                      <span className="adm-more-title">{g.title}</span>
-                      <span className="adm-more-desc">{g.pages.map((p) => p.label).join(" · ")}</span>
-                      {n ? <span className="adm-badge adm-badge-float">{n}</span> : null}
-                    </button>
-                  );
-                })}
-                {short ? (
-                  <button type="button" onClick={() => go("more")} data-on={inMore ? "true" : "false"} data-tip="" className="adm-more-cell jelly-press">
-                    <span className="adm-more-icon"><AdmIcon name="grid" /></span>
-                    <span className="adm-more-title">更多功能</span>
-                    <span className="adm-more-desc">{moreGroups.map((g) => g.title).join(" · ") || "全部功能"}</span>
-                    {moreBadge ? <span className="adm-badge adm-badge-float">{moreBadge}</span> : null}
-                  </button>
-                ) : null}
-              </div>
-            )}
-            <div className="mt-4 grid gap-2">
-              {feeSide}
-              {upgradeCard}
-              {guideCard}
-              {aboutCard}
-              {shopCard}
-              {lookSwitch}
-            </div>
-            <div className="adm-more-foot">
-              <div className="min-w-0">
-                <p className="adm-user-name truncate">{user.name || "—"}</p>
-                <p className="adm-user-role">{user.role} · {user.scopeCount} 项权限</p>
-              </div>
-              <button type="button" onClick={onLogout} className="adm-btn-ghost jelly-press flex-none">退出登录</button>
-            </div>
+            {searchResults}
           </div>
         </div>
       ) : null}

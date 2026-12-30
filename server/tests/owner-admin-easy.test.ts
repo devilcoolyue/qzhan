@@ -105,6 +105,46 @@ describe("短菜单和「更多功能」", () => {
   });
 });
 
+describe("后台版式（液态玻璃，2026-12-30）", () => {
+  const plain = (f: string) => web(f).replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+
+  test("one floating menu with the first level only; a group's pages are one row under it; what the old side menu held is behind 「我的」", () => {
+    const shell = plain("AdminShell.tsx");
+    expect(shell).not.toContain("<aside");
+    const cut = (from: string, to: string) => { const i = shell.indexOf(from); return shell.slice(i, shell.indexOf(to, i)); };
+    const dock = cut('className="adm-glass adm-dock"', "</nav>");
+    for (const w of ["groupBadge(g.key)", "dot(moreBadge)", 'go("more")']) expect([w, dock.includes(w)]).toEqual([w, true]);
+    expect(dock).not.toContain(".pages.");
+    // a page and its sub pages share the row: no third level
+    expect(shell).toContain("meta.group.pages.flatMap((p) => {");
+    expect(shell.split("{tabs.map((p) => (").length - 1).toBe(1);
+    expect(shell).not.toContain("adm-subtabs");
+    const me = cut("const me = (", ");\n");
+    for (const w of ["{feeRow}", "{upgradeRow}", "{shopRow}", "{guideRow}", "{aboutRow}", "{lookSwitch}", "onClick={onLogout}"]) expect([w, me.includes(w)]).toEqual([w, true]);
+    expect(shell).toContain("由 Q站 搭建");
+    // the phone: the groups its bar has no room for are in 「我的」 too
+    const sheet = cut('id="adm-me"', "{me}");
+    for (const w of ["!phoneBar.some((b) => b.group === g.key)", 'go("more")']) expect([w, sheet.includes(w)]).toEqual([w, true]);
+  });
+
+  test("店铺资料: 取消 and 保存 come up only when something was changed", () => {
+    const page = plain("admin/ProfilePage.tsx");
+    expect(page).toMatch(/\{draft \|\| msg \? \(\s*<div className="adm-prod-actions"/);
+    const bar = page.slice(page.indexOf('className="adm-prod-actions"'));
+    expect(bar).toMatch(/\{draft \? <><Button kind="outline"[^\n]*取消<\/Button>\s*<Button kind="primary"/);
+    // no circled numbers on the page; the step is only read out
+    expect(plain("admin/ui.tsx")).not.toContain("adm-num");
+  });
+
+  test("the layout is in its own file, after the glass, and every colour comes from the look's variables", () => {
+    const main = web("main.tsx");
+    expect(main.indexOf("./glass-admin.css")).toBeGreaterThan(main.indexOf("./glass.css"));
+    const css = web("glass-admin.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const hex = [...css.matchAll(/^[^\n]*?(?<![\w-\[])#[0-9a-f]{6}\b[^\n]*$/gim)].map((m) => m[0]);
+    for (const line of hex) expect([line.slice(0, 90), /--adm-|^html:has\(\.adm|html:has\(\.adm\[data-look|color: #ffffff|bg-\[#|border-\[#|text-\[#/.test(line)]).toEqual([line.slice(0, 90), true]);
+  });
+});
+
 describe("首页的开张路线图", () => {
   const item = (key: string, done: boolean, note = ""): SetupItem => ({ key, label: key, done, page: key === "order" ? "" : key, note });
   const list = (done: string[]): SetupItem[] => ["profile", "pay", "product", "codes", "legal", "order"].map((k) => item(k, done.includes(k)));
@@ -452,7 +492,8 @@ describe("开店清单按店里的真实状态打勾", () => {
     expect(block.length).toBeGreaterThan(1500);
     for (const w of ["显示顺序", "跳转链接", "前台", "停用", "stargpt", "gmail", "sanqian"]) expect([w, block.includes(w)]).toEqual([w, false]);
     for (const w of ["叫什么", "号码或账号", "显示在店里", "上移", "下移"]) expect([w, block.includes(w)]).toEqual([w, true]);
-    expect(admin).toContain("sortOrder: contactForm.id ? contactForm.sortOrder : nextContactOrder()");
+    // moved while it is being edited: saving keeps the new place, not the one the form was opened with
+    expect(admin).toContain("sortOrder: (contactsQ.data?.methods ?? []).find((m) => m.id === contactForm.id)?.sortOrder ?? nextContactOrder()");
   });
 
   test("「不用带路，直接看数字」 puts the road away; the numbers stay", async () => {
