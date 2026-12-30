@@ -103,7 +103,7 @@ export function OwnerLoginPage({ onSessionReady, resumeSetup = "", keyLogin, key
       <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-5 py-10">
         <p className="adm-brand">{siteName()}</p>
         <h1 className="font-display mt-1 text-[30px] font-black leading-tight">店主后台</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#aeaeb2]">只有你能进。密码登录开通后，每次登录多输验证器里的 6 位数字；12 小时不动会自动退出。</p>
+        <p className="mt-2 text-[13px] leading-relaxed text-[#aeaeb2]">只有你能进，12 小时不动会自动退出。</p>
 
         {setup ? <SetupFlow setup={setup.step} otpauthUrl={setup.otpauthUrl} onDone={onSessionReady} /> : firstKey ? (
           <form className="adm-card mt-6 p-5" onSubmit={(e) => { e.preventDefault(); void submitFirstPassword(); }}>
@@ -147,8 +147,8 @@ export function OwnerLoginPage({ onSessionReady, resumeSetup = "", keyLogin, key
                 {msg ? <p role="alert" className="adm-alert mt-3">{msg}</p> : null}
                 <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full">{busy ? "正在登录…" : needsTotp ? "确认验证码并登录" : "登录"}</button>
                 {needsTotp ? <button type="button" onClick={() => { setNeedsTotp(false); setTotp(""); setMsg(""); }} className="adm-btn-ghost jelly-press mt-2 w-full">换个账号</button> : null}
-                <p className="mt-3 text-[11.5px] leading-relaxed text-[#a1a1a6]">密码登录只给店主本人用。第一次用密码登录：账号填 owner，密码填你现在的所有者密钥，然后按提示设新密码、绑验证器。密码登录还没开通时会自动切到「密钥登录」。</p>
-                <p className="mt-2 text-[11.5px] leading-relaxed text-[#a1a1a6]">AI 助手（拿到 AI 托管密钥的）不用设密码和验证器：点上面「密钥登录」，或直接打开 <a href={KEY_LOGIN_LINK} className="underline">密钥登录页</a>。</p>
+                <p className="mt-3 text-[11.5px] leading-relaxed text-[#a1a1a6]">第一次登录：账号填 owner，密码填所有者密钥，再按提示设新密码。</p>
+                <p className="mt-2 text-[11.5px] leading-relaxed text-[#a1a1a6]">AI 助手用密钥登录：<a href={KEY_LOGIN_LINK} className="underline">密钥登录页</a></p>
               </form>
             ) : (
               <form onSubmit={(e) => { e.preventDefault(); const credential = keyInputRef.current?.value.trim() ?? ""; if (credential.length < 4) { keyLogin(""); return; } keyLogin(credential); }}>

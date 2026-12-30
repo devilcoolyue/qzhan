@@ -37,6 +37,12 @@
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* 能点的都显示小手 (2026-12-30)：Tailwind 4 起按钮默认是箭头。放在 base 层，cursor-* 和「不能点」的写法照样优先。 */
+@layer base {
+  :is(button, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], [role="option"], summary, select, input:is([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"], [type="submit"], [type="button"])):not(:disabled, [aria-disabled="true"]),
+  label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabled)) { cursor: pointer; }
+}
+
 /* 标题字体：暂用系统圆体，自有字体在阶段 3 重新设计时加入。 */
 .font-display {
   font-family: "Yuanti SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
