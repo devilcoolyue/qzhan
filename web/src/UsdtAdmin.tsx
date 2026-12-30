@@ -89,7 +89,7 @@ export function UsdtAdmin() {
         <div className="mt-3 rounded-[14px] border border-white/10 bg-black/30 p-3">
           <div className="flex flex-wrap items-end gap-2">
             <label className="block w-[220px]"><span className="text-[11px] font-bold text-white/55">汇率：1 USDT = 多少元</span><input aria-label="USDT 汇率" inputMode="decimal" value={cell("global_usdt_rate")} onChange={(e) => setEdit({ ...edit, global_usdt_rate: e.target.value })} className="mt-1 w-full rounded-[12px] border border-white/10 bg-black/30 px-3 py-2 text-[13px] text-white" placeholder="比如 6.65" /></label>
-            <button type="button" disabled={busy} onClick={() => void saveRate()} className="rounded-full px-5 py-2.5 text-[12.5px] font-black text-black" style={goldBtn}>保存汇率</button>
+            <button type="button" disabled={busy} onClick={() => void saveRate()} className="rounded-full px-5 py-2.5 text-[12.5px] font-black text-black" style={goldBtn} data-ic="check">保存汇率</button>
           </div>
           <p className="mt-2 text-[11.5px] leading-relaxed text-white/50">顾客用 USDT 付款时，商品价格除以这个数就是要转的 USDT，数字越小顾客付得越多。{d.rate?.reference ? `现在市场价约 ¥${d.rate.reference}。` : ""}单个商品的固定汇率和「买得越多越优惠」的阶梯汇率另外设，设了就按那个算。</p>
         </div>
@@ -105,7 +105,7 @@ export function UsdtAdmin() {
         </div>
         {d.engineOn || d.shadowOn ? <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px] text-white/70">
           <span>自动确认：{d.breaker.tripped ? <b className="text-red-300">已暂停（只查，不确认）· {d.breaker.reason} · {fmt(d.breaker.at)}</b> : <b className="text-emerald-300">正常</b>}（24 小时内异常 {d.breaker.recent24h} 次，到 3 次会自动暂停）</span>
-          {d.breaker.tripped ? <button type="button" disabled={busy} onClick={() => void run("恢复自动确认", () => api.adminUsdtResetBreaker({}))} className="rounded-full px-3 py-1.5 text-[11.5px] font-black text-black" style={goldBtn}>恢复</button> : null}
+          {d.breaker.tripped ? <button type="button" disabled={busy} onClick={() => void run("恢复自动确认", () => api.adminUsdtResetBreaker({}))} className="rounded-full px-3 py-1.5 text-[11.5px] font-black text-black" style={goldBtn} data-ic="undo">恢复</button> : null}
           <button type="button" disabled={busy} onClick={() => void run("马上查一次到账", async () => { const r = await api.adminUsdtScanNow({}); return { ok: r.ok, reason: r.ok ? r.report.map((x) => `${x.chain}${x.ok ? "" : "（暂时读不了）"}：新到账 ${x.seen}，已确认 ${x.matched}`).join("；") || "自动确认没打开" : r.reason }; })} className={btn}>马上查一次到账</button>
         </div> : null}
         {d.rate ? <p className="mt-2 text-[12px] text-white/60">市场价对比：你的汇率 {d.rate.ours}，市场价 {d.rate.reference}（OKX {d.rate.okx || "取不到"} / 币安 {d.rate.binance || "取不到"}），差 <b className={d.rate.alerted ? "text-red-300" : "text-white/80"}>{d.rate.diffPct}%</b> · {fmt(d.rate.at)}（只提醒你，不会自动改价）</p> : <p className="mt-2 text-[12px] text-white/45">市场价对比：打开自动确认后，每 10 分钟查一次市场价。</p>}
@@ -135,7 +135,7 @@ export function UsdtAdmin() {
           {addr.action === "replace" ? <label className="text-[11.5px] text-white/60 md:col-span-2">换掉哪个地址<input value={addr.replaceAddress} onChange={(e) => setAddr({ ...addr, replaceAddress: e.target.value.trim() })} placeholder="0x…" className={field} /></label> : null}
           <label className="text-[11.5px] text-white/60 md:col-span-2">{addr.action === "retire" ? "要停用的地址" : "新地址"}<input value={addr.address} onChange={(e) => setAddr({ ...addr, address: e.target.value.trim() })} placeholder="0x…（42 位）" className={field} /></label>
         </div>
-        <button type="button" disabled={busy || !addr.address || addr.chains.length === 0} onClick={async () => { if (await confirmBox("提交后 24 小时生效，会给你发邮件和 Telegram。确认地址无误？")) void run("提交地址修改", async () => { const r = await api.adminUsdtRequestAddress({ action: addr.action, chains: addr.chains, address: addr.address, replaceAddress: addr.replaceAddress || undefined }); return { ok: r.ok, reason: r.ok ? `已提交，${fmt(r.effectiveAt)} 生效` : r.reason }; }); }} className="mt-2 rounded-full px-4 py-2 text-[12px] font-black text-black disabled:opacity-50" style={goldBtn}>提交（24 小时后生效）</button>
+        <button type="button" disabled={busy || !addr.address || addr.chains.length === 0} onClick={async () => { if (await confirmBox("提交后 24 小时生效，会给你发邮件和 Telegram。确认地址无误？")) void run("提交地址修改", async () => { const r = await api.adminUsdtRequestAddress({ action: addr.action, chains: addr.chains, address: addr.address, replaceAddress: addr.replaceAddress || undefined }); return { ok: r.ok, reason: r.ok ? `已提交，${fmt(r.effectiveAt)} 生效` : r.reason }; }); }} className="mt-2 rounded-full px-4 py-2 text-[12px] font-black text-black disabled:opacity-50" style={goldBtn} data-ic="send">提交（24 小时后生效）</button>
       </div>
 
       <div className="rounded-[20px] border border-white/10 bg-white/[0.04] p-4">
@@ -166,7 +166,7 @@ export function UsdtAdmin() {
                   chain: c.chain, enabled: v("enabled", c.enabled) === "true", recommended: v("recommended", c.recommended) === "true", more: v("more", c.more) === "true",
                   sort: Number(v("sort", c.sort)) || 0, minConfirmations: Number(v("minConfirmations", c.minConfirmations)) || 0,
                   feeText: v("feeText", c.feeText), feeTextEn: v("feeTextEn", c.feeTextEn), etaText: v("etaText", c.etaText), etaTextEn: v("etaTextEn", c.etaTextEn),
-                }))} className="mt-2 rounded-full px-4 py-1.5 text-[11.5px] font-black text-black" style={goldBtn}>保存</button>
+                }))} className="mt-2 rounded-full px-4 py-1.5 text-[11.5px] font-black text-black" style={goldBtn} data-ic="check">保存</button>
               </div>
             );
           })}
@@ -180,12 +180,12 @@ export function UsdtAdmin() {
           {SETTING_ROWS.map((r) => (
             <label key={r.key} className="text-[11.5px] text-white/60">{r.label} <span className="text-white/35">· {r.hint}</span>
               <span className="mt-1 flex gap-2"><input value={cell(r.key)} onChange={(e) => setEdit({ ...edit, [r.key]: e.target.value })} className={field} />
-                <button type="button" disabled={busy || cell(r.key) === (s[r.key] ?? "")} onClick={() => void setSetting(r.key, cell(r.key).trim(), r.label)} className={`${btn} mt-1`}>保存</button></span>
+                <button type="button" disabled={busy || cell(r.key) === (s[r.key] ?? "")} onClick={() => void setSetting(r.key, cell(r.key).trim(), r.label)} className={`${btn} mt-1`} data-ic="check">保存</button></span>
             </label>
           ))}
           <label className="text-[11.5px] text-white/60 md:col-span-2">满额也能用支付宝 / 微信的邮箱（白名单，逗号或换行分隔）
             <span className="mt-1 flex gap-2"><textarea rows={2} value={cell("usdt_only_whitelist")} onChange={(e) => setEdit({ ...edit, usdt_only_whitelist: e.target.value })} className={field} />
-              <button type="button" disabled={busy} onClick={() => void setSetting("usdt_only_whitelist", cell("usdt_only_whitelist"), "白名单")} className={`${btn} mt-1`}>保存</button></span>
+              <button type="button" disabled={busy} onClick={() => void setSetting("usdt_only_whitelist", cell("usdt_only_whitelist"), "白名单")} className={`${btn} mt-1`} data-ic="check">保存</button></span>
           </label>
           <label className="flex items-center gap-2 text-[12px] text-white/75"><input type="checkbox" checked={s.usdt_seen_email_enabled === "1"} onChange={() => void setSetting("usdt_seen_email_enabled", s.usdt_seen_email_enabled === "1" ? "0" : "1", "「已到账，正在确认」邮件")} />发「已到账，正在确认」邮件（默认不发）</label>
         </div>
@@ -207,7 +207,7 @@ export function UsdtAdmin() {
               <div key={p.paymentId} className="rounded-[12px] border border-white/10 bg-black/30 p-2.5">
                 <p>订单 <b>{p.orderId}</b> · {p.chain} · 已收 {p.received} / 应付 {p.target} · 还差 <b className="text-amber-200">{p.remaining}</b> USDT · {fmt(p.updatedAt)}</p>
                 <span className="mt-1 flex gap-2"><input placeholder="放行原因（必填）" value={notes[p.paymentId] ?? ""} onChange={(e) => setNotes({ ...notes, [p.paymentId]: e.target.value })} className={field} />
-                  <button type="button" disabled={busy || (notes[p.paymentId] ?? "").trim().length < 2} onClick={async () => { if (await confirmBox(`按实收 ${p.received} USDT 放行订单 ${p.orderId}？`)) void run("按实收放行", () => api.adminUsdtReleaseUnderpaid({ paymentId: p.paymentId, note: notes[p.paymentId] ?? "" })); }} className={`${btn} mt-1`}>按实收放行</button></span>
+                  <button type="button" disabled={busy || (notes[p.paymentId] ?? "").trim().length < 2} onClick={async () => { if (await confirmBox(`按实收 ${p.received} USDT 放行订单 ${p.orderId}？`)) void run("按实收放行", () => api.adminUsdtReleaseUnderpaid({ paymentId: p.paymentId, note: notes[p.paymentId] ?? "" })); }} className={`${btn} mt-1`} data-ic="unlock">按实收放行</button></span>
               </div>
             ))}
             {(list.data?.underpaid ?? []).length === 0 ? <p className="text-white/45">没有少付的单。</p> : null}
@@ -232,10 +232,10 @@ export function UsdtAdmin() {
                   {(x.status === "unmatched" || x.refundStatus === "pending") ? (
                     <>
                       <input placeholder="退款交易哈希" value={m(x.id).refund} onChange={(e) => setM(x.id, { refund: e.target.value.trim() })} className="rounded-[8px] border border-white/15 bg-black/40 px-2 py-1 font-mono" />
-                      <button type="button" disabled={busy || !m(x.id).refund} onClick={() => void run("标记已退款", () => api.adminUsdtMarkRefunded({ depositId: x.id, refundTxid: m(x.id).refund }))} className={btn}>标记已退款</button>
+                      <button type="button" disabled={busy || !m(x.id).refund} onClick={() => void run("标记已退款", () => api.adminUsdtMarkRefunded({ depositId: x.id, refundTxid: m(x.id).refund }))} className={btn} data-ic="undo">标记已退款</button>
                     </>
                   ) : null}
-                  {x.status === "held" ? <button type="button" disabled={busy} onClick={async () => { if (await confirmBox("你在区块浏览器上核对过这笔转账了吗？确认后系统会重新对订单。")) void run("重新对订单", () => api.adminUsdtReleaseHeld({ depositId: x.id })); }} className={btn}>核对无误，重新对订单</button> : null}
+                  {x.status === "held" ? <button type="button" disabled={busy} onClick={async () => { if (await confirmBox("你在区块浏览器上核对过这笔转账了吗？确认后系统会重新对订单。")) void run("重新对订单", () => api.adminUsdtReleaseHeld({ depositId: x.id })); }} className={btn} data-ic="pulse">核对无误，重新对订单</button> : null}
                   {["unmatched", "held", "reorged"].includes(x.status) && x.refundStatus !== "pending" ? (
                     <>
                       <input placeholder="忽略原因" value={m(x.id).reason} onChange={(e) => setM(x.id, { reason: e.target.value })} className="rounded-[8px] border border-white/15 bg-black/40 px-2 py-1" />

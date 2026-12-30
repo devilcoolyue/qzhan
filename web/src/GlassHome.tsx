@@ -48,7 +48,7 @@ function Tile({ p, size, shop, index, onOpen }: { p: HomeProduct; size: "hero" |
         <h3 className="ah-name">{p.name}</h3>
         {p.line ? <p className="ah-line">{p.line}</p> : null}
         <p className="ah-price">{p.from ? tf("¥{0} 起", p.priceYuan) : `¥${p.priceYuan}`}{p.partnerPrice ? <span>{tz("黑金 ¥")}{p.partnerPrice}</span> : null}</p>
-        <button type="button" className="rc-btn ah-buy" aria-label={p.soldOut ? `${p.name} · ${tz("暂时没货")}` : tf("购买 {0}", p.name)} onClick={() => onOpen(p.specId)}>{p.soldOut ? tz("暂时没货") : tz("购买")}</button>
+        <button type="button" className="rc-btn ah-buy" aria-label={p.soldOut ? `${p.name} · ${tz("暂时没货")}` : tf("购买 {0}", p.name)} onClick={() => onOpen(p.specId)} data-ic="bag">{p.soldOut ? tz("暂时没货") : tz("购买")}</button>
       </div>
       <div className="ah-art"><ProductArt name={p.name} label={p.specCount > 1 ? tf("{0} 个规格", p.specCount) : p.specName} note={size === "hero" ? shop : ""} cover={p.cover} logo={p.logo} isGpt={p.isGpt} lazy={size !== "hero"} /></div>
     </article>
@@ -66,7 +66,7 @@ function RedeemStrip({ buy }: { buy: string }) {
       </div>
       <form onSubmit={(e) => { e.preventDefault(); window.location.hash = `#/redeem/${encodeURIComponent(code.trim())}`; }}>
         <input aria-label={tz("兑换码")} value={code} onChange={(e) => setCode(tidy(e.target.value))} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="GPT-XXXX-XXXX-XXXX-XXXX" />
-        <button type="submit" className="rc-btn">{tz("兑换")}</button>
+        <button type="submit" className="rc-btn" data-ic="ticket">{tz("兑换")}</button>
       </form>
     </section>
   );
@@ -142,7 +142,7 @@ export function GlassHome({ desktop, shopName, intro, contactLine, products, tot
       {products.length === 0 && !redeemHero ? (
         <div className="ah-none">
           <p>{search.trim() ? tz("没有找到这个商品，换个词试试。") : category > 0 ? tz("这个分类下暂时没有商品。") : tz("商品还没上架，过些时候再来看看。")}</p>
-          {narrowed ? <button type="button" className="rc-btn" onClick={() => { onSearch(""); onCategory(0); }}>{tz("看全部商品")}</button> : <button type="button" className="rc-link" onClick={onContact}>{tz("联系客服")}&nbsp;›</button>}
+          {narrowed ? <button type="button" className="rc-btn" onClick={() => { onSearch(""); onCategory(0); }} data-ic="eye">{tz("看全部商品")}</button> : <button type="button" className="rc-link" onClick={onContact}>{tz("联系客服")}&nbsp;›</button>}
         </div>
       ) : null}
 

@@ -206,8 +206,8 @@ export function ShareButton({ specId, agentRef, lang, desktop }: { specId: numbe
             <p className="mt-3 break-all rounded-[14px] border border-white/10 bg-white/[0.05] p-3 text-[12px] text-white/75">{data.text}</p>
             <div className="mt-3 grid gap-2">
               <button type="button" onClick={() => void copyText(data.text).then((ok) => setMsg(ok ? L(lang, "已复制，去粘贴给朋友吧。", "Copied. Paste it to a friend.") : L(lang, "复制失败，请长按上面的文字手动复制。", "Copy failed. Please select the text above.")))}
-                className="jelly-press rounded-full bg-white px-4 py-2.5 text-[13.5px] font-black text-black">{L(lang, "复制链接", "Copy link")}</button>
-              <button type="button" disabled={busy} onClick={() => void makePoster()} className="jelly-press rounded-full border border-white/25 bg-white/10 px-4 py-2.5 text-[13.5px] font-black disabled:opacity-60">{busy ? L(lang, "正在生成…", "Making…") : L(lang, "生成海报", "Make a poster")}</button>
+                className="jelly-press rounded-full bg-white px-4 py-2.5 text-[13.5px] font-black text-black" data-ic="copy">{L(lang, "复制链接", "Copy link")}</button>
+              <button type="button" disabled={busy} onClick={() => void makePoster()} className="jelly-press rounded-full border border-white/25 bg-white/10 px-4 py-2.5 text-[13.5px] font-black disabled:opacity-60" data-ic="image">{busy ? L(lang, "正在生成…", "Making…") : L(lang, "生成海报", "Make a poster")}</button>
               {desktop ? (
                 <a href={`https://t.me/share/url?url=${encodeURIComponent(data.url)}&text=${encodeURIComponent(`${data.card.title} ${data.card.priceLabel}`)}`} target="_blank" rel="noopener noreferrer"
                   className="jelly-press rounded-full border border-white/25 bg-white/10 px-4 py-2.5 text-center text-[13.5px] font-black">{L(lang, "分享到 Telegram", "Share on Telegram")}</a>
@@ -218,7 +218,7 @@ export function ShareButton({ specId, agentRef, lang, desktop }: { specId: numbe
               <div className="mt-4">
                 <img src={poster} alt={L(lang, "分享海报", "Share poster")} className="w-full rounded-[18px] border border-white/10" />
                 {desktop ? (
-                  <a href={poster} download={`share-${specId}.png`} className="jelly-press mt-2 block rounded-full px-4 py-2.5 text-center text-[13.5px] font-black text-black" style={{ background: `linear-gradient(180deg, #f3dc8a, ${GOLD_DIM})` }}>{L(lang, "下载海报", "Download poster")}</a>
+                  <a href={poster} download={`share-${specId}.png`} className="jelly-press mt-2 block rounded-full px-4 py-2.5 text-center text-[13.5px] font-black text-black" style={{ background: `linear-gradient(180deg, #f3dc8a, ${GOLD_DIM})` }} data-ic="down">{L(lang, "下载海报", "Download poster")}</a>
                 ) : <p className="mt-2 text-center text-[12px] font-semibold text-white/70">{L(lang, "长按图片保存到相册", "Long-press the image to save it")}</p>}
               </div>
             ) : null}

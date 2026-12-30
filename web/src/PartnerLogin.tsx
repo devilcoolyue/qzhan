@@ -119,14 +119,14 @@ export function PartnerLoginPage() {
               </label>
             ) : null}
             {msg ? <p role="alert" className="adm-alert mt-3">{msg}</p> : null}
-            <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full">{busy ? "正在登录…" : stage.kind === "totp" ? "确认验证码并登录" : "登录"}</button>
-            {stage.kind === "totp" ? <button type="button" onClick={() => { setStage({ kind: "form" }); setTotp(""); setMsg(""); }} className="adm-btn-ghost jelly-press mt-2 w-full">换个账号</button> : null}
+            <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full" data-ic-end="right">{busy ? "正在登录…" : stage.kind === "totp" ? "确认验证码并登录" : "登录"}</button>
+            {stage.kind === "totp" ? <button type="button" onClick={() => { setStage({ kind: "form" }); setTotp(""); setMsg(""); }} className="adm-btn-ghost jelly-press mt-2 w-full" data-ic="users">换个账号</button> : null}
           </form>
         ) : null}
 
         {!checking && stage.kind !== "setup" && identity !== "promoter" ? (
           <div className="mt-5 space-y-2 text-center text-[12.5px] text-[#a1a1a6]">
-            {keyLogin.open ? <p>还在用密钥登录？<button type="button" onClick={() => enterPortal(identity)} className="font-bold text-[#f5f5f7] underline">用密钥进合作中心</button></p> : null}
+            {keyLogin.open ? <p>还在用密钥登录？<button type="button" onClick={() => enterPortal(identity)} className="font-bold text-[#f5f5f7] underline" data-ic="key">用密钥进合作中心</button></p> : null}
             {keyLogin.open && keyLogin.until ? <p className="font-semibold text-[#f5d76e]">{keyLogin.until} 起（北京时间）不能再用密钥登录，请趁现在用上面的方式登录，设好密码和验证器。</p> : null}
             <p>忘了密码或换了手机？联系管理员重置验证器。</p>
             <p><a href="#/" className="underline">回到商城</a></p>
@@ -186,7 +186,7 @@ function SetPasswordForm({ onDone }: { onDone: (next: { setup: AuthSetup; otpaut
         <input value={pw2} onChange={(e) => setPw2(e.target.value)} type="password" autoComplete="new-password" className="adm-input mt-1.5 w-full" />
       </label>
       {msg ? <p role="alert" className="adm-alert mt-3">{msg}</p> : null}
-      <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full">{busy ? "正在保存…" : "保存新密码，下一步"}</button>
+      <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full" data-ic="check">{busy ? "正在保存…" : "保存新密码，下一步"}</button>
     </form>
   );
 }
@@ -223,9 +223,9 @@ export function TotpSetup({ otpauthUrl, onConfirmed, title }: { otpauthUrl: stri
       <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#aeaeb2]">为了安全，开店邮件里的那把总钥匙已经作废。下面是新的，<b className="text-white">只显示这一次</b>：存进密码管理器，或者抄在只有你能看到的地方。以后忘了密码、换了手机，要用它来重设。平时登录用密码加验证器就行。</p>
       <div className="mt-3 flex items-center gap-2">
         <code className="adm-code flex-1 break-all">{newKey}</code>
-        <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(newKey); setKeyCopied(true); window.setTimeout(() => setKeyCopied(false), 1500); } catch { /* 剪贴板不可用 */ } }} className="adm-btn-ghost jelly-press flex-none">{keyCopied ? "已复制" : "复制"}</button>
+        <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(newKey); setKeyCopied(true); window.setTimeout(() => setKeyCopied(false), 1500); } catch { /* 剪贴板不可用 */ } }} className="adm-btn-ghost jelly-press flex-none" data-ic="copy">{keyCopied ? "已复制" : "复制"}</button>
       </div>
-      <button type="button" onClick={() => { setNewKey(""); onConfirmed(); }} className="adm-btn-primary jelly-press mt-4 w-full">我已经存好了，进入后台</button>
+      <button type="button" onClick={() => { setNewKey(""); onConfirmed(); }} className="adm-btn-primary jelly-press mt-4 w-full" data-ic="check">我已经存好了，进入后台</button>
     </div>
   );
 
@@ -245,11 +245,11 @@ export function TotpSetup({ otpauthUrl, onConfirmed, title }: { otpauthUrl: stri
               </svg>
             ) : null}
             <p className="mt-2 text-[12px] text-[#a1a1a6]">在验证器里点「+」→「扫描二维码」。正在用手机看这个页面？点下面的按钮直接添加：</p>
-            <a href={otpauthUrl} className="adm-btn-ghost jelly-press mt-2 inline-block text-center">在这台手机上打开验证器</a>
+            <a href={otpauthUrl} className="adm-btn-ghost jelly-press mt-2 inline-block text-center" data-ic="key">在这台手机上打开验证器</a>
             <p className="mt-2 text-[12px] text-[#a1a1a6]">扫不了？在验证器里选「手动输入」，把这串密钥抄进去：</p>
             <div className="mt-1.5 flex items-center gap-2">
               <code className="adm-code flex-1 break-all">{secret || "（密钥没取到，刷新再试）"}</code>
-              <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(secret.replace(/\s/g, "")); setCopied(true); window.setTimeout(() => setCopied(false), 1500); } catch { /* 剪贴板不可用 */ } }} className="adm-btn-ghost jelly-press flex-none">{copied ? "已复制" : "复制"}</button>
+              <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(secret.replace(/\s/g, "")); setCopied(true); window.setTimeout(() => setCopied(false), 1500); } catch { /* 剪贴板不可用 */ } }} className="adm-btn-ghost jelly-press flex-none" data-ic="copy">{copied ? "已复制" : "复制"}</button>
             </div>
           </div>
         </li>
@@ -262,7 +262,7 @@ export function TotpSetup({ otpauthUrl, onConfirmed, title }: { otpauthUrl: stri
         </li>
       </ol>
       {msg ? <p role="alert" className="adm-alert mt-3">{msg}</p> : null}
-      <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full">{busy ? "正在确认…" : "确认绑定并进入后台"}</button>
+      <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full" data-ic="check">{busy ? "正在确认…" : "确认绑定并进入后台"}</button>
     </form>
   );
 }

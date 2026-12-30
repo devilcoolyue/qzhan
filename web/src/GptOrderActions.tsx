@@ -48,7 +48,7 @@ export function GptOrderActions({ order, email, lookupPassword, onChanged }: { o
     return (
       <div className="mt-2 rounded-[18px] p-4" style={{ background: "var(--xp-tint-gold-bg)", color: "var(--xp-tint-gold-text)" }}>
         <p className="text-[12.5px] font-semibold leading-relaxed">{tz("办理需要一次人机验证，请点下面的按钮完成。不要重新下单。")}</p>
-        <button type="button" disabled={busy} onClick={open} className="jelly-press mt-2 w-full rounded-full border-2 border-black bg-black py-2.5 text-[13px] font-black text-white disabled:opacity-50">{busy ? tz("正在准备验证入口…") : tz("完成人机验证")}</button>
+        <button type="button" disabled={busy} onClick={open} className="jelly-press mt-2 w-full rounded-full border-2 border-black bg-black py-2.5 text-[13px] font-black text-white disabled:opacity-50" data-ic="shield">{busy ? tz("正在准备验证入口…") : tz("完成人机验证")}</button>
         {msg ? <p role="status" className="mt-2 text-[12px] font-bold">{msg}</p> : null}
       </div>
     );
@@ -68,7 +68,7 @@ export function GptOrderActions({ order, email, lookupPassword, onChanged }: { o
       <div className="mt-2 rounded-[18px] p-4" style={{ background: "var(--xp-tint-red-bg)", color: "var(--xp-danger-text)" }}>
         <p className="text-[12.5px] font-semibold leading-relaxed">{tz("你的 ChatGPT session 已经失效。请重新登录 chatgpt.com，打开 chatgpt.com/api/auth/session，把页面上的全部内容复制粘贴到下面。不用重新付款。")}</p>
         <textarea aria-label={tz("重新粘贴 session")} value={session} onChange={(e) => setSession(e.target.value)} rows={4} className="mt-2 w-full rounded-[12px] border-2 border-[#dde4ef] bg-white p-2 text-[12px]" placeholder="{&quot;accessToken&quot;: …}" />
-        <button type="button" disabled={busy} onClick={() => void submit()} className="jelly-press mt-2 w-full rounded-full border-2 border-black bg-black py-2.5 text-[13px] font-black text-white disabled:opacity-50">{busy ? tz("提交中…") : tz("重新贴 session")}</button>
+        <button type="button" disabled={busy} onClick={() => void submit()} className="jelly-press mt-2 w-full rounded-full border-2 border-black bg-black py-2.5 text-[13px] font-black text-white disabled:opacity-50" data-ic="refresh">{busy ? tz("提交中…") : tz("重新贴 session")}</button>
         {msg ? <p role="status" className="mt-2 text-[12px] font-bold">{msg}</p> : null}
       </div>
     );

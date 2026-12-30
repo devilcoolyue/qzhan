@@ -70,8 +70,8 @@ export function PendingPayouts() {
             </div>
             <div className="mt-3 grid gap-3 border-t border-white/[0.07] pt-3 sm:grid-cols-[160px_minmax(0,1fr)_auto] sm:items-end">
               <div><p className="text-[11px] text-white/40">收款方式</p><p className="mt-0.5 text-[12.5px] font-bold text-white/85">{p.payoutMethod || "合作伙伴没选（自动确认）"}</p></div>
-              <div className="min-w-0"><p className="text-[11px] text-white/40">收款账户</p><div className="mt-0.5 flex flex-wrap items-center gap-2"><code className="select-all break-all rounded-[8px] bg-black/40 px-2 py-1 text-[12.5px] font-bold text-white">{p.payoutAccount || "合作伙伴没填，先联系合作伙伴"}</code>{p.payoutAccount && !q.data?.accountsMasked ? <button type="button" onClick={() => void copy(p.payoutAccount)} className="rounded-full border border-white/20 px-3 py-1 text-[11px] font-bold text-white/75">复制</button> : null}</div></div>
-              <button type="button" disabled={busy} onClick={() => setConfirming(p)} className="rounded-full px-4 py-2.5 text-[12.5px] font-black text-black disabled:opacity-40" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }}>标记已打款</button>
+              <div className="min-w-0"><p className="text-[11px] text-white/40">收款账户</p><div className="mt-0.5 flex flex-wrap items-center gap-2"><code className="select-all break-all rounded-[8px] bg-black/40 px-2 py-1 text-[12.5px] font-bold text-white">{p.payoutAccount || "合作伙伴没填，先联系合作伙伴"}</code>{p.payoutAccount && !q.data?.accountsMasked ? <button type="button" onClick={() => void copy(p.payoutAccount)} className="rounded-full border border-white/20 px-3 py-1 text-[11px] font-bold text-white/75" data-ic="copy">复制</button> : null}</div></div>
+              <button type="button" disabled={busy} onClick={() => setConfirming(p)} className="rounded-full px-4 py-2.5 text-[12.5px] font-black text-black disabled:opacity-40" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }} data-ic="check">标记已打款</button>
             </div>
           </article>
         ))}
@@ -85,7 +85,7 @@ export function PendingPayouts() {
             <p className="mt-2 whitespace-pre-line text-[12.5px] leading-relaxed text-white/60">{`${confirming.agentName}（专属码 ${confirming.refCode || "—"}）\n周期：${confirming.weekKey || "—"}\n金额：${money(confirming.amount)}\n收款：${confirming.payoutMethod || "—"} ${confirming.payoutAccount || ""}\n\n请确认钱已经打出去了。标记后结算单变成「已结算」，合作伙伴会收到邮件，不能撤回。需要再输入一次动态验证码。`}</p>
             <div className="mt-5 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setConfirming(null)} className="rounded-full border border-white/20 px-4 py-2.5 text-[12px] font-bold text-white/80">取消</button>
-              <button type="button" disabled={busy} onClick={() => void markPaid(confirming)} className="rounded-full px-4 py-2.5 text-[12.5px] font-black text-black disabled:opacity-40" style={{ background: GOLD_HI }}>确认已打款</button>
+              <button type="button" disabled={busy} onClick={() => void markPaid(confirming)} className="rounded-full px-4 py-2.5 text-[12.5px] font-black text-black disabled:opacity-40" style={{ background: GOLD_HI }} data-ic="check">确认已打款</button>
             </div>
           </div>
         </div>

@@ -98,7 +98,7 @@ function Week({ fen, orders, onMore }: { fen: number[]; orders: number[]; onMore
   const now = new Date();
   return (
     <section className="adm-panel adm-week" aria-label="近 7 天的收入">
-      <header><b>近 7 天</b><span>{yuanText(sum)}，{count} 单</span><Button kind="text" size="sm" onClick={onMore}>详细报表</Button></header>
+      <header><b>近 7 天</b><span>{yuanText(sum)}，{count} 单</span><Button kind="text" size="sm" onClick={onMore} data-ic="chart">详细报表</Button></header>
       <ol>
         {fen.map((v, i) => {
           const back = fen.length - 1 - i, day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
@@ -193,7 +193,7 @@ export function HomeBrief({ onGo, canOpen = () => true, owner = false }: { owner
     const next = !setup && !road.opened ? (road.now?.key === "order" ? "等第一单" : road.now?.key === "codes" ? "有商品缺货" : road.now?.title.join("")) : "";
     const pending = (todoList || next) && <section className="adm-panel adm-todo" aria-label="要处理">
         {todoList}
-        {next ? <div className="adm-dash-todos"><div className="adm-dash-todo"><i aria-hidden="true" /><span>{next}</span><Button size="sm" onClick={() => changeView("start")}>继续开张</Button></div></div> : null}
+        {next ? <div className="adm-dash-todos"><div className="adm-dash-todo"><i aria-hidden="true" /><span>{next}</span><Button size="sm" onClick={() => changeView("start")} data-ic-end="right">继续开张</Button></div></div> : null}
       </section>;
     return <div className="adm-dash adm-owner-home">
       {setup ? null : <header className="adm-now">
@@ -209,8 +209,8 @@ export function HomeBrief({ onGo, canOpen = () => true, owner = false }: { owner
           {fen7.some((v) => v > 0) ? <Week fen={fen7} orders={orders7} onMore={() => changeView("report")} /> : null}
           <footer className="adm-home-foot">
             <ShopLink share={canShare && (road.opened || road.now?.key === "order")} />
-            {road.opened && road.later.length > 0 && d.setup.show && <Button kind="text" size="sm" onClick={() => onGo("legal")}>服务条款和退款政策</Button>}
-            {fen7.some((v) => v > 0) ? null : <Button kind="text" size="sm" onClick={() => changeView("report")}>详细报表</Button>}
+            {road.opened && road.later.length > 0 && d.setup.show && <Button kind="text" size="sm" onClick={() => onGo("legal")} data-ic="undo">服务条款和退款政策</Button>}
+            {fen7.some((v) => v > 0) ? null : <Button kind="text" size="sm" onClick={() => changeView("report")} data-ic="chart">详细报表</Button>}
           </footer>
         </>}
       {setup && !urgent && pending}
@@ -225,8 +225,8 @@ export function HomeBrief({ onGo, canOpen = () => true, owner = false }: { owner
           <div className="adm-brief-setup-row">
             <span>开店清单 <b className="adm-fig">{setupDone} / {d.setup.items.length}</b>{nextSetup ? `，下一步：${nextSetup.label}` : ""}</span>
             <ProgressBar value={setupDone / d.setup.items.length} label="开店清单进度" />
-            {nextSetup && nextSetup.page ? <Button kind="primary" size="sm" onClick={() => onGo(nextSetup.page as AdminPage)}>去做</Button> : nextSetup ? <Button kind="primary" size="sm" onClick={() => window.open("#/", "_blank")}>去下单</Button> : null}
-            <Button kind="text" size="sm" onClick={() => setSetupOpen((v) => !v)} aria-expanded={setupOpen}>{setupOpen ? "收起清单" : "看全部"}</Button>
+            {nextSetup && nextSetup.page ? <Button kind="primary" size="sm" onClick={() => onGo(nextSetup.page as AdminPage)} data-ic-end="right">去做</Button> : nextSetup ? <Button kind="primary" size="sm" onClick={() => window.open("#/", "_blank")} data-ic="bag">去下单</Button> : null}
+            <Button kind="text" size="sm" onClick={() => setSetupOpen((v) => !v)} aria-expanded={setupOpen} data-ic="eye">{setupOpen ? "收起清单" : "看全部"}</Button>
           </div>
           {setupOpen ? (
             <ol className="adm-brief-setup-list">
@@ -239,7 +239,7 @@ export function HomeBrief({ onGo, canOpen = () => true, owner = false }: { owner
               ))}
               <li className="adm-brief-setup-foot">
                 <span className="flex-1">都弄好了，或者想自己慢慢来？</span>
-                <Button kind="text" size="sm" disabled={dismiss.isPending} onClick={() => dismiss.mutate()} data-tip="把开店清单收起来，以后不再显示">不再显示</Button>
+                <Button kind="text" size="sm" disabled={dismiss.isPending} onClick={() => dismiss.mutate()} data-tip="把开店清单收起来，以后不再显示" data-ic="eyeoff">不再显示</Button>
               </li>
               {msg ? <li className="adm-brief-err">{msg}</li> : null}
             </ol>

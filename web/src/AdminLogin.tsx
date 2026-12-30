@@ -26,7 +26,7 @@ export function KeyOnlyLoginPage({ keyLogin, keyPending, keyMsg }: { keyLogin: (
             <input ref={keyInputRef} aria-label="密钥" type="password" autoComplete="off" autoFocus placeholder="sk-op-…" className="adm-input mt-1.5 w-full" />
           </label>
           {keyMsg ? <p role="alert" className="adm-alert mt-3">{keyMsg}</p> : null}
-          <button type="submit" disabled={keyPending} className="adm-btn-primary jelly-press mt-4 w-full">{keyPending ? "正在验证…" : "用密钥登录"}</button>
+          <button type="submit" disabled={keyPending} className="adm-btn-primary jelly-press mt-4 w-full" data-ic="key">{keyPending ? "正在验证…" : "用密钥登录"}</button>
           <p className="mt-3 text-[11.5px] leading-relaxed text-[#a1a1a6]">密钥只保存在这个浏览器标签页里，关掉标签页就要重新填。每次操作都会记录在操作记录里。</p>
         </form>
         <p className="mt-5 text-center text-[12.5px] text-[#a1a1a6]"><a href="#/admin" className="underline">店主用密码登录</a> · <a href="#/" className="underline">回到商城</a></p>
@@ -118,8 +118,8 @@ export function OwnerLoginPage({ onSessionReady, resumeSetup = "", keyLogin, key
               <input value={pw2} onChange={(e) => setPw2(e.target.value)} type="password" autoComplete="new-password" className="adm-input mt-1.5 w-full" />
             </label>
             {msg ? <p role="alert" className="adm-alert mt-3">{msg}</p> : null}
-            <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full">{busy ? "正在设置…" : "设好密码，下一步绑验证器"}</button>
-            <button type="button" onClick={() => { setFirstKey(""); setMsg(""); }} className="adm-btn-ghost jelly-press mt-2 w-full">返回</button>
+            <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full" data-ic="key">{busy ? "正在设置…" : "设好密码，下一步绑验证器"}</button>
+            <button type="button" onClick={() => { setFirstKey(""); setMsg(""); }} className="adm-btn-ghost jelly-press mt-2 w-full" data-ic="left">返回</button>
           </form>
         ) : (
           <div className="adm-card mt-6 p-5">
@@ -145,8 +145,8 @@ export function OwnerLoginPage({ onSessionReady, resumeSetup = "", keyLogin, key
                   </label>
                 ) : null}
                 {msg ? <p role="alert" className="adm-alert mt-3">{msg}</p> : null}
-                <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full">{busy ? "正在登录…" : needsTotp ? "确认验证码并登录" : "登录"}</button>
-                {needsTotp ? <button type="button" onClick={() => { setNeedsTotp(false); setTotp(""); setMsg(""); }} className="adm-btn-ghost jelly-press mt-2 w-full">换个账号</button> : null}
+                <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full" data-ic-end="right">{busy ? "正在登录…" : needsTotp ? "确认验证码并登录" : "登录"}</button>
+                {needsTotp ? <button type="button" onClick={() => { setNeedsTotp(false); setTotp(""); setMsg(""); }} className="adm-btn-ghost jelly-press mt-2 w-full" data-ic="users">换个账号</button> : null}
                 <p className="mt-3 text-[11.5px] leading-relaxed text-[#a1a1a6]">第一次登录：账号填 owner，密码填所有者密钥，再按提示设新密码。</p>
                 <p className="mt-2 text-[11.5px] leading-relaxed text-[#a1a1a6]">AI 助手用密钥登录：<a href={KEY_LOGIN_LINK} className="underline">密钥登录页</a></p>
               </form>
@@ -158,7 +158,7 @@ export function OwnerLoginPage({ onSessionReady, resumeSetup = "", keyLogin, key
                 </label>
                 {keyMsg ? <p role="alert" className="adm-alert mt-3">{keyMsg}</p> : null}
                 {savedKeyInvalid ? <p className="mt-3 text-[12px] text-[#a1a1a6]">上次保存的密钥已经失效，请重新登录。</p> : null}
-                <button type="submit" disabled={keyPending} className="adm-btn-primary jelly-press mt-4 w-full">{keyPending ? "正在验证…" : "用密钥登录"}</button>
+                <button type="submit" disabled={keyPending} className="adm-btn-primary jelly-press mt-4 w-full" data-ic="key">{keyPending ? "正在验证…" : "用密钥登录"}</button>
                 <p className="mt-3 text-[11.5px] leading-relaxed text-[#a1a1a6]">AI 密钥每次操作都会验证权限，默认不含退款和密钥管理。密钥只在服务端用加密后的指纹验证，登录后可在「安全和系统 › 账号和密钥」轮换。</p>
               </form>
             )}
@@ -178,7 +178,7 @@ export function OwnerLoginPage({ onSessionReady, resumeSetup = "", keyLogin, key
               <input ref={claimConfirmRef} aria-label="再次输入所有者密钥" type="password" autoComplete="new-password" placeholder="再输入一次确认" className="adm-input mt-1.5 w-full" />
             </label>
             {claimMsg ? <p role="alert" className="adm-alert mt-3">{claimMsg}</p> : null}
-            <button type="submit" disabled={claimPending} className="adm-btn-primary jelly-press mt-4 w-full">设置所有者密钥并登录</button>
+            <button type="submit" disabled={claimPending} className="adm-btn-primary jelly-press mt-4 w-full" data-ic="key">设置所有者密钥并登录</button>
           </form>
         ) : null}
 

@@ -72,14 +72,14 @@ export function LotteryAdmin() {
             {d && d.openDebts > 0 ? <p className="mt-1 text-[12px] text-amber-200">有 {d.openDebts} 笔奖品要从退款里扣回。</p> : null}
             {d && d.faqMissing > 0 ? (
               <p className="mt-1 text-[12px] text-amber-200">AI 客服还不会回答抽奖的问题。打开抽奖那天点：
-                <button type="button" disabled={busy} className={`${btn} ml-1`} onClick={() => void run(() => api.adminLotteryAddFaq({}).then((r) => ({ ok: r.ok, reason: r.reason })), "抽奖问答已加进 AI 客服")}>加进 AI 客服问答</button>
+                <button type="button" disabled={busy} className={`${btn} ml-1`} onClick={() => void run(() => api.adminLotteryAddFaq({}).then((r) => ({ ok: r.ok, reason: r.reason })), "抽奖问答已加进 AI 客服")} data-ic="plus">加进 AI 客服问答</button>
               </p>
             ) : null}
           </div>
           <button type="button" disabled={busy || !d} className={d?.enabled ? btn : goldBtn} style={d?.enabled ? undefined : gold} onClick={() => {
             if (!window.confirm(d?.enabled ? "确定关掉抽奖吗？已经中的奖照常处理。" : "确定打开抽奖吗？打开后付款满条件的顾客马上能抽（记得先「开始本期」）。")) return;
             void run(() => api.adminUpdateSetting({ key: "lottery_enabled", value: d?.enabled ? "0" : "1" }), "开关已改");
-          }}>{d?.enabled ? "关掉" : "打开"}</button>
+          }} data-ic="power">{d?.enabled ? "关掉" : "打开"}</button>
         </div>
         {d ? <SettingsGrid values={d.settings} onSaved={refresh} /> : null}
       </section>
@@ -112,7 +112,7 @@ function SettingsGrid({ values, onSaved }: { values: Record<string, string>; onS
             <span className="text-white/60">{r.label}（现在 {values[r.key] ?? "…"}{r.unit}）</span>
             <div className="flex gap-1">
               <input value={vals[r.key] ?? ""} onChange={(e) => setVals((x) => ({ ...x, [r.key]: e.target.value }))} className={input} placeholder={values[r.key] ?? ""} />
-              <button type="button" className={`${btn} mt-1`} onClick={() => void save(r.key)}>存</button>
+              <button type="button" className={`${btn} mt-1 whitespace-nowrap`} onClick={() => void save(r.key)} data-ic="check">存</button>
             </div>
           </label>
         ))}
@@ -134,9 +134,9 @@ function CampaignCard({ d, busy, run }: { d: Overview; busy: boolean; run: Run }
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[15px] font-black">本期活动 {c ? `· ${c.name}（${STATUS[c.status] ?? c.status}）` : ""}{c?.oddsVersion ? <span className="ml-2 text-[11.5px] font-normal text-white/50">概率版本 {c.oddsVersion}</span> : null}</p>
         <div className="flex flex-wrap gap-2">
-          {c?.status === "draft" ? <button type="button" disabled={busy} className={goldBtn} style={gold} onClick={() => { if (window.confirm("开始后奖品和概率就锁定了（只能加份数、延长时间、改文案）。确定开始吗？")) void run(() => api.adminLotteryStartCampaign({ id: c.id }), "本期已开始"); }}>开始本期</button> : null}
-          {c?.status === "active" ? <button type="button" disabled={busy} className={btn} onClick={() => { if (window.confirm("确定结束本期吗？结束后顾客抽不了，直到你开始新一期。")) void run(() => api.adminLotteryEndCampaign({ id: c.id }), "本期已结束"); }}>结束本期</button> : null}
-          {c?.status !== "draft" ? <button type="button" disabled={busy} className={btn} onClick={() => void run(() => api.adminLotteryNewCampaign({ name: "" }).then((r) => ({ ok: r.ok, reason: r.reason })), "新一期草稿已建好（复制了上期奖品）")}>开新一期</button> : null}
+          {c?.status === "draft" ? <button type="button" disabled={busy} className={goldBtn} style={gold} onClick={() => { if (window.confirm("开始后奖品和概率就锁定了（只能加份数、延长时间、改文案）。确定开始吗？")) void run(() => api.adminLotteryStartCampaign({ id: c.id }), "本期已开始"); }} data-ic="bolt">开始本期</button> : null}
+          {c?.status === "active" ? <button type="button" disabled={busy} className={btn} onClick={() => { if (window.confirm("确定结束本期吗？结束后顾客抽不了，直到你开始新一期。")) void run(() => api.adminLotteryEndCampaign({ id: c.id }), "本期已结束"); }} data-ic="power">结束本期</button> : null}
+          {c?.status !== "draft" ? <button type="button" disabled={busy} className={btn} onClick={() => void run(() => api.adminLotteryNewCampaign({ name: "" }).then((r) => ({ ok: r.ok, reason: r.reason })), "新一期草稿已建好（复制了上期奖品）")} data-ic="plus">开新一期</button> : null}
         </div>
       </div>
       {c && c.status !== "ended" ? (
@@ -149,7 +149,7 @@ function CampaignCard({ d, busy, run }: { d: Overview; busy: boolean; run: Run }
           <div />
           <label className="text-[12px] text-white/60">规则页补充说明（中文）<textarea className={input} rows={3} value={f.noteZh} onChange={(e) => setF({ ...f, noteZh: e.target.value })} /></label>
           <label className="text-[12px] text-white/60">规则页补充说明（英文）<textarea className={input} rows={3} value={f.noteEn} onChange={(e) => setF({ ...f, noteEn: e.target.value })} /></label>
-          <div className="sm:col-span-2"><button type="button" disabled={busy} className={goldBtn} style={gold} onClick={() => void run(() => api.adminLotterySaveCampaign({ id: c.id, name: f.name, startsAt: fromLocal(f.startsAt), endsAt: fromLocal(f.endsAt), titleZh: f.titleZh, titleEn: f.titleEn, noteZh: f.noteZh, noteEn: f.noteEn }), "活动设置已保存")}>保存活动设置</button></div>
+          <div className="sm:col-span-2"><button type="button" disabled={busy} className={goldBtn} style={gold} onClick={() => void run(() => api.adminLotterySaveCampaign({ id: c.id, name: f.name, startsAt: fromLocal(f.startsAt), endsAt: fromLocal(f.endsAt), titleZh: f.titleZh, titleEn: f.titleEn, noteZh: f.noteZh, noteEn: f.noteEn }), "活动设置已保存")} data-ic="check">保存活动设置</button></div>
         </div>
       ) : null}
       <p className="mt-3 text-[11.5px] text-white/45">首页横幅：在「店铺设置 › 横幅和公告」新建一条，「点了去哪里」选站内页面 <code>#/lottery</code>，只投主站。</p>
@@ -195,11 +195,11 @@ function PrizesCard({ campaignId, status, initial, maxPrizeYuan, busy, run }: { 
       </div>
       <p className={`mt-2 text-[12px] ${sum === 10000 ? "text-white/60" : "text-red-300"}`}>概率合计 {(sum / 100).toFixed(2)}%</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button type="button" disabled={busy || status === "ended"} className={goldBtn} style={gold} onClick={() => void run(() => api.adminLotterySavePrizes({ campaignId, prizes: rows }), "奖品已保存")}>保存奖品</button>
+        <button type="button" disabled={busy || status === "ended"} className={goldBtn} style={gold} onClick={() => void run(() => api.adminLotterySavePrizes({ campaignId, prizes: rows }), "奖品已保存")} data-ic="check">保存奖品</button>
         <span className="text-[12px] text-white/60">每天约</span>
         <input className="w-20 rounded-[10px] border border-white/15 bg-black/40 px-2 py-1 text-[12px]" value={ppd} onChange={(e) => setPpd(e.target.value)} />
         <span className="text-[12px] text-white/60">笔付款</span>
-        <button type="button" disabled={busy} className={btn} onClick={async () => setSim(await api.adminLotterySimulate({ prizes: rows, paymentsPerDay: Math.max(1, Math.round(num(ppd))) }))}>模拟 1 万次</button>
+        <button type="button" disabled={busy} className={btn} onClick={async () => setSim(await api.adminLotterySimulate({ prizes: rows, paymentsPerDay: Math.max(1, Math.round(num(ppd))) }))} data-ic="pulse">模拟 1 万次</button>
       </div>
       {sim ? (
         sim.ok ? (
@@ -237,9 +237,9 @@ function RewardsCard({ busy, run }: { busy: boolean; run: Run }) {
                 <td>{r.statusText}{r.needsApproval ? <div className="text-amber-200">待确认：{r.approvalReason}</div> : null}{r.debtFen > 0 ? <div className="text-amber-200">要从退款扣 {yuan(r.debtFen)}</div> : null}</td>
                 <td className="max-w-[220px] text-white/55">{r.note}{r.payableState ? ` 应付：${r.payableState}` : ""}</td>
                 <td className="space-x-1 whitespace-nowrap">
-                  {r.needsApproval ? <button type="button" disabled={busy} className={goldBtn} style={gold} onClick={() => { if (window.confirm(`确认发 ${r.name}（${yuan(r.faceFen)}）给 ${r.email}？`)) void run(() => api.adminLotteryDecide({ rewardId: r.id, decision: "approve", reason: "" }), "已确认"); }}>确认</button> : null}
-                  {["pending", "available", "awaiting_approval", "claimable"].includes(r.status) ? <button type="button" disabled={busy} className={btn} onClick={() => { const why = window.prompt("作废原因（会记进操作记录）："); if (why && why.trim()) void run(() => api.adminLotteryDecide({ rewardId: r.id, decision: "void", reason: why.trim() }), "已作废"); }}>作废</button> : null}
-                  {r.status === "clawed_back" && r.debtFen > 0 ? <button type="button" disabled={busy} className={btn} onClick={() => { if (window.confirm(`确认已经从退款里少退了 ${yuan(r.debtFen)}？`)) void run(() => api.adminLotterySettleDebt({ rewardId: r.id, note: "" }), "已记为从退款扣除"); }}>已从退款扣除</button> : null}
+                  {r.needsApproval ? <button type="button" disabled={busy} className={goldBtn} style={gold} onClick={() => { if (window.confirm(`确认发 ${r.name}（${yuan(r.faceFen)}）给 ${r.email}？`)) void run(() => api.adminLotteryDecide({ rewardId: r.id, decision: "approve", reason: "" }), "已确认"); }} data-ic="check">确认</button> : null}
+                  {["pending", "available", "awaiting_approval", "claimable"].includes(r.status) ? <button type="button" disabled={busy} className={btn} onClick={() => { const why = window.prompt("作废原因（会记进操作记录）："); if (why && why.trim()) void run(() => api.adminLotteryDecide({ rewardId: r.id, decision: "void", reason: why.trim() }), "已作废"); }} data-ic="ban">作废</button> : null}
+                  {r.status === "clawed_back" && r.debtFen > 0 ? <button type="button" disabled={busy} className={btn} onClick={() => { if (window.confirm(`确认已经从退款里少退了 ${yuan(r.debtFen)}？`)) void run(() => api.adminLotterySettleDebt({ rewardId: r.id, note: "" }), "已记为从退款扣除"); }} data-ic="undo">已从退款扣除</button> : null}
                 </td>
               </tr>
             ))}
@@ -270,7 +270,7 @@ function DrawsCard() {
     <section className={card}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[15px] font-black">抽奖记录</p>
-        <button type="button" className={btn} onClick={() => void exportCsv()}>导出 CSV</button>
+        <button type="button" className={btn} onClick={() => void exportCsv()} data-ic="down">导出 CSV</button>
       </div>
       <div className="mt-2 flex flex-wrap gap-2 text-[12px]">
         <select className="rounded-[10px] border border-white/15 bg-black/40 px-2 py-1" value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)}>

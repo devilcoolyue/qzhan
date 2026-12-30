@@ -79,7 +79,7 @@ export function LegalAdmin() {
                   <p className="text-xs text-white/60">{doc.current ? `现行 v${doc.current.version} · ${doc.current.effectiveDate} 生效 · 发布于 ${fmt(doc.current.publishedAt)}` : "还没有版本"}</p>
                   {doc.pending.map((p) => <p key={p.version} className="text-xs text-amber-200">待生效 v{p.version} · {p.effectiveDate} 生效{p.isMajor ? " · 重大变更" : ""}{p.changeNote ? ` · ${p.changeNote}` : ""}</p>)}
                 </div>
-                {doc.current ? <button type="button" className={btn} onClick={() => void startEdit(doc.doc, doc.title, (doc.pending[doc.pending.length - 1] ?? doc.current)!.version, d.today)}>写新版本</button> : null}
+                {doc.current ? <button type="button" className={btn} onClick={() => void startEdit(doc.doc, doc.title, (doc.pending[doc.pending.length - 1] ?? doc.current)!.version, d.today)} data-ic="plus">写新版本</button> : null}
               </div>
               <details className="mt-2 text-xs text-white/70">
                 <summary className="cursor-pointer text-white/50">全部版本（{doc.versions.length}）</summary>
@@ -90,7 +90,7 @@ export function LegalAdmin() {
                       <span className="rounded-full bg-white/10 px-2">{STATE_LABEL[v.state] ?? v.state}</span>
                       <span>{v.effectiveDate} 生效 · 发布 {fmt(v.publishedAt)}{v.isMajor ? " · 重大变更" : ""}</span>
                       <span className="text-white/50">{v.changeNote}</span>
-                      <button type="button" className="underline" onClick={() => void loadVersion(doc.doc, v.version).then((r) => r && setViewing({ doc: doc.doc, title: doc.title, version: v.version, bodyZh: r.bodyZh, bodyEn: r.bodyEn, lang: "zh" }))}>查看</button>
+                      <button type="button" className="underline" onClick={() => void loadVersion(doc.doc, v.version).then((r) => r && setViewing({ doc: doc.doc, title: doc.title, version: v.version, bodyZh: r.bodyZh, bodyEn: r.bodyEn, lang: "zh" }))} data-ic="eye">查看</button>
                     </li>
                   ))}
                 </ul>
@@ -109,8 +109,8 @@ export function LegalAdmin() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold text-white">《{viewing.title}》v{viewing.version}</h3>
             <div className="flex gap-2">
-              <button type="button" className={btn} onClick={() => setViewing({ ...viewing, lang: viewing.lang === "zh" ? "en" : "zh" })}>{viewing.lang === "zh" ? "看英文" : "看中文"}</button>
-              <button type="button" className={btn} onClick={() => setViewing(null)}>关闭</button>
+              <button type="button" className={btn} onClick={() => setViewing({ ...viewing, lang: viewing.lang === "zh" ? "en" : "zh" })} data-ic="eye">{viewing.lang === "zh" ? "看英文" : "看中文"}</button>
+              <button type="button" className={btn} onClick={() => setViewing(null)} data-ic="x">关闭</button>
             </div>
           </div>
           <div className="mt-3 max-h-[60vh] overflow-y-auto rounded-lg bg-black/30 p-3 text-sm leading-relaxed text-white/90"><MarkdownLite text={viewing.lang === "zh" ? viewing.bodyZh : viewing.bodyEn} /></div>
@@ -124,7 +124,7 @@ export function LegalAdmin() {
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             {(["zh", "en"] as const).map((l) => (
               <div key={l}>
-                <div className="flex items-center justify-between text-sm text-white/80"><span>{l === "zh" ? "中文" : "English"}</span><button type="button" className="text-xs underline" onClick={() => setPreview(preview === l ? null : l)}>{preview === l ? "回到编辑" : "预览"}</button></div>
+                <div className="flex items-center justify-between text-sm text-white/80"><span>{l === "zh" ? "中文" : "English"}</span><button type="button" className="text-xs underline" onClick={() => setPreview(preview === l ? null : l)} data-ic="eye">{preview === l ? "回到编辑" : "预览"}</button></div>
                 {preview === l
                   ? <div className="mt-1 h-[50vh] overflow-y-auto rounded-lg border border-white/15 bg-black/30 p-3 text-sm leading-relaxed text-white/90"><MarkdownLite text={l === "zh" ? draft.bodyZh : draft.bodyEn} /></div>
                   : <textarea className={`${input} mt-1 h-[50vh] font-mono text-xs leading-relaxed`} value={l === "zh" ? draft.bodyZh : draft.bodyEn} onChange={(e) => setDraft({ ...draft, [l === "zh" ? "bodyZh" : "bodyEn"]: e.target.value })} aria-label={l === "zh" ? "中文正文" : "英文正文"} />}
@@ -141,7 +141,7 @@ export function LegalAdmin() {
           </label>
           {draft.doc === "refund" ? <p className="mt-2 text-xs text-amber-200">改了交付时间或退款时限的话，记得同步「AI 客服 › 问答库」里的「退款规则」「交付时间」两条。</p> : null}
           <div className="mt-4 flex gap-2">
-            <button type="button" className={goldBtn} disabled={publish.isPending} onClick={async () => { if (await confirmBox(`发布《${draft.title}》新版本，${draft.effectiveDate} 起生效？发布后不能修改，只能再发一个新版本。`)) publish.mutate(draft); }}>{publish.isPending ? "正在发布…" : "发布（要输验证码）"}</button>
+            <button type="button" className={goldBtn} disabled={publish.isPending} onClick={async () => { if (await confirmBox(`发布《${draft.title}》新版本，${draft.effectiveDate} 起生效？发布后不能修改，只能再发一个新版本。`)) publish.mutate(draft); }} data-ic="send">{publish.isPending ? "正在发布…" : "发布（要输验证码）"}</button>
             <button type="button" className={btn} onClick={() => { setDraft(null); setPreview(null); }}>不发了</button>
           </div>
         </section>
@@ -153,7 +153,7 @@ export function LegalAdmin() {
         <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <input className={input} placeholder="订单号" value={lookup.orderId} onChange={(e) => setLookup({ ...lookup, orderId: e.target.value })} aria-label="订单号" />
           <input className={input} placeholder="合作伙伴" value={lookup.partner} onChange={(e) => setLookup({ ...lookup, partner: e.target.value })} aria-label="合作伙伴" />
-          <button type="button" className={btn} disabled={consents.isPending || (!lookup.orderId.trim() && !lookup.partner.trim())} onClick={() => consents.mutate()}>查询</button>
+          <button type="button" className={btn} disabled={consents.isPending || (!lookup.orderId.trim() && !lookup.partner.trim())} onClick={() => consents.mutate()} data-ic="search">查询</button>
         </div>
         {consents.data ? (
           consents.data.ok ? (

@@ -313,7 +313,7 @@ export function PartnerLegalPrompt({ keyArgs, lang }: { keyArgs: { secretKey: st
     return (
       <div role="status" className="rounded-[18px] border-2 border-[#e6d29a] bg-[#fdf8ea] p-3 text-[12.5px] font-semibold leading-relaxed text-[#6b5518]">
         {en ? `You have not accepted the latest ${title} yet.` : `你还没有同意最新的${title}。`}{limit ? ` ${limit}` : ""}
-        <button type="button" onClick={() => setOpen(true)} className="ml-2 underline">{en ? "Read and accept" : "去阅读并同意"}</button>
+        <button type="button" onClick={() => setOpen(true)} className="ml-2 underline" data-ic="book">{en ? "Read and accept" : "去阅读并同意"}</button>
       </div>
     );
   }
@@ -332,7 +332,7 @@ export function PartnerLegalPrompt({ keyArgs, lang }: { keyArgs: { secretKey: st
         {msg ? <p role="alert" className="mt-2 text-[12.5px] font-semibold text-[#b91c1c]">{msg}</p> : null}
         <div className="mt-4 flex gap-2">
           <button type="button" onClick={() => setOpen(false)} className="jelly-press flex-1 rounded-full border-2 border-[#dde4ef] py-3 text-[13px] font-black">{en ? "Just look for now" : "先看看"}</button>
-          <button type="button" disabled={busy} onClick={() => void accept()} className="jelly-press flex-[2] rounded-full border-2 border-black bg-black py-3 text-[13px] font-black text-white disabled:opacity-50">{busy ? (en ? "Saving…" : "正在提交…") : (en ? "Agree and continue" : "同意并继续")}</button>
+          <button type="button" disabled={busy} onClick={() => void accept()} className="jelly-press flex-[2] rounded-full border-2 border-black bg-black py-3 text-[13px] font-black text-white disabled:opacity-50" data-ic="check">{busy ? (en ? "Saving…" : "正在提交…") : (en ? "Agree and continue" : "同意并继续")}</button>
         </div>
       </div>
     </div>

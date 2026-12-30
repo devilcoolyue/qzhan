@@ -50,7 +50,7 @@ export function StartProfile() {
       <small>店名和这条联系方式会公开显示在店里。</small>
     </div>
     {msg && <p role="status">{msg}</p>}
-    <div><Button kind="primary" type="submit" disabled={!shop.trim() || !value.trim() || busy}>{busy ? "正在保存…" : "保存，继续下一步"}</Button></div>
+    <div><Button kind="primary" type="submit" disabled={!shop.trim() || !value.trim() || busy} data-ic="check">{busy ? "正在保存…" : "保存，继续下一步"}</Button></div>
   </form>;
 }
 
@@ -85,6 +85,6 @@ export function StartStock() {
     </label>
     <p>{parsed.longText ? "这整段内容会作为 1 张发给顾客。" : "识别到 " + parsed.codes.length + " 张，重复 " + parsed.duplicates + " 张已去掉。"}</p>
     {msg && <p role="status">{msg}</p>}
-    <div><Button kind="primary" disabled={busy || !parsed.codes.length} onClick={() => void save()}>{busy ? "正在放入…" : "放进库存，继续"}</Button></div>
+    <div><Button kind="primary" disabled={busy || !parsed.codes.length} onClick={() => void save()} data-ic="up">{busy ? "正在放入…" : "放进库存，继续"}</Button></div>
   </div>;
 }

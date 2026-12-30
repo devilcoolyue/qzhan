@@ -14,8 +14,8 @@ export function StopCard({ onOpen }: { onOpen: () => void }) {
       <div className="adm-stop-top">
         <div className="adm-pay-title"><b>紧急停止</b>{d ? stopped ? <Badge tone="bad">{d.levelName.replace(/^\d（|）$/g, "")}</Badge> : <Badge tone="ok">正常营业</Badge> : null}</div>
         {stopped
-          ? <Button kind="primary" onClick={onOpen}>去恢复</Button>
-          : <Button kind="danger" onClick={onOpen}>紧急停止</Button>}
+          ? <Button kind="primary" onClick={onOpen} data-ic="undo">去恢复</Button>
+          : <Button kind="danger" onClick={onOpen} data-ic="power">紧急停止</Button>}
       </div>
       <p className="adm-pay-about">
         {stopped

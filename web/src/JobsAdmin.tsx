@@ -92,7 +92,7 @@ export function JobsAdmin() {
             className="rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-medium text-black disabled:opacity-50"
             disabled={resetWatchdog.isPending}
             onClick={() => window.confirm("确认已经检查过异常原因，要复位安全熔断吗？") && resetWatchdog.mutate()}
-          >
+           data-ic="refresh">
             复位安全熔断
           </button>
         </div>
@@ -108,7 +108,7 @@ export function JobsAdmin() {
             className="rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-medium text-black disabled:opacity-50"
             disabled={resetBreaker.isPending}
             onClick={() => window.confirm("确认已经检查过异常原因，要复位 USDT 熔断吗？") && resetBreaker.mutate()}
-          >
+           data-ic="refresh">
             复位熔断
           </button>
         </div>
@@ -165,7 +165,7 @@ export function JobsAdmin() {
                     className="rounded-lg border border-white/15 px-3 py-1 text-xs text-white/80 hover:bg-white/10 disabled:opacity-50"
                     disabled={runNow.isPending || j.runRequested}
                     onClick={() => runNow.mutate(j.key)}
-                  >
+                   data-ic="bolt">
                     立即运行
                   </button>
                 </td>

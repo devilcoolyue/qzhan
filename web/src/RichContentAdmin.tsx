@@ -73,7 +73,7 @@ function DocEditor({ target, snippets, uploadsOn, onSaved }: { target: Target; s
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-display text-[15px] font-black">{target.label}</h2>
         {doc ? <span className="text-[11px] text-white/45">上次保存 {fmt(doc.updatedAt)}</span> : <span className="text-[11px] text-white/45">还没保存过{q.data?.prefillZh ? "（下面先放了原来的纯文字介绍）" : ""}</span>}
-        {doc ? <button type="button" onClick={() => setShowVersions((v) => !v)} className="ml-auto rounded-full border border-white/20 px-3 py-1 text-[11.5px] font-bold text-white/75">历史版本（{q.data?.versions.length ?? 0}）</button> : null}
+        {doc ? <button type="button" onClick={() => setShowVersions((v) => !v)} className="ml-auto rounded-full border border-white/20 px-3 py-1 text-[11.5px] font-bold text-white/75" data-ic="clock">历史版本（{q.data?.versions.length ?? 0}）</button> : null}
       </div>
       {isSnippet ? (
         <label className="mt-3 block"><span className="text-[11px] font-bold text-white/55">片段名字（只在后台看到）</span>
@@ -92,7 +92,7 @@ function DocEditor({ target, snippets, uploadsOn, onSaved }: { target: Target; s
               <span>English</span>
               <label className="flex items-center gap-1"><input type="radio" name={`en-${key.join("-")}`} checked={enMode === "auto"} onChange={() => setEnMode("auto")} /> 自动翻译</label>
               <label className="flex items-center gap-1"><input type="radio" name={`en-${key.join("-")}`} checked={enMode === "manual"} onChange={() => { setEnMode("manual"); if (!en && doc?.htmlEn) setEn(doc.htmlEn); }} /> 我自己写</label>
-              {doc ? <button type="button" disabled={busy} onClick={() => void retranslate()} className="ml-auto rounded-full border px-2.5 py-0.5 text-[11px] font-bold disabled:opacity-50" style={{ borderColor: GOLD, color: GOLD_HI }}>重新翻译</button> : null}
+              {doc ? <button type="button" disabled={busy} onClick={() => void retranslate()} className="ml-auto rounded-full border px-2.5 py-0.5 text-[11px] font-bold disabled:opacity-50" style={{ borderColor: GOLD, color: GOLD_HI }} data-ic="globe">重新翻译</button> : null}
             </div>
             {doc?.enStale && doc.enSource === "manual" ? <p className="mb-1 rounded-[10px] bg-amber-500/15 px-2.5 py-1.5 text-[11.5px] font-bold text-amber-200">中文已更新，英文可能过时（点「重新翻译」，或自己改英文）</p> : null}
             {doc?.enStale && doc.enSource !== "manual" ? <p className="mb-1 text-[11.5px] text-white/50">中文改过了，英文在排队重新翻译（每 10 分钟一次，或点「重新翻译」）</p> : null}
@@ -101,7 +101,7 @@ function DocEditor({ target, snippets, uploadsOn, onSaved }: { target: Target; s
               : <p className="rounded-[12px] border border-white/10 px-3 py-2 text-[11.5px] text-white/50">{doc?.htmlEn ? "已有自动翻译的英文，右边预览切到 EN 能看到。" : "保存后自动翻译成英文；没翻好之前，英文顾客看到中文。"}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" disabled={busy || (isSnippet && !title.trim())} onClick={() => void save()} className="rounded-full px-5 py-2 text-[13px] font-black text-black disabled:opacity-40" style={goldBtn}>{busy ? "保存中…" : "保存"}</button>
+            <button type="button" disabled={busy || (isSnippet && !title.trim())} onClick={() => void save()} className="rounded-full px-5 py-2 text-[13px] font-black text-black disabled:opacity-40" style={goldBtn} data-ic="check">{busy ? "保存中…" : "保存"}</button>
             {msg ? <span className="text-[12px] font-semibold" style={{ color: GOLD_HI }}>{msg}</span> : null}
           </div>
         </div>
@@ -127,8 +127,8 @@ function DocEditor({ target, snippets, uploadsOn, onSaved }: { target: Target; s
                 <span className="text-white/45">{v.savedBy.startsWith("owner") ? "店主" : v.savedBy}</span>
                 {v.note ? <span className="text-white/45">· {v.note}</span> : null}
                 <span className="text-white/35">{v.zhChars} 字符</span>
-                <button type="button" onClick={() => void openVersion(v.id)} className="ml-auto rounded-full border border-white/20 px-2.5 py-0.5 font-bold text-white/75">预览</button>
-                <button type="button" onClick={() => void restore(v.id)} className="rounded-full border px-2.5 py-0.5 font-bold" style={{ borderColor: GOLD, color: GOLD_HI }}>恢复</button>
+                <button type="button" onClick={() => void openVersion(v.id)} className="ml-auto rounded-full border border-white/20 px-2.5 py-0.5 font-bold text-white/75" data-ic="eye">预览</button>
+                <button type="button" onClick={() => void restore(v.id)} className="rounded-full border px-2.5 py-0.5 font-bold" style={{ borderColor: GOLD, color: GOLD_HI }} data-ic="undo">恢复</button>
               </div>
             ))}
           </div>
@@ -217,12 +217,12 @@ export function RichContentAdmin() {
               <div key={s.id} className="flex flex-wrap items-center gap-2 rounded-[14px] border border-white/10 bg-white/[0.04] px-3 py-2 text-[12.5px]">
                 <span className="font-black">{s.title}</span>
                 <span className="text-[11px] text-white/45">#{s.id} · {s.usedBy} 处在用 · {fmt(s.updatedAt)}</span>
-                <button type="button" onClick={() => setSnippetId(s.id)} className="ml-auto rounded-full border border-white/20 px-3 py-0.5 text-[11.5px] font-bold text-white/75">编辑</button>
-                <button type="button" onClick={() => void delSnippet(s.id)} className="rounded-full border border-red-400/40 px-3 py-0.5 text-[11.5px] font-bold text-red-300">删除</button>
+                <button type="button" onClick={() => setSnippetId(s.id)} className="ml-auto rounded-full border border-white/20 px-3 py-0.5 text-[11.5px] font-bold text-white/75" data-ic="edit">编辑</button>
+                <button type="button" onClick={() => void delSnippet(s.id)} className="rounded-full border border-red-400/40 px-3 py-0.5 text-[11.5px] font-bold text-red-300" data-ic="trash">删除</button>
               </div>
             ))}
           </div>
-          <button type="button" onClick={() => setSnippetId(0)} className="mt-3 rounded-full px-4 py-1.5 text-[12.5px] font-black text-black" style={goldBtn}>新建片段</button>
+          <button type="button" onClick={() => setSnippetId(0)} className="mt-3 rounded-full px-4 py-1.5 text-[12.5px] font-black text-black" style={goldBtn} data-ic="plus">新建片段</button>
           {snippetId !== null ? (
             <DocEditor key={`snippet-${snippetId}`} target={{ ownerType: "snippet", ownerId: snippetId, field: "body", label: snippetId ? "编辑公共片段" : "新建公共片段" }} snippets={[]} uploadsOn={uploadsOn} onSaved={(id) => setSnippetId(id)} />
           ) : null}

@@ -88,17 +88,17 @@ export function AlipayAccountsAdmin() {
             </div>
             <p className="mt-1 text-white/45">今天还能收 ¥{a.roomLeftYuan.toFixed(2)} / 每日限额 ¥{a.effectiveLimitYuan}{a.dailyLimitYuan ? "" : "（默认）"}{a.privateKeySet ? "" : " · 应用私钥未填"}{a.publicKeySet ? "" : " · 支付宝公钥未填"}{a.notes ? ` · ${a.notes}` : ""}</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" disabled={!!busy} onClick={() => void selfTest(a.key, a.name)} className="rounded-full border border-white/25 px-3.5 py-1.5 text-[11.5px] font-bold text-white/85 disabled:opacity-50">自检</button>
-              {!a.isCurrent ? <button type="button" disabled={!!busy || !a.selfTestOk} title={a.selfTestOk ? "" : "先自检通过"} onClick={() => void switchTo(a.key, a.name)} className="rounded-full px-3.5 py-1.5 text-[11.5px] font-black text-black disabled:opacity-40" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }}>设为当前收款账号</button> : null}
-              <button type="button" disabled={!!busy} onClick={() => setForm({ key: a.key, name: a.name, appId: a.appId, alipayPublicKey: "", privateKey: "", gateway: a.gateway, dailyLimitYuan: a.dailyLimitYuan ? String(a.dailyLimitYuan) : "", notes: a.notes })} className="rounded-full border border-white/20 px-3.5 py-1.5 text-[11.5px] font-bold text-white/70 disabled:opacity-50">修改</button>
+              <button type="button" disabled={!!busy} onClick={() => void selfTest(a.key, a.name)} className="rounded-full border border-white/25 px-3.5 py-1.5 text-[11.5px] font-bold text-white/85 disabled:opacity-50" data-ic="pulse">自检</button>
+              {!a.isCurrent ? <button type="button" disabled={!!busy || !a.selfTestOk} title={a.selfTestOk ? "" : "先自检通过"} onClick={() => void switchTo(a.key, a.name)} className="rounded-full px-3.5 py-1.5 text-[11.5px] font-black text-black disabled:opacity-40" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }} data-ic="card">设为当前收款账号</button> : null}
+              <button type="button" disabled={!!busy} onClick={() => setForm({ key: a.key, name: a.name, appId: a.appId, alipayPublicKey: "", privateKey: "", gateway: a.gateway, dailyLimitYuan: a.dailyLimitYuan ? String(a.dailyLimitYuan) : "", notes: a.notes })} className="rounded-full border border-white/20 px-3.5 py-1.5 text-[11.5px] font-bold text-white/70 disabled:opacity-50" data-ic="edit">修改</button>
             </div>
           </div>
         ))}
         {accounts.length === 0 && !listQ.isLoading ? <p className="text-[12px] text-white/45">还没有支付宝账号。</p> : null}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" disabled={!!busy} onClick={() => setForm({ ...EMPTY })} className="rounded-full border px-4 py-2 text-[12px] font-bold disabled:opacity-50" style={{ borderColor: GOLD, color: GOLD_HI }}>新增支付宝账号</button>
-        {current ? <button type="button" disabled={!!busy} onClick={() => void switchTo("", "")} className="rounded-full border border-red-400/40 px-4 py-2 text-[12px] font-bold text-red-200 disabled:opacity-50">停用支付宝</button> : null}
+        <button type="button" disabled={!!busy} onClick={() => setForm({ ...EMPTY })} className="rounded-full border px-4 py-2 text-[12px] font-bold disabled:opacity-50" style={{ borderColor: GOLD, color: GOLD_HI }} data-ic="plus">新增支付宝账号</button>
+        {current ? <button type="button" disabled={!!busy} onClick={() => void switchTo("", "")} className="rounded-full border border-red-400/40 px-4 py-2 text-[12px] font-bold text-red-200 disabled:opacity-50" data-ic="power">停用支付宝</button> : null}
       </div>
       {form ? (
         <div className="mt-3 rounded-[14px] border border-white/15 bg-black/30 p-3">
@@ -113,7 +113,7 @@ export function AlipayAccountsAdmin() {
             <label className="block md:col-span-2"><span className="text-[11px] font-bold text-white/55">备注</span><input aria-label="支付宝账号备注" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={field} /></label>
           </div>
           <div className="mt-3 flex gap-2">
-            <button type="button" disabled={!!busy} onClick={() => void save()} className="rounded-full px-5 py-2.5 text-[12.5px] font-black text-black disabled:opacity-50" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }}>保存</button>
+            <button type="button" disabled={!!busy} onClick={() => void save()} className="rounded-full px-5 py-2.5 text-[12.5px] font-black text-black disabled:opacity-50" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }} data-ic="check">保存</button>
             <button type="button" onClick={() => setForm(null)} className="rounded-full border border-white/20 px-4 py-2.5 text-[12px] font-bold text-white/70">取消</button>
           </div>
         </div>

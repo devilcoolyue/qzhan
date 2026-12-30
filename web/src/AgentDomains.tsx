@@ -38,7 +38,7 @@ function CopyCell({ value }: { value: string }) {
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <code className="min-w-0 flex-1 break-all rounded-[8px] bg-[#f7f9fc] px-2 py-1 text-[12px] font-bold text-black">{value}</code>
-      <button type="button" onClick={() => { void navigator.clipboard?.writeText(value); setDone(true); setTimeout(() => setDone(false), 1200); }} className="flex-none rounded-full border border-[#ccd5e2] px-2 py-0.5 text-[11px] font-black text-[#43536e]">{done ? tz("已复制") : tz("复制")}</button>
+      <button type="button" onClick={() => { void navigator.clipboard?.writeText(value); setDone(true); setTimeout(() => setDone(false), 1200); }} className="flex-none rounded-full border border-[#ccd5e2] px-2 py-0.5 text-[11px] font-black text-[#43536e]" data-ic="copy">{done ? tz("已复制") : tz("复制")}</button>
     </span>
   );
 }
@@ -142,8 +142,8 @@ export function AgentDomains({ secretKey }: { secretKey: string }) {
               {r.status !== "active" && r.mode === "saas" && r.records.length ? (<><RecordTable records={r.records} /><ProviderSteps guess={r.dnsProvider} isRoot={r.isRoot} /></>) : null}
               {data.enabled ? (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {["pending_dns", "verifying", "failed"].includes(r.status) ? <button type="button" disabled={!!busy} onClick={() => void run(`ck-${r.id}`, () => domainApi.agentRecheckDomain({ secretKey, id: r.id }), tz("已重新检查。"))} className="jelly-press rounded-full border-2 border-black bg-black px-4 py-2 text-[12px] font-black text-white disabled:opacity-40">{busy === `ck-${r.id}` ? tz("检查中…") : tz("重新检查")}</button> : null}
-                  <button type="button" disabled={!!busy} onClick={() => remove(r)} className="jelly-press rounded-full border-2 border-[#ccd5e2] bg-white px-4 py-2 text-[12px] font-black text-[#991b1b] disabled:opacity-40">{busy === `rm-${r.id}` ? tz("解绑中…") : tz("解绑")}</button>
+                  {["pending_dns", "verifying", "failed"].includes(r.status) ? <button type="button" disabled={!!busy} onClick={() => void run(`ck-${r.id}`, () => domainApi.agentRecheckDomain({ secretKey, id: r.id }), tz("已重新检查。"))} className="jelly-press rounded-full border-2 border-black bg-black px-4 py-2 text-[12px] font-black text-white disabled:opacity-40" data-ic="pulse">{busy === `ck-${r.id}` ? tz("检查中…") : tz("重新检查")}</button> : null}
+                  <button type="button" disabled={!!busy} onClick={() => remove(r)} className="jelly-press rounded-full border-2 border-[#ccd5e2] bg-white px-4 py-2 text-[12px] font-black text-[#991b1b] disabled:opacity-40" data-ic="unlink">{busy === `rm-${r.id}` ? tz("解绑中…") : tz("解绑")}</button>
                 </div>
               ) : null}
             </div>
@@ -156,7 +156,7 @@ export function AgentDomains({ secretKey }: { secretKey: string }) {
           <label className="block text-[12px] font-bold text-[#43536e]">{tz("绑定新域名")}<input aria-label={tz("要绑定的域名")} value={host} onChange={(e) => setHost(e.target.value)} placeholder="shop.example.com" className="mt-1.5 w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm text-black placeholder:text-[#98a2b8]" /></label>
           <label className="mt-2 flex items-center gap-2 text-[12px] font-bold text-[#43536e]"><input type="checkbox" checked={withWww} onChange={(e) => setWithWww(e.target.checked)} />{tz("同时绑定 www（多占一个名额，要加两条记录）")}</label>
           {freeHit ? <p className="mt-2 rounded-[12px] bg-[#fff7e6] p-2.5 text-[11.5px] leading-relaxed text-[#9a6a00]">{tz("这是免费二级域名：共用根域名、要定期续期，可能被回收或被封。可以绑定，但换成自己买的域名更稳。")}</p> : null}
-          <button type="button" disabled={!!busy} onClick={() => void add()} className="jelly-press mt-3 w-full rounded-full border-2 border-black bg-black py-3 text-[13px] font-black text-white disabled:opacity-40">{busy === "add" ? tz("登记中…") : tz("绑定")}</button>
+          <button type="button" disabled={!!busy} onClick={() => void add()} className="jelly-press mt-3 w-full rounded-full border-2 border-black bg-black py-3 text-[13px] font-black text-white disabled:opacity-40" data-ic="key">{busy === "add" ? tz("登记中…") : tz("绑定")}</button>
         </div>
       ) : data.enabled ? <p className="mt-4 text-[12px] text-[#6b7690]">{tz("二级合作伙伴使用上级合作伙伴的域名（/r/编号），不能单独绑定。")}</p> : null}
       {msg ? <p role="status" className={`mt-3 rounded-[14px] p-3 text-[12.5px] font-bold ${msg.ok ? "bg-[#ecfdf3] text-[#16794b]" : "bg-[#fef2f2] text-[#991b1b]"}`}>{msg.text}</p> : null}

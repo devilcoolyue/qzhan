@@ -87,7 +87,7 @@ function AupCard({ version, text, changed }: { version: string; text: string; ch
       <div className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap rounded-[10px] bg-black/30 p-3 leading-relaxed">{text}</div>
       <label className="mt-3 flex items-center gap-2"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />我已阅读并同意，我的店铺不卖上面这些东西</label>
       {msg ? <p role="alert" className="mt-2 text-red-300">{msg}</p> : null}
-      <button type="button" disabled={!agree || accept.isPending} onClick={() => accept.mutate()} className="mt-3 rounded-lg bg-[#c9a227] px-4 py-1.5 font-bold text-black disabled:opacity-50">同意</button>
+      <button type="button" disabled={!agree || accept.isPending} onClick={() => accept.mutate()} className="mt-3 rounded-lg bg-[#c9a227] px-4 py-1.5 font-bold text-black disabled:opacity-50" data-ic="check">同意</button>
     </div>
   );
 }

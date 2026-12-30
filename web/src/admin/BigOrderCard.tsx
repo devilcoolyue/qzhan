@@ -33,7 +33,7 @@ export function BigOrderCard() {
       <div className="adm-pay-form">
         <label className="adm-field"><span>金额超过（元）</span><input className="adm-input" inputMode="numeric" aria-label="大单金额上限" value={yuan} onChange={(e) => setYuan(e.target.value)} /></label>
         <label className="adm-field"><span>件数超过</span><input className="adm-input" inputMode="numeric" aria-label="大单件数上限" value={qty} onChange={(e) => setQty(e.target.value)} /></label>
-        <div><Button kind="primary" size="sm" disabled={busy || !s} onClick={() => void save()}>{busy ? "正在保存…" : "保存"}</Button></div>
+        <div><Button kind="primary" size="sm" disabled={busy || !s} onClick={() => void save()} data-ic="check">{busy ? "正在保存…" : "保存"}</Button></div>
         {msg ? <p role={msg.ok ? "status" : "alert"} className="adm-prod-msg" data-ok={msg.ok ? "true" : "false"}>{msg.text}</p> : null}
       </div>
     </Panel>

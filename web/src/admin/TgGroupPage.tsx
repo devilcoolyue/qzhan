@@ -59,7 +59,7 @@ function GroupSettings({ g, onDone }: { g: Group; onDone: () => void }) {
       <label className="adm-field"><span>欢迎语（通过验证后发，60 秒后自动删）</span><textarea className="adm-input" rows={2} value={f.welcome} onChange={set("welcome")} /></label>
       <label className="adm-field"><span>群规（有人发 /rules 时显示）</span><textarea className="adm-input" rows={4} value={f.rules} onChange={set("rules")} /></label>
       <Note msg={msg} />
-      <Button kind="primary" disabled={busy} onClick={() => void save()}>保存</Button>
+      <Button kind="primary" disabled={busy} onClick={() => void save()} data-ic="check">保存</Button>
     </div>
   );
 }
@@ -95,7 +95,7 @@ function NewLottery({ groups, onDone }: { groups: Group[]; onDone: () => void })
         <label className="adm-field"><span>进群满多少小时才能参加（0 = 不限）</span><input className="adm-input" inputMode="numeric" value={hours} onChange={(e) => setHours(e.target.value)} /></label>
         <p className="adm-prod-muted">开奖时间和人数至少填一个，两个都填时先到的算。</p>
         <Note msg={msg} />
-        <Button kind="primary" disabled={busy || !chat} onClick={() => void send()}>发到群里</Button>
+        <Button kind="primary" disabled={busy || !chat} onClick={() => void send()} data-ic="send">发到群里</Button>
       </div>
     </Panel>
   );
@@ -151,14 +151,14 @@ export function TgGroupPage() {
               <LinkQr link={link.url} />
               <p className="adm-prod-muted" style={{ marginTop: 8 }}>机器人已经在群里的话，请群主或管理员在群里发 <code>/bind {link.code}</code>。这一页会自动更新。</p>
             </div>
-          ) : <div style={{ marginTop: 14 }}><Button kind="primary" disabled={busy || count >= d.max} onClick={() => void bind()}>{count ? "再绑一个群" : "绑定一个群"}</Button>{count >= d.max ? <p className="adm-prod-muted" style={{ marginTop: 8 }}>一家店最多绑 {d.max} 个群。</p> : null}</div>
+          ) : <div style={{ marginTop: 14 }}><Button kind="primary" disabled={busy || count >= d.max} onClick={() => void bind()} data-ic="key">{count ? "再绑一个群" : "绑定一个群"}</Button>{count >= d.max ? <p className="adm-prod-muted" style={{ marginTop: 8 }}>一家店最多绑 {d.max} 个群。</p> : null}</div>
         ) : null}
       </Panel>
       {d.groups.map((g) => (
         <Panel key={g.chatId} className="mt-4">
           <div className="adm-pay-top">
             <div className="adm-pay-title"><b>{g.title || g.chatId}</b>{g.paused ? <Badge tone="warn">暂停了</Badge> : g.missing ? <Badge tone="warn">缺：{g.missing}</Badge> : <Badge tone="ok">工作中</Badge>}</div>
-            <Button kind="text" size="sm" onClick={() => setDrop(g)}>解绑</Button>
+            <Button kind="text" size="sm" onClick={() => setDrop(g)} data-ic="unlink">解绑</Button>
           </div>
           <p className="adm-pay-about">记录到 {g.members} 人，正在等验证 {g.waiting} 人。{g.missing ? "到群设置里把缺的权限给机器人打开。" : ""}</p>
           <GroupSettings g={g} onDone={refresh} />
@@ -181,7 +181,7 @@ export function TgGroupPage() {
         {d.log.length ? d.log.map((r) => (
           <div key={r.id} className="adm-pay-top" style={{ marginTop: 10 }}>
             <div><b>{r.user_name || r.user_id}</b> {ACTIONS[r.action] ?? r.action}{r.detail ? <span className="adm-prod-muted">：{r.detail}</span> : null}<Account id={r.user_id} username={r.user_username} /><br /><span className="adm-prod-muted">{orderTime(r.at)} · {r.by_name}</span></div>
-            {r.undone_at ? <span className="adm-prod-muted">已撤销</span> : UNDOABLE.has(r.action) && r.user_id && d.available ? <Button kind="text" size="sm" disabled={busy} onClick={() => void run(() => api.adminTgGroupUndo({ id: r.id }))}>撤销</Button> : null}
+            {r.undone_at ? <span className="adm-prod-muted">已撤销</span> : UNDOABLE.has(r.action) && r.user_id && d.available ? <Button kind="text" size="sm" disabled={busy} onClick={() => void run(() => api.adminTgGroupUndo({ id: r.id }))} data-ic="undo">撤销</Button> : null}
           </div>
         )) : <EmptyState text="还没有记录。" />}
       </Panel>

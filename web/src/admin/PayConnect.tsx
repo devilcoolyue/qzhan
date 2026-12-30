@@ -51,7 +51,7 @@ export function PayConnect({ onProducts }: { onProducts: () => void }) {
         if (q.isPending) return <p>正在读取本店的签约渠道…</p>;
         if (!q.data || q.isError)
           return (
-            <button type="button" onClick={() => void q.refetch()}>
+            <button type="button" onClick={() => void q.refetch()} data-ic="refresh">
               未能读取签约渠道，重新加载
             </button>
           );
@@ -72,13 +72,13 @@ export function PayConnect({ onProducts }: { onProducts: () => void }) {
                     </p>
                   </div>
                   {stopping !== r.methodId ? (
-                    <button type="button" onClick={() => setStopping(r.methodId)}>
+                    <button type="button" onClick={() => setStopping(r.methodId)} data-ic="power">
                       停用
                     </button>
                   ) : (
                     <div className="qpc-row">
                       <span>停止新收款？</span>
-                      <button type="button" disabled={busy} onClick={() => void stop(r.methodId)}>
+                      <button type="button" disabled={busy} onClick={() => void stop(r.methodId)} data-ic="power">
                         确认停用
                       </button>
                       <button type="button" onClick={() => setStopping(0)}>
@@ -105,7 +105,7 @@ export function PayConnect({ onProducts }: { onProducts: () => void }) {
                   本店暂无{tab === 2 ? "可接入的第三方网关" : "可直接申请的新渠道"}
                   。可先保存商品，准入条件请问收款机构。
                 </span>
-                <button type="button" onClick={onProducts}>
+                <button type="button" onClick={onProducts} data-ic="bag">
                   去商品页
                 </button>
               </div>
@@ -193,7 +193,7 @@ function ProviderForm({
         <p>请先保存商品并确认获批范围。申请进度以机构官网为准。</p>
       ) : !show && tab === 0 ? (
         <div>
-          <button type="button" onClick={() => setShow(true)}>
+          <button type="button" onClick={() => setShow(true)} data-ic="check">
             已签约，继续连接
           </button>
         </div>
@@ -230,7 +230,7 @@ function ProviderForm({
               className="qpc-primary"
               disabled={busy || !accepted || !specIds.length}
               onClick={() => void run("enable")}
-            >
+             data-ic="bag">
               为 {specIds.length} 件商品开启{title(channel)}
             </button>
           </div>

@@ -45,11 +45,11 @@ export function ProductEnglishAdmin() {
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-[13px] font-bold">{q.data?.keySet ? "翻译密钥：已设置" : "翻译密钥：还没设置"}</span>
           <span className="text-[12px] text-white/50">待翻译 {pending} 条 / 共 {rows.length} 条</span>
-          <button type="button" disabled={busy || !q.data?.keySet} onClick={() => void translateNow()} className="rounded-full px-4 py-2 text-[12px] font-black text-black disabled:opacity-50" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }}>{busy ? "翻译中…" : "现在翻译一批"}</button>
+          <button type="button" disabled={busy || !q.data?.keySet} onClick={() => void translateNow()} className="rounded-full px-4 py-2 text-[12px] font-black text-black disabled:opacity-50" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }} data-ic="globe">{busy ? "翻译中…" : "现在翻译一批"}</button>
         </div>
         <label className="mt-3 block"><span className="text-[11px] font-bold text-white/55">Anthropic API key（只写：保存后不显示；和 AI 客服共用）</span>
           <span className="mt-1 flex gap-2"><input aria-label="Anthropic API key" type="password" autoComplete="off" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)} placeholder="sk-ant-…" className="flex-1 rounded-[12px] border border-white/15 bg-black/40 px-3 py-2 text-[12.5px] text-white" />
-            <button type="button" disabled={!keyDraft.trim()} onClick={() => void saveKey()} className="flex-none rounded-full border px-3 py-1.5 text-[11px] font-bold disabled:opacity-50" style={{ borderColor: GOLD, color: GOLD_HI }}>保存密钥</button></span>
+            <button type="button" disabled={!keyDraft.trim()} onClick={() => void saveKey()} className="flex-none rounded-full border px-3 py-1.5 text-[11px] font-bold disabled:opacity-50" style={{ borderColor: GOLD, color: GOLD_HI }} data-ic="check">保存密钥</button></span>
         </label>
         {msg ? <p className="mt-2 text-[12px] font-semibold" style={{ color: GOLD_HI }}>{msg}</p> : null}
       </div>
@@ -65,7 +65,7 @@ export function ProductEnglishAdmin() {
             </div>
             <p className="mt-1.5 whitespace-pre-wrap text-[12.5px] text-white/70">{r.zh}</p>
             <textarea aria-label={`${r.label} ${FIELD_LABEL[r.field] ?? r.field} 英文`} value={draft[id(r)] ?? r.en} onChange={(e) => setDraft((d) => ({ ...d, [id(r)]: e.target.value }))} rows={r.field === "name" || r.field === "subtitle" ? 1 : 3} placeholder="English（留空 = 自动翻译）" className="mt-2 w-full rounded-[12px] border border-white/15 bg-black/40 px-3 py-2 text-[12.5px] text-white placeholder:text-white/25" />
-            {draft[id(r)] !== undefined && draft[id(r)] !== r.en ? <button type="button" onClick={() => void save(r)} className="mt-2 rounded-full px-4 py-1.5 text-[11.5px] font-black text-black" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }}>保存英文</button> : null}
+            {draft[id(r)] !== undefined && draft[id(r)] !== r.en ? <button type="button" onClick={() => void save(r)} className="mt-2 rounded-full px-4 py-1.5 text-[11.5px] font-black text-black" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }} data-ic="check">保存英文</button> : null}
           </div>
         ))}
       </div>

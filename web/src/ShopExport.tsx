@@ -31,7 +31,7 @@ export function ShopExport() {
       <PanelHead title="导出全部数据" />
       <p className="adm-pay-about">订单、商品、卡密、合作伙伴、批发商、优惠券、法律文书和设置，打包成一个 ZIP：每张表一个 CSV（Excel 能打开），另附一份 JSON。
         卡密是解密后的明文，请妥善保管。只有店主能导出，要再输一次验证器的码；每次导出都记在操作记录里。</p>
-      <div className="adm-pay-actions"><Button kind="primary" disabled={busy} onClick={() => void run()}>{busy ? "正在导出…" : "导出全部数据"}</Button></div>
+      <div className="adm-pay-actions"><Button kind="primary" disabled={busy} onClick={() => void run()} data-ic="down">{busy ? "正在导出…" : "导出全部数据"}</Button></div>
       {msg ? <p aria-live="polite" className="adm-prod-msg" data-ok={msg.startsWith("没有") || msg.startsWith("网络") ? "false" : "true"}>{msg}</p> : null}
     </Panel>
   );

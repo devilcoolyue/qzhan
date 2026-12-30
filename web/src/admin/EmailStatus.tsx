@@ -47,7 +47,7 @@ export function EmailStatus({ instances, usage, defaultTo }: { instances: Inst[]
       </p>
       <div className="adm-mail-test">
         <input className="adm-input" type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder={defaultTo || "你的邮箱"} aria-label="试发到这个邮箱" />
-        <Button kind="outline" size="sm" disabled={busy || !target || !addr} onClick={() => void test()}>{busy ? "正在发…" : "发一封给自己试试"}</Button>
+        <Button kind="outline" size="sm" disabled={busy || !target || !addr} onClick={() => void test()} data-ic="send">{busy ? "正在发…" : "发一封给自己试试"}</Button>
       </div>
       {msg ? <p role={msg.ok ? "status" : "alert"} className="adm-prod-msg" data-ok={msg.ok ? "true" : "false"}>{msg.text}</p> : null}
     </Panel>

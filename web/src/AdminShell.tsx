@@ -58,6 +58,7 @@ export function AdmIcon({ name, className }: { name: string; className?: string 
 
 
 // 外观：跟随系统（默认）/ 深色 / 浅色，存在这台设备上
+const LOOK_ICON: Record<string, string> = { system: "display", obsidian: "moon", porcelain: "sun" };
 const LOOKS: { key: AdminLook; label: string; tip: string }[] = [
   { key: "system", label: "跟随系统", tip: "跟着电脑或手机的深浅色走" },
   { key: "obsidian", label: "深色", tip: "一直用深色" },
@@ -210,17 +211,17 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
   const lookSwitch = (
     <div className="adm-look" role="group" aria-label="后台外观">
       {LOOKS.map((l) => (
-        <button key={l.key} type="button" data-on={look === l.key ? "true" : "false"} aria-pressed={look === l.key} onClick={() => chooseLook(l.key)} className="adm-look-btn">{l.label}</button>
+        <button key={l.key} type="button" data-on={look === l.key ? "true" : "false"} aria-pressed={look === l.key} onClick={() => chooseLook(l.key)} className="adm-look-btn" data-ic={LOOK_ICON[l.key]}>{l.label}</button>
       ))}
     </div>
   );
-  const feeRow = feeCard && allowedPages.has("upgrade") ? <button type="button" onClick={() => go("upgrade")} className="adm-me-row"><span>按单付费</span><small>{feeCard}</small></button> : null;
-  const upgradeRow = upgradeTo && allowedPages.has("upgrade") ? <button type="button" onClick={() => go("upgrade")} className="adm-me-row"><span>升级到{upgradeTo}</span><small>›</small></button> : null;
+  const feeRow = feeCard && allowedPages.has("upgrade") ? <button type="button" onClick={() => go("upgrade")} className="adm-me-row" data-ic="card"><span>按单付费</span><small>{feeCard}</small></button> : null;
+  const upgradeRow = upgradeTo && allowedPages.has("upgrade") ? <button type="button" onClick={() => go("upgrade")} className="adm-me-row" data-ic="bolt"><span>升级到{upgradeTo}</span><small>›</small></button> : null;
   // 店主手册: on the 官网 for a hosted shop's owner, in the source repository for 单店版 (aiqq.io's own admin has no use for it)
-  const guideRow = isHostedShop() ? <a href={guideUrl()} target="_blank" rel="noreferrer" className="adm-me-row"><span>店主手册</span><small>↗</small></a> : null;
-  const shopRow = <a href="#/" className="adm-me-row"><span>看我的店</span><small>↗</small></a>;
+  const guideRow = isHostedShop() ? <a href={guideUrl()} target="_blank" rel="noreferrer" className="adm-me-row" data-ic="book"><span>店主手册</span><small>↗</small></a> : null;
+  const shopRow = <a href="#/" className="adm-me-row" data-ic="eye"><span>看我的店</span><small>↗</small></a>;
   // 单店版: 「由 Q站 搭建」 in the admin too, leading to 关于 (version, copyright, licence: GPL-3.0's Appropriate Legal Notices)
-  const aboutRow = isSelfHosted() && allowedPages.has("upgrade") ? <button type="button" onClick={() => go("upgrade")} className="adm-me-row"><span>关于</span><small>由 Q站 搭建</small></button> : null;
+  const aboutRow = isSelfHosted() && allowedPages.has("upgrade") ? <button type="button" onClick={() => go("upgrade")} className="adm-me-row" data-ic="info"><span>关于</span><small>由 Q站 搭建</small></button> : null;
   const initial = (user.name.trim()[0] ?? shopName.trim()[0] ?? "Q").toUpperCase();
   const me = (
     <>
@@ -230,7 +231,7 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
       </div>
       <div className="adm-me-rows">{feeRow}{upgradeRow}{shopRow}{guideRow}{aboutRow}</div>
       {lookSwitch}
-      <button type="button" onClick={onLogout} className="adm-me-row adm-me-out"><span>退出登录</span></button>
+      <button type="button" onClick={onLogout} className="adm-me-row adm-me-out" data-ic="out"><span>退出登录</span></button>
     </>
   );
 
@@ -264,10 +265,10 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
           <span className="adm-lens" aria-hidden="true" />
           {groups.map((g) => {
             const active = !inMore && g.key === meta.group.key;
-            return <button key={g.key} type="button" onClick={() => goGroup(g.key)} data-on={active ? "true" : "false"} aria-current={active ? "page" : undefined} className="adm-dock-item">{g.title}{g.key === "home" ? null : dot(groupBadge(g.key))}</button>;
+            return <button key={g.key} type="button" onClick={() => goGroup(g.key)} data-on={active ? "true" : "false"} aria-current={active ? "page" : undefined} className="adm-dock-item"><AdmIcon name={g.icon} />{g.title}{g.key === "home" ? null : dot(groupBadge(g.key))}</button>;
           })}
           {/* 更多功能：短菜单以外的都在这一页 */}
-          {short ? <button type="button" onClick={() => go("more")} data-on={inMore ? "true" : "false"} aria-current={inMore ? "page" : undefined} className="adm-dock-item" aria-label="更多功能">更多{dot(moreBadge)}</button> : null}
+          {short ? <button type="button" onClick={() => go("more")} data-on={inMore ? "true" : "false"} aria-current={inMore ? "page" : undefined} className="adm-dock-item" aria-label="更多功能"><AdmIcon name="grid" />更多{dot(moreBadge)}</button> : null}
         </nav>
         <div ref={sideGlass} className="adm-glass adm-dock-side">
           <button type="button" onClick={() => { setMeOpen(false); setSearchOpen(true); }} aria-label="搜索功能" data-tip="搜索功能  ⌘K"><AdmIcon name="search" /></button>
@@ -326,9 +327,9 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
             {/* 手机底栏放不下的几组 */}
             <div className="adm-me-rows adm-me-groups">
               {groups.filter((g) => !phoneBar.some((b) => b.group === g.key)).map((g) => (
-                <button key={g.key} type="button" onClick={() => goGroup(g.key)} className="adm-me-row"><span>{g.title}</span>{dot(groupBadge(g.key))}<small>›</small></button>
+                <button key={g.key} type="button" onClick={() => goGroup(g.key)} className="adm-me-row"><AdmIcon name={g.icon} /><span>{g.title}</span>{dot(groupBadge(g.key))}<small>›</small></button>
               ))}
-              {short ? <button type="button" onClick={() => go("more")} className="adm-me-row"><span>更多功能</span>{dot(moreBadge)}<small>›</small></button> : null}
+              {short ? <button type="button" onClick={() => go("more")} className="adm-me-row"><AdmIcon name="grid" /><span>更多功能</span>{dot(moreBadge)}<small>›</small></button> : null}
             </div>
             {me}
           </div>

@@ -97,7 +97,7 @@ function SessionForm({ code, look, again, onDone }: { code: string; look: Look; 
         </>
       ) : <div style={{ height: 20 }} />}
       {msg ? <div style={{ marginBottom: 14 }}><Note tone="red" role="alert">{msg}</Note></div> : null}
-      <Primary disabled={busy} onClick={() => void submit()}>{busy ? tz("正在提交…") : again ? tz("用这张码再试一次") : tz("开始开通")}</Primary>
+      <Primary disabled={busy} onClick={() => void submit()} data-ic="bolt">{busy ? tz("正在提交…") : again ? tz("用这张码再试一次") : tz("开始开通")}</Primary>
     </>
   );
 }
@@ -128,7 +128,7 @@ function Captcha({ code }: { code: string }) {
     if (l && Date.parse(l.expiresAt || "") > Date.now() + 5000) { window.open(l.url, "_blank", "noopener,noreferrer"); setMsg(tz("验证页面已打开。完成后我们会继续办理，这里不用刷新。")); }
     else void load(true);
   };
-  return <div style={{ marginTop: 20 }}><Primary disabled={busy} onClick={open}>{busy ? tz("正在准备验证入口…") : tz("完成人机验证")}</Primary>{msg ? <Note tone="gold">{msg}</Note> : null}</div>;
+  return <div style={{ marginTop: 20 }}><Primary disabled={busy} onClick={open} data-ic="shield">{busy ? tz("正在准备验证入口…") : tz("完成人机验证")}</Primary>{msg ? <Note tone="gold">{msg}</Note> : null}</div>;
 }
 
 function Progress({ code, look, onChanged }: { code: string; look: Look; onChanged: () => void }) {
@@ -208,7 +208,7 @@ export function RedeemStart({ name, buy, typed, onType, busy = false, msg = "", 
         <GlassCard size="hero" busy={busy}>
           <div className="rc-face-row"><span className="rc-kind">{tz("会员兑换卡")}</span><span className="rc-small">{name}</span></div>
           <input aria-label={tz("兑换码")} className="rc-code" value={typed} onChange={(e) => onType(tidy(e.target.value))} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="GPT-XXXX-XXXX-XXXX-XXXX" />
-          <div className="rc-face-row"><span className="rc-small">{tz("付款后拿到的兑换码")}</span><button type="submit" className="rc-btn" disabled={busy}>{busy ? tz("正在核对…") : tz("下一步")}</button></div>
+          <div className="rc-face-row"><span className="rc-small">{tz("付款后拿到的兑换码")}</span><button type="submit" className="rc-btn" disabled={busy} data-ic-end="right">{busy ? tz("正在核对…") : tz("下一步")}</button></div>
         </GlassCard>
       </form>
       <div className="rc-under">
@@ -306,7 +306,7 @@ export function RedeemPage() {
                 <span className="rc-state" data-on={state[1]}><i aria-hidden />{state[0]}</span>
               </div>
             </GlassCard>
-            <button type="button" onClick={() => reset(true)} className="rc-swap rc-link">{tz("换一张兑换码")}</button>
+            <button type="button" onClick={() => reset(true)} className="rc-swap rc-link" data-ic="refresh">{tz("换一张兑换码")}</button>
           </div>
           <div>
             {look.state === "unused" ? (

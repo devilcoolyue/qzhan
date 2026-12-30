@@ -46,8 +46,8 @@ export function BrandCoverUpload({ brandId }: { brandId: number }) {
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1"><p className="text-[12.5px] font-black text-white">商品主图（可以是 GIF 动图）</p><p className="mt-0.5 text-[11px] text-white/45">显示在商品列表和商品页最上面；PNG / JPG / WebP / GIF，最多 3MB，建议横图，比如 1280×720</p></div>
         <input ref={input} aria-label="选择商品主图" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => void upload(e.target.files?.[0])} />
-        <button type="button" disabled={busy} onClick={() => input.current?.click()} className="rounded-full border border-white/20 px-4 py-2 text-[12px] font-black text-white disabled:opacity-40">{busy ? "处理中…" : cover ? "换一张" : "上传主图"}</button>
-        {cover ? <button type="button" disabled={busy} onClick={() => void clear()} className="rounded-full border border-red-400/40 px-4 py-2 text-[12px] font-bold text-red-300 disabled:opacity-40">去掉</button> : null}
+        <button type="button" disabled={busy} onClick={() => input.current?.click()} className="rounded-full border border-white/20 px-4 py-2 text-[12px] font-black text-white disabled:opacity-40" data-ic="image">{busy ? "处理中…" : cover ? "换一张" : "上传主图"}</button>
+        {cover ? <button type="button" disabled={busy} onClick={() => void clear()} className="rounded-full border border-red-400/40 px-4 py-2 text-[12px] font-bold text-red-300 disabled:opacity-40" data-ic="ban">去掉</button> : null}
       </div>
       {cover ? <img src={cover} alt="商品主图预览" className="mt-3 max-h-48 w-full rounded-[12px] object-cover" /> : null}
       {msg ? <p aria-live="polite" className="mt-2 text-[11.5px] text-white/70">{msg}</p> : null}

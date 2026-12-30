@@ -37,7 +37,7 @@ export function KeyLoginSunsetCard() {
       <p className="mt-1 text-[12px] leading-relaxed text-[#aeaeb2]">从这天起（北京时间 0 点），合作伙伴和批发商不能再用密钥登录网页，只能用账号 + 密码 + 验证器。还没设密码的人，第一次登录时仍可以用旧密钥当密码；批发商的接口调用不受影响。留空 = 不停用。</p>
       <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <label className="block"><span className="adm-label">停用日期</span><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="2026-11-06" inputMode="numeric" aria-label="伙伴密钥登录停用日期" className="adm-input mt-1.5 w-[160px]" /></label>
-        <button type="submit" disabled={busy || settingsQ.isPending || draft.trim() === current} className="adm-btn-primary jelly-press">保存</button>
+        <button type="submit" disabled={busy || settingsQ.isPending || draft.trim() === current} className="adm-btn-primary jelly-press" data-ic="check">保存</button>
       </form>
       {msg ? <p role="status" className={msg.ok ? "mt-3 text-[12.5px] font-semibold text-[#86efac]" : "adm-alert mt-3"}>{msg.text}</p> : null}
     </section>
@@ -83,11 +83,11 @@ export function LoginSecurityCard({ sessionLogin, sessionExpiresAt }: { sessionL
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => toggle("password")} data-on={panel === "password"} className="adm-btn-ghost jelly-press">设登录密码</button>
-        <button type="button" onClick={() => toggle("owner-totp")} className="adm-btn-ghost jelly-press">换手机，重绑我的验证器</button>
-        <button type="button" onClick={() => toggle("partner-totp")} className="adm-btn-ghost jelly-press">重置合作伙伴 / 批发商的验证器</button>
-        <button type="button" disabled={busy} onClick={async () => { if (await confirmBox("所有人（包括你自己、合作伙伴、批发商）都会被退出，要重新登录。确定吗？")) void run(authAdminLogoutAll, "已让所有人退出登录。你也要重新登录一次。"); }} className="adm-btn-ghost jelly-press">让所有人重新登录</button>
-        {sessionLogin ? <button type="button" disabled={busy} onClick={async () => { if (await confirmBox("你在其他电脑、手机上的登录都会被退出。确定吗？")) void run(async () => ({ ok: await authLogoutAll(), reason: "" }), "你在其他设备上的登录都已退出。"); }} className="adm-btn-ghost jelly-press">退出我在其他设备的登录</button> : null}
+        <button type="button" onClick={() => toggle("password")} data-on={panel === "password"} className="adm-btn-ghost jelly-press" data-ic="key">设登录密码</button>
+        <button type="button" onClick={() => toggle("owner-totp")} className="adm-btn-ghost jelly-press" data-ic="key">换手机，重绑我的验证器</button>
+        <button type="button" onClick={() => toggle("partner-totp")} className="adm-btn-ghost jelly-press" data-ic="refresh">重置合作伙伴 / 批发商的验证器</button>
+        <button type="button" disabled={busy} onClick={async () => { if (await confirmBox("所有人（包括你自己、合作伙伴、批发商）都会被退出，要重新登录。确定吗？")) void run(authAdminLogoutAll, "已让所有人退出登录。你也要重新登录一次。"); }} className="adm-btn-ghost jelly-press" data-ic="refresh">让所有人重新登录</button>
+        {sessionLogin ? <button type="button" disabled={busy} onClick={async () => { if (await confirmBox("你在其他电脑、手机上的登录都会被退出。确定吗？")) void run(async () => ({ ok: await authLogoutAll(), reason: "" }), "你在其他设备上的登录都已退出。"); }} className="adm-btn-ghost jelly-press" data-ic="out">退出我在其他设备的登录</button> : null}
       </div>
 
       {panel === "password" ? (
@@ -95,7 +95,7 @@ export function LoginSecurityCard({ sessionLogin, sessionExpiresAt }: { sessionL
           <label className="block sm:col-span-2"><span className="adm-label">所有者密钥（证明是你）</span><input value={ownerKey} onChange={(e) => setOwnerKey(e.target.value)} type="password" autoComplete="off" className="adm-input mt-1.5 w-full" /></label>
           <label className="block"><span className="adm-label">新登录密码（至少 10 位）</span><input value={pw} onChange={(e) => setPw(e.target.value)} type="password" autoComplete="new-password" className="adm-input mt-1.5 w-full" /></label>
           <label className="block"><span className="adm-label">再输一次</span><input value={pw2} onChange={(e) => setPw2(e.target.value)} type="password" autoComplete="new-password" className="adm-input mt-1.5 w-full" /></label>
-          <button type="submit" disabled={busy || !ownerKey.trim()} className="adm-btn-primary jelly-press sm:col-span-2">保存登录密码</button>
+          <button type="submit" disabled={busy || !ownerKey.trim()} className="adm-btn-primary jelly-press sm:col-span-2" data-ic="check">保存登录密码</button>
         </form>
       ) : null}
 
@@ -104,7 +104,7 @@ export function LoginSecurityCard({ sessionLogin, sessionExpiresAt }: { sessionL
           <p className="text-[12px] leading-relaxed text-[#aeaeb2] sm:col-span-2">手机丢了或换了：用所有者密钥证明是你，旧验证器作废，下次登录重新绑。</p>
           <label className="block"><span className="adm-label">所有者密钥</span><input value={ownerKey} onChange={(e) => setOwnerKey(e.target.value)} type="password" autoComplete="off" className="adm-input mt-1.5 w-full" /></label>
           <label className="block"><span className="adm-label">再输一次</span><input value={ownerKey2} onChange={(e) => setOwnerKey2(e.target.value)} type="password" autoComplete="off" className="adm-input mt-1.5 w-full" /></label>
-          <button type="submit" disabled={busy || !ownerKey.trim()} className="adm-btn-primary jelly-press sm:col-span-2">作废旧验证器</button>
+          <button type="submit" disabled={busy || !ownerKey.trim()} className="adm-btn-primary jelly-press sm:col-span-2" data-ic="ban">作废旧验证器</button>
         </form>
       ) : null}
 
@@ -118,7 +118,7 @@ export function LoginSecurityCard({ sessionLogin, sessionExpiresAt }: { sessionL
           <label className="block"><span className="adm-label">编号（列表里的 #数字）</span><input value={whoId} onChange={(e) => setWhoId(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className="adm-input mt-1.5 w-full" /></label>
           <label className="block"><span className="adm-label">原因（会记进操作记录）</span><input value={resetReason} onChange={(e) => setResetReason(e.target.value)} placeholder="例：换了手机" className="adm-input mt-1.5 w-full" /></label>
           <label className="flex items-center gap-2 text-[12.5px] sm:col-span-2"><input type="checkbox" checked={alsoPassword} onChange={(e) => setAlsoPassword(e.target.checked)} className="h-4 w-4" />连密码一起重置（TA 忘了密码时勾上）</label>
-          <button type="submit" disabled={busy || !whoId} className="adm-btn-primary jelly-press sm:col-span-2">重置{who === "agent" ? "合作伙伴" : "批发商"}的验证器</button>
+          <button type="submit" disabled={busy || !whoId} className="adm-btn-primary jelly-press sm:col-span-2" data-ic="refresh">重置{who === "agent" ? "合作伙伴" : "批发商"}的验证器</button>
         </form>
       ) : null}
 

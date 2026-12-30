@@ -54,12 +54,12 @@ export function ReferralAdmin() {
             <p className="mt-1 text-[12px] text-white/55">关着时前台没有入口、不记点击、不算提成，和以前完全一样。</p>
             {data && data.faqMissing > 0 ? (
               <p className="mt-1 text-[12px] text-amber-200">AI 客服还不会回答推广员的问题（{data.faqMissing} 条问答没加）。打开推广员那天点这里：
-                <button type="button" disabled={busy} className={`${btn} ml-1`} onClick={() => void run(() => api.adminReferralAddFaq({}).then((r) => ({ ok: r.ok, reason: r.reason })), "推广员问答已加进 AI 客服")}>加进 AI 客服问答</button>
+                <button type="button" disabled={busy} className={`${btn} ml-1`} onClick={() => void run(() => api.adminReferralAddFaq({}).then((r) => ({ ok: r.ok, reason: r.reason })), "推广员问答已加进 AI 客服")} data-ic="plus">加进 AI 客服问答</button>
               </p>
             ) : null}
           </div>
           <button type="button" disabled={busy || !data} className={data?.enabled ? btn : goldBtn} style={data?.enabled ? undefined : gold} onClick={() => setAsk({ title: data?.enabled ? "关掉推广员" : "打开推广员", consequence: data?.enabled ? "前台的「成为推广员」马上消失；已经记下的提成照常结算。" : "打开后前台马上能看到「成为推广员」。", confirmLabel: data?.enabled ? "关掉" : "打开", reversible: true,
-            run: () => void run(() => api.adminUpdateSetting({ key: "referral_enabled", value: data?.enabled ? "0" : "1" }), "开关已改") })}>{data?.enabled ? "关掉" : "打开"}</button>
+            run: () => void run(() => api.adminUpdateSetting({ key: "referral_enabled", value: data?.enabled ? "0" : "1" }), "开关已改") })} data-ic="power">{data?.enabled ? "关掉" : "打开"}</button>
         </div>
         <SettingsGrid onSaved={refresh} />
       </section>
@@ -72,7 +72,7 @@ export function ReferralAdmin() {
             <p className="text-[15px] font-black">每周打款清单 {list ? `· ${list.weekKey}` : ""}</p>
             <p className="mt-1 text-[12px] text-white/55">点「生成 / 更新」把可结算的钱放进本周清单（不满最低额的滚到下周，超过每周上限的要你确认）。你自己用支付宝或 USDT 转账后，点那一行的「已打款」，推广员会收到邮件。抽奖现金以后也进这张清单。</p>
           </div>
-          <button type="button" disabled={busy} className={goldBtn} style={gold} onClick={() => void run(async () => { const r = await api.adminBuildPayoutList({}); setSkipped(r.skipped ?? []); return r; }, "清单已更新")}>生成 / 更新本周清单</button>
+          <button type="button" disabled={busy} className={goldBtn} style={gold} onClick={() => void run(async () => { const r = await api.adminBuildPayoutList({}); setSkipped(r.skipped ?? []); return r; }, "清单已更新")} data-ic="refresh">生成 / 更新本周清单</button>
         </div>
         {list && list.lines.length === 0 ? <p className="mt-3 text-[12.5px] text-white/55">本周清单是空的。</p> : null}
         <div className="mt-3 space-y-2">
@@ -87,13 +87,13 @@ export function ReferralAdmin() {
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-amber-200">
                   超过每周上限，另有 {yuan(l.heldFen)} 等你确认（不确认就顺延到下周）
                   <button type="button" disabled={busy || l.status === "paid"} className={btn} onClick={() => setAsk({ title: "这周多打一些", consequence: `这周多打 ${yuan(l.heldFen)} 给 ${l.name}（超过每周上限的部分）。`, confirmLabel: "一起打", reversible: false,
-                    run: () => void run(() => api.adminConfirmPayoutOverCap({ settlementId: l.settlementId, payeeKind: l.payeeKind, payeeId: l.payeeId }).then((r) => ({ ok: r.ok, reason: r.reason })), "已加入本周") })}>确认这周一起打</button>
+                    run: () => void run(() => api.adminConfirmPayoutOverCap({ settlementId: l.settlementId, payeeKind: l.payeeKind, payeeId: l.payeeId }).then((r) => ({ ok: r.ok, reason: r.reason })), "已加入本周") })} data-ic="check">确认这周一起打</button>
                 </div>
               ) : null}
               <div className="mt-2 flex items-center justify-between gap-2 text-[12px]">
                 <span className="text-white/55">{l.status === "paid" ? `已打款 ${day(l.paidAt)}` : "待打款"}</span>
                 {l.status !== "paid" ? <button type="button" disabled={busy || l.cnyFen <= 0} className={goldBtn} style={gold} onClick={() => setAsk({ title: "记为已打款", consequence: `确认已经把 ${yuan(l.cnyFen)} 转给 ${l.name} 了？点了就记为已打款，并发邮件通知他。`, confirmLabel: "已打款", reversible: false,
-                  run: () => void run(() => api.adminMarkPayoutLinePaid({ settlementId: l.settlementId, payeeKind: l.payeeKind, payeeId: l.payeeId, note: "" }), "已记为打款") })}>已打款</button> : null}
+                  run: () => void run(() => api.adminMarkPayoutLinePaid({ settlementId: l.settlementId, payeeKind: l.payeeKind, payeeId: l.payeeId, note: "" }), "已记为打款") })} data-ic="card">已打款</button> : null}
               </div>
             </div>
           ))}
@@ -128,9 +128,9 @@ export function ReferralAdmin() {
                   <td className="space-x-1 whitespace-nowrap">
                     <button type="button" className={btn} onClick={() => setDetail(detail === p.id ? null : p.id)}>{detail === p.id ? "收起" : "订单"}</button>
                     {p.status === "frozen"
-                      ? <button type="button" disabled={busy} className={btn} onClick={() => void run(() => api.adminSetPromoterStatus({ id: p.id, status: "active", reason: "" }), "已恢复")}>恢复</button>
+                      ? <button type="button" disabled={busy} className={btn} onClick={() => void run(() => api.adminSetPromoterStatus({ id: p.id, status: "active", reason: "" }), "已恢复")} data-ic="undo">恢复</button>
                       : <button type="button" disabled={busy} className={btn} onClick={() => setAsk({ title: `停用推广员 ${p.name || p.id}`, consequence: "他的推广链接马上失效，没打款的提成先冻结；会发邮件告诉他原因。", confirmLabel: "停用", danger: true, reversible: true, fields: [{ key: "why", label: "停用原因（会写进邮件）" }],
-                        run: (v) => void run(() => api.adminSetPromoterStatus({ id: p.id, status: "frozen", reason: v.why!.trim() }), "已停用") })}>停用</button>}
+                        run: (v) => void run(() => api.adminSetPromoterStatus({ id: p.id, status: "frozen", reason: v.why!.trim() }), "已停用") })} data-ic="power">停用</button>}
                     <button type="button" disabled={busy} className={btn} onClick={() => setAsk({ title: `调整 ${p.name || p.id} 的提成`, consequence: "加钱写正数，扣钱写负数（例如 -20）。会记进操作记录。", confirmLabel: "调整", reversible: true, fields: [{ key: "amount", label: "金额（元）", placeholder: "例如 -20", numeric: true }, { key: "note", label: "原因" }],
                       run: (v) => { const n = Number(v.amount); const note = (v.note ?? "").trim(); if (Number.isFinite(n) && n !== 0 && note.length >= 2) void run(() => api.adminAdjustPromoter({ id: p.id, amountYuan: n, note }), "已调整"); else setMsg("金额或原因不对，没有调整"); } })}>调整</button>
                     {p.status === "frozen" ? <button type="button" disabled={busy} className={btn} onClick={() => setAsk({ title: "不发放没打款的提成", consequence: `${p.name || p.id} 还没打款的提成作废，不再发放。`, confirmLabel: "不发放", danger: true, reversible: false, fields: [{ key: "note", label: "原因（至少两个字）" }],
@@ -173,7 +173,7 @@ function SettingsGrid({ onSaved }: { onSaved: () => void }) {
             <span className="text-white/60">{r.label}（现在 {current[r.key] ?? "…"}{r.unit}）</span>
             <div className="flex gap-1">
               <input value={vals[r.key] ?? ""} onChange={(e) => setVals((x) => ({ ...x, [r.key]: e.target.value }))} inputMode="decimal" className={input} placeholder={String(current[r.key] ?? "")} />
-              <button type="button" className={`${btn} mt-1`} onClick={() => void save(r.key)}>存</button>
+              <button type="button" className={`${btn} mt-1 whitespace-nowrap`} onClick={() => void save(r.key)} data-ic="check">存</button>
             </div>
           </label>
         ))}
@@ -223,7 +223,7 @@ function CreatePromoter({ onDone }: { onDone: () => void }) {
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="称呼（可不填）" className={input} />
         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="备注（为什么手动开）" className={input} />
       </div>
-      <button type="button" disabled={!email.trim()} className={`${goldBtn} mt-2`} style={gold} onClick={() => void create()}>开通</button>
+      <button type="button" disabled={!email.trim()} className={`${goldBtn} mt-2`} style={gold} onClick={() => void create()} data-ic="bolt">开通</button>
       {msg ? <p className="mt-2 text-amber-200">{msg}</p> : null}
     </details>
   );

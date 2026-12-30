@@ -29,6 +29,12 @@ const PLAIN: Partial<Record<AdminPage, string>> = {
   providerdash: "接的货源平台成功了多少单、花了多少钱",
   flows: "要分几步发货的商品，每一步做什么。一般不用动",
 };
+/** one line icon per page (icons.css) */
+const PAGE_ICON: Partial<Record<AdminPage, string>> = {
+  coupons: "ticket", banners: "image", share: "link", promoters: "gift", agents: "users", settlements: "money", wholesalers: "truck", sourcedproducts: "box",
+  telegram: "send", email: "mail", tggroup: "users", terms: "edit", aisupport: "chat", aihosting: "spark", blacklist: "shield", system: "key", audit: "clock", export: "down",
+  fulllib: "truck", providerdash: "chart", flows: "list",
+};
 export function MorePage({ allowed, badges, onGo, upgradeTo }: {
   /** the pages this viewer may open (adminPages.ts visiblePages) */
   allowed: ReadonlySet<string>;
@@ -48,7 +54,7 @@ export function MorePage({ allowed, badges, onGo, upgradeTo }: {
             {s.pages.map((p) => {
               const n = badges[p.key as AdminPage] ?? 0;
               return (
-                <button key={p.key} type="button" className="adm-morepage-card" onClick={() => onGo(p.key as AdminPage)}>
+                <button key={p.key} type="button" className="adm-morepage-card" data-ic={PAGE_ICON[p.key as AdminPage] ?? "grid"} onClick={() => onGo(p.key as AdminPage)}>
                   <b>{p.label}{n ? <span className="adm-badge" aria-label={`${n} 项要处理`}>{n}</span> : null}</b>
                   <span>{PLAIN[p.key as AdminPage] ?? p.desc}</span>
                   <em aria-hidden="true">›</em>
@@ -61,7 +67,7 @@ export function MorePage({ allowed, badges, onGo, upgradeTo }: {
       {sections.length === 0 ? <p className="adm-morepage-none">你的套餐现在没有别的功能要设置。</p> : null}
       <div className="adm-morepage-foot">
         <span>没找到想要的？点放大镜搜名字，或者看店主手册。</span>
-        <a className="adm-b jelly-press" data-kind="outline" data-size="sm" href={guideUrl()} target="_blank" rel="noreferrer">店主手册</a>
+        <a className="adm-b jelly-press" data-kind="outline" data-size="sm" href={guideUrl()} target="_blank" rel="noreferrer" data-ic="book">店主手册</a>
         {upgradeTo && allowed.has("upgrade") ? <Button kind="text" size="sm" onClick={() => onGo("upgrade")}>看看{upgradeTo}多了什么 ›</Button> : null}
       </div>
     </div>

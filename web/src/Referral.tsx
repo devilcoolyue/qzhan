@@ -237,7 +237,7 @@ export function PromoterJoinPage() {
             <span className="adm-label">{L("邮箱", "Email")}</span>
             <div className="mt-1.5 flex gap-2">
               <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" className="adm-input w-full" placeholder="you@example.com" />
-              <button type="button" onClick={() => void sendCode()} disabled={busy || Date.now() - sentAt < 60_000} className="adm-btn-ghost jelly-press flex-none">{sentAt ? L("重新发送", "Resend") : L("发验证码", "Send code")}</button>
+              <button type="button" onClick={() => void sendCode()} disabled={busy || Date.now() - sentAt < 60_000} className="adm-btn-ghost jelly-press flex-none" data-ic="send">{sentAt ? L("重新发送", "Resend") : L("发验证码", "Send code")}</button>
             </div>
           </label>
           <label className="mt-3 block">
@@ -261,7 +261,7 @@ export function PromoterJoinPage() {
             <span>{L("我已年满 18 周岁，已阅读并同意", "I am 18 or older and I have read and agree to the ")}{legalLink("referral", "推广员协议", "Referral Agreement")}{L("", ", ")}{legalLink("terms", "服务条款", "Terms of Service")}{L("", " and ")}{legalLink("privacy", "隐私政策", "Privacy Policy")}{L("。", ".")}</span>
           </label>
           {msg ? <p role="alert" className="adm-alert mt-3">{msg}</p> : null}
-          <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full">{busy ? L("请稍候…", "Please wait…") : L("开通推广员", "Open my referral account")}</button>
+          <button type="submit" disabled={busy} className="adm-btn-primary jelly-press mt-4 w-full" data-ic="bolt">{busy ? L("请稍候…", "Please wait…") : L("开通推广员", "Open my referral account")}</button>
           <p className="mt-3 text-center text-[12px] text-[#a1a1a6]">{L("已经注册过？", "Already signed up? ")}<a href="#/partner/promoter" className="underline">{L("去登录", "Sign in")}</a></p>
         </form>
       ) : null}
@@ -306,9 +306,9 @@ export function PromoterPortalPage() {
             <p className="adm-eyebrow">{L(`推广编号 ${me.code}`, `Referral code ${me.code}`)}</p>
             <div className="mt-2 flex items-center gap-2">
               <code className="adm-code flex-1 break-all">{me.link}</code>
-              <button type="button" onClick={() => void copy(me.link, "link")} className="adm-btn-ghost jelly-press flex-none">{copied === "link" ? L("已复制", "Copied") : L("复制链接", "Copy link")}</button>
+              <button type="button" onClick={() => void copy(me.link, "link")} className="adm-btn-ghost jelly-press flex-none" data-ic="copy">{copied === "link" ? L("已复制", "Copied") : L("复制链接", "Copy link")}</button>
             </div>
-            <button type="button" onClick={() => void copy(L(`AI 会员代充、卡密自动发货，我一直在用：${me.link}`, `AI memberships and gift codes, delivered automatically. I use it: ${me.link}`), "text")} className="adm-btn-ghost jelly-press mt-2 w-full">{copied === "text" ? L("已复制", "Copied") : L("一键复制推荐文案", "Copy a ready-made message")}</button>
+            <button type="button" onClick={() => void copy(L(`AI 会员代充、卡密自动发货，我一直在用：${me.link}`, `AI memberships and gift codes, delivered automatically. I use it: ${me.link}`), "text")} className="adm-btn-ghost jelly-press mt-2 w-full" data-ic="copy">{copied === "text" ? L("已复制", "Copied") : L("一键复制推荐文案", "Copy a ready-made message")}</button>
             {shareOn ? (
               <div className="mt-3 flex items-center gap-3">
                 <QrImage text={me.link} size={132} label={L("推广链接二维码", "QR code of your link")} />
@@ -347,7 +347,7 @@ export function PromoterPortalPage() {
 
           <PayoutAccountCard me={me} L={L} onSaved={() => void load()} />
           <div className="mt-5 flex justify-center gap-4 text-[12.5px] text-[#a1a1a6]">
-            <button type="button" onClick={async () => { await authLogout(); window.location.hash = "#/partner/promoter"; }} className="underline">{L("退出登录", "Sign out")}</button>
+            <button type="button" onClick={async () => { await authLogout(); window.location.hash = "#/partner/promoter"; }} className="underline" data-ic="out">{L("退出登录", "Sign out")}</button>
             <a href="#/" className="underline">{L("回到商城", "Back to the shop")}</a>
           </div>
         </>
@@ -394,7 +394,7 @@ function PayoutAccountCard({ me, L, onSaved }: { me: MeData; L: (zh: string, en:
       </div>
       <p className="mt-2 text-[11.5px] text-[#a1a1a6]">{L("为了安全，修改 24 小时后才生效，期间仍用原来的账号，并会发邮件通知你。", "For safety, a change takes effect after 24 hours (the old account is used until then) and we email you.")}</p>
       {msg ? <p role="alert" className="adm-alert mt-3">{msg}</p> : null}
-      <button type="button" onClick={() => void save()} disabled={busy || !account.trim()} className="adm-btn-primary jelly-press mt-3 w-full">{busy ? L("请稍候…", "Please wait…") : L("保存收款账号", "Save payout account")}</button>
+      <button type="button" onClick={() => void save()} disabled={busy || !account.trim()} className="adm-btn-primary jelly-press mt-3 w-full" data-ic="check">{busy ? L("请稍候…", "Please wait…") : L("保存收款账号", "Save payout account")}</button>
     </div>
   );
 }

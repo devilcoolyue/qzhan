@@ -51,8 +51,8 @@ function AiRequestsPanel() {
               <p className="mt-1 whitespace-pre-wrap break-words text-[12px] leading-relaxed text-white/60">它说的理由：{r.reason}</p>
               <p className="mt-1 text-[11px] text-white/45">{r.by} · {fmtTime(r.createdAt)} · {r.kindLabel}</p>
               <div className="mt-2 flex gap-2">
-                <button type="button" disabled={!!busy} onClick={() => void decide(r.id, true, r.summary, r.kind)} className="adm-btn-primary jelly-press">{busy === r.id ? "处理中…" : "同意"}</button>
-                <button type="button" disabled={!!busy} onClick={() => void decide(r.id, false, r.summary, r.kind)} className="rounded-full border border-white/25 px-3 py-1.5 text-[11.5px] font-bold text-white/85">拒绝</button>
+                <button type="button" disabled={!!busy} onClick={() => void decide(r.id, true, r.summary, r.kind)} className="adm-btn-primary jelly-press" data-ic="check">{busy === r.id ? "处理中…" : "同意"}</button>
+                <button type="button" disabled={!!busy} onClick={() => void decide(r.id, false, r.summary, r.kind)} className="rounded-full border border-white/25 px-3 py-1.5 text-[11.5px] font-bold text-white/85" data-ic="ban">拒绝</button>
               </div>
             </li>
           ))}
@@ -83,8 +83,8 @@ function CopyField({ title, text, secret, long }: { title: string; text: string;
       <div>
         {long ? <textarea rows={3} aria-label={title} className="adm-input" value={text} readOnly onFocus={e => e.target.select()} />
           : <input aria-label={title} className="adm-input" type={secret && !show ? "password" : "text"} autoComplete="off" value={text} readOnly onFocus={e => e.target.select()} />}
-        {secret && <Button size="sm" onClick={() => setShow(v => !v)}>{show ? "隐藏" : "显示"}</Button>}
-        <Button size="sm" kind={secret ? "primary" : "outline"} onClick={() => void copy()}>复制{secret ? "密钥" : ""}</Button>
+        {secret && <Button size="sm" onClick={() => setShow(v => !v)} data-ic="eye">{show ? "隐藏" : "显示"}</Button>}
+        <Button size="sm" kind={secret ? "primary" : "outline"} onClick={() => void copy()} data-ic="copy">复制{secret ? "密钥" : ""}</Button>
       </div>
       {result && <small role="status">{result}</small>}
     </div>
@@ -173,8 +173,8 @@ export function AiOperatorKeysCard() {
             <ConnectionHelp readOnly={created.readOnly} secret={created.key} />
             <div className="adm-connect-line">
               <span role="status">{current?.disabled || current?.revoked ? "这把密钥已停用" : current?.lastUsedAt ? "已收到连接请求，去 AI 里查看待办结果。" : "还没收到连接请求，接好后这里会自动更新。"}</span>
-              <Button onClick={refresh} size="sm">检查连接</Button>
-              <Button kind="primary" onClick={() => setCreated(null)}>收起并隐藏密钥</Button>
+              <Button onClick={refresh} size="sm" data-ic="pulse">检查连接</Button>
+              <Button kind="primary" onClick={() => setCreated(null)} data-ic="eyeoff">收起并隐藏密钥</Button>
             </div>
           </> : <form onSubmit={e => { e.preventDefault(); void create(); }}>
             <h3>你想让 AI 做什么？</h3>
@@ -191,7 +191,7 @@ export function AiOperatorKeysCard() {
                 <label className="adm-field"><span>只允许这些 IP（可选，逗号隔开）</span><input className="adm-input" maxLength={1000} value={ipAllowlist} onChange={e => setIpAllowlist(e.target.value)} /></label>
               </div>
             </details>
-            <div><Button kind="primary" type="submit" disabled={busy}>{busy ? "处理中…" : access === "read" ? "创建只读密钥" : "创建运营密钥"}</Button></div>
+            <div><Button kind="primary" type="submit" disabled={busy} data-ic="key">{busy ? "处理中…" : access === "read" ? "创建只读密钥" : "创建运营密钥"}</Button></div>
           </form>}
         </Panel>}
       {keys.length > 0 && <Panel>
@@ -204,7 +204,7 @@ export function AiOperatorKeysCard() {
             <div><b>{k.name}</b> <Badge tone={k.readOnly ? "plain" : "warn"}>{k.readOnly ? "只看" : "可运营"}</Badge> <Badge tone={state === "已使用" ? "ok" : "plain"}>{state}</Badge>
               <p>{k.prefix}… · 今天 {k.usedToday}/{k.dailyCap} 次 · {k.lastUsedAt ? "上次使用 " + fmtTime(k.lastUsedAt) + " · " : ""}{fmtDate(k.expiresAt)}{k.expiresAt ? " 到期" : ""}{k.ipAllowlist ? " · IP " + k.ipAllowlist : ""}</p>
             </div>
-            {!k.revoked && !expired && <Button size="sm" disabled={busy} kind={k.disabled ? "outline" : "danger"} onClick={() => void toggle(k.id, !k.disabled)}>{k.disabled ? "重新启用" : "一键停用"}</Button>}
+            {!k.revoked && !expired && <Button size="sm" disabled={busy} kind={k.disabled ? "outline" : "danger"} onClick={() => void toggle(k.id, !k.disabled)} data-ic="power">{k.disabled ? "重新启用" : "一键停用"}</Button>}
           </div>;
         })}
         {!created && <details><summary>已有密钥，查看连接方法和示例</summary><ConnectionHelp readOnly={keys.every(k => k.readOnly || k.disabled || k.revoked)} /></details>}

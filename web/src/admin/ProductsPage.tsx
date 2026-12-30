@@ -360,7 +360,7 @@ export function ProductsPage({ lite, bbpayOn, collectOn, onOpenLegacy, guided }:
         {catList.length > 1 || ed.newCategory ? <details><summary>商品分类 · {ed.newCategory || catList.find(c => c.id === ed.categoryId)?.name}</summary>{categoryField}</details> : null}
         {msg && <p role={msg.ok ? "status" : "alert"} className="adm-prod-msg" data-ok={msg.ok}>{msg.ok ? "已保存，正在检查商品和库存…" : msg.text}</p>}
         <div className="adm-start-actions">
-          <Button kind="primary" disabled={!!busy || !!issue} onClick={() => void save()}>{busy || "保存并上架"}</Button>
+          <Button kind="primary" disabled={!!busy || !!issue} onClick={() => void save()} data-ic="check">{busy || "保存并上架"}</Button>
           <span>{issue || ("将以 " + first.priceYuan + " 元公开出售")}</span>
         </div>
       </div>;
@@ -445,7 +445,7 @@ export function ProductsPage({ lite, bbpayOn, collectOn, onOpenLegacy, guided }:
                         <div className="adm-prod-coderow-head">
                           <b>{rowName(r, i)}</b>
                           <span className="adm-prod-muted">{r.id ? `现在有 ${r.available} 张` : "还没保存"}</span>
-                          <Button kind="text" size="sm" onClick={() => setRow(i, { showCodes: !r.showCodes })}>{r.showCodes ? "收起" : "放卡密"}</Button>
+                          <Button kind="text" size="sm" onClick={() => setRow(i, { showCodes: !r.showCodes })} data-ic="plus">{r.showCodes ? "收起" : "放卡密"}</Button>
                         </div>
                         {r.showCodes ? codeArea(r, i) : null}
                       </div>
@@ -491,7 +491,7 @@ export function ProductsPage({ lite, bbpayOn, collectOn, onOpenLegacy, guided }:
                   </div>
                   <div className="adm-prod-collect-add">
                     <input className="adm-input" aria-label="自己加一项" maxLength={30} value={ed.newField} onChange={(e) => setEd({ ...ed, newField: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustom(); } }} placeholder="还要别的，比如「游戏区服」" />
-                    <Button kind="outline" size="sm" onClick={addCustom}>加一项</Button>
+                    <Button kind="outline" size="sm" onClick={addCustom} data-ic="plus">加一项</Button>
                   </div>
                   {ed.collect.length ? (
                     <div className="adm-prod-collect-list">
@@ -503,7 +503,7 @@ export function ProductsPage({ lite, bbpayOn, collectOn, onOpenLegacy, guided }:
                             <input className="adm-input" aria-label={`${f.label}的提示`} maxLength={60} value={f.placeholder} onChange={(e) => setField(i, { placeholder: e.target.value })} placeholder="输入框里的提示（可不填）" />
                             <label className="adm-prod-check"><input type="checkbox" checked={f.required} onChange={(e) => setField(i, { required: e.target.checked })} />必填</label>
                             {preset ? null : <label className="adm-prod-check" data-tip="密码这类资料勾上：加密保存，你点「查看」才显示，发货后自动清除"><input type="checkbox" checked={f.secret} onChange={(e) => setField(i, { secret: e.target.checked })} />加密</label>}
-                            <Button kind="text" size="sm" onClick={() => setEd({ ...ed, collect: ed.collect.filter((_, j) => j !== i) })}>删除</Button>
+                            <Button kind="text" size="sm" onClick={() => setEd({ ...ed, collect: ed.collect.filter((_, j) => j !== i) })} data-ic="trash">删除</Button>
                           </div>
                         );
                       })}
@@ -599,15 +599,15 @@ export function ProductsPage({ lite, bbpayOn, collectOn, onOpenLegacy, guided }:
         {msg ? <p role={msg.ok ? "status" : "alert"} className="adm-prod-msg" data-ok={msg.ok ? "true" : "false"}>{msg.text}</p> : null}
         {savedNow ? (
           <div className="adm-prod-next">
-            <Button kind="outline" size="sm" onClick={() => goAdmin("dashboard")}>回首页，看下一步</Button>
-            <Button kind="text" size="sm" onClick={() => { if (!moreOpen) setMoreOpen(true); }}>加一张商品图片</Button>
-            <Button kind="text" size="sm" onClick={openNew}>再上架一个</Button>
+            <Button kind="outline" size="sm" onClick={() => goAdmin("dashboard")} data-ic="left">回首页，看下一步</Button>
+            <Button kind="text" size="sm" onClick={() => { if (!moreOpen) setMoreOpen(true); }} data-ic="plus">加一张商品图片</Button>
+            <Button kind="text" size="sm" onClick={openNew} data-ic="bag">再上架一个</Button>
           </div>
         ) : null}
         <div className="adm-prod-actions">
           <span className="adm-prod-actions-note">{!ed.name.trim() ? "还差：商品名" : !s1 ? (simple || ed.rows.some(named) ? "还差：价格" : "还差：给每一种起个名字（比如 1 个月）") : !s3 && ed.delivery === "codes" ? "还没放卡密：可以先保存，放了卡密顾客才买得到" : !s3 ? (ed.delivery === "supply" ? "还差：从哪个货源平台买" : "还差：顾客下单时要填什么") : savedNow ? "" : `都填好了，点「${ed.brandId ? "保存" : "保存并上架"}」`}</span>
-          <Button kind="outline" onClick={back}>返回</Button>
-          <Button kind="primary" disabled={!!busy} onClick={() => void save()}>{busy || (ed.brandId ? "保存" : "保存并上架")}</Button>
+          <Button kind="outline" onClick={back} data-ic="left">返回</Button>
+          <Button kind="primary" disabled={!!busy} onClick={() => void save()} data-ic="check">{busy || (ed.brandId ? "保存" : "保存并上架")}</Button>
         </div>
       </div>
     );
@@ -619,7 +619,7 @@ export function ProductsPage({ lite, bbpayOn, collectOn, onOpenLegacy, guided }:
   const supplyBound = new Set((supply.data?.ok ? supply.data.specs : []).filter((x) => x.binding?.mode === "order").map((x) => x.specId));
   return (
     <div className="adm-prod">
-      <PageLead title="商品" aside={<Button kind="primary" onClick={openNew} disabled={!!busy}>上架新商品</Button>} />
+      <PageLead title="商品" aside={<Button kind="primary" onClick={openNew} disabled={!!busy} data-ic="bag">上架新商品</Button>} />
       {!allBrands.length ? <FlowSteps name="上架四步" steps={[{ label: "写名字和价格", state: "on" }, { label: "选怎么发货", hint: "不会选就用「自动发卡密」" }, { label: "放卡密", hint: "一行一张" }, { label: "保存并上架", hint: "顾客马上能买" }]} /> : null}
       {(cats.data?.categories ?? []).length > 1 ? (
         <div className="adm-prod-tabs" role="tablist" aria-label="分类">
@@ -663,13 +663,13 @@ export function ProductsPage({ lite, bbpayOn, collectOn, onOpenLegacy, guided }:
             <b>{tab ? "这个分类下还没有商品" : "还没有商品"}</b>
             <p>上架一个只要填商品名和价格，再放上卡密，大约 3 分钟。</p>
             <div>
-              <Button kind="primary" onClick={openNew} disabled={!!busy}>{allBrands.length ? "上架新商品" : "上架第一个商品"}</Button>
-              {isHostedShop() ? <Button kind="text" onClick={() => goAdmin("supplyguide")}>还没有货？看进货指南</Button> : null}
+              <Button kind="primary" onClick={openNew} disabled={!!busy} data-ic="bag">{allBrands.length ? "上架新商品" : "上架第一个商品"}</Button>
+              {isHostedShop() ? <Button kind="text" onClick={() => goAdmin("supplyguide")} data-ic="book">还没有货？看进货指南</Button> : null}
             </div>
           </div>
         </Panel>
       )}
-      <p className="adm-prod-foot"><Button kind="text" size="sm" onClick={onOpenLegacy}>用旧版编辑器</Button></p>
+      <p className="adm-prod-foot"><Button kind="text" size="sm" onClick={onOpenLegacy} data-ic="edit">用旧版编辑器</Button></p>
     </div>
   );
 }

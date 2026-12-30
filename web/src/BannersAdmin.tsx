@@ -45,7 +45,7 @@ function ImagePick({ label, value, onChange, uploadsOn }: { label: string; value
           上传
           <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" disabled={!uploadsOn} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setMsg("上传中…"); const r = await uploadContentImage(f); setMsg(r.ok ? "" : r.reason); if (r.ok) onChange(r.path); }} />
         </label>
-        {value ? <button type="button" onClick={() => onChange("")} className="rounded-full border border-white/20 px-2.5 py-0.5 text-[11px] font-bold text-white/70">去掉</button> : null}
+        {value ? <button type="button" onClick={() => onChange("")} className="rounded-full border border-white/20 px-2.5 py-0.5 text-[11px] font-bold text-white/70" data-ic="ban">去掉</button> : null}
       </div>
       {msg ? <p className="mt-1 text-[11px] text-amber-200">{msg}</p> : null}
     </div>
@@ -99,7 +99,7 @@ export function BannersAdmin() {
 
   return (
     <div className="adm-orders">
-      <div className="adm-prod-head"><h1>横幅和公告</h1><Button kind="primary" onClick={() => setForm({ ...BLANK })}>新建横幅 / 公告</Button></div>
+      <div className="adm-prod-head"><h1>横幅和公告</h1><Button kind="primary" onClick={() => setForm({ ...BLANK })} data-ic="plus">新建横幅 / 公告</Button></div>
       <p className="adm-orders-hint">首页轮播、公告条、分类页和商品页顶部的图。每条可以选在哪些站显示、什么时候开始和结束。图片只能用本站上传的。</p>
 
       <Panel aria-label="开关">
@@ -190,7 +190,7 @@ export function BannersAdmin() {
             <label className="flex items-center gap-2 text-[12.5px] font-bold"><input type="checkbox" checked={form.isActive === 1} onChange={(e) => setForm({ ...form, isActive: e.target.checked ? 1 : 0 })} /> 上架</label>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={() => void save()} className="rounded-full px-5 py-2 text-[13px] font-black text-black disabled:opacity-40" style={goldBtn}>{busy ? "保存中…" : "保存"}</button>
+            <button type="button" disabled={busy} onClick={() => void save()} className="rounded-full px-5 py-2 text-[13px] font-black text-black disabled:opacity-40" style={goldBtn} data-ic="check">{busy ? "保存中…" : "保存"}</button>
             <button type="button" onClick={() => setForm(null)} className="rounded-full border border-white/25 px-5 py-2 text-[13px] font-bold text-white/70">取消</button>
           </div>
         </div>
@@ -221,9 +221,9 @@ export function BannersAdmin() {
                   <div className="flex flex-wrap gap-1.5 text-[11.5px] font-bold">
                     <button type="button" aria-label="上移" onClick={() => move(idx, idx - 1)} className="rounded-full border border-white/20 px-2 py-0.5 text-white/70">↑</button>
                     <button type="button" aria-label="下移" onClick={() => move(idx, idx + 1)} className="rounded-full border border-white/20 px-2 py-0.5 text-white/70">↓</button>
-                    <button type="button" onClick={() => edit(b)} className="rounded-full border border-white/20 px-2.5 py-0.5 text-white/75">编辑</button>
-                    <button type="button" onClick={() => void toggle(b)} className="rounded-full border px-2.5 py-0.5" style={{ borderColor: GOLD, color: GOLD_HI }}>{b.isActive ? "下架" : "上架"}</button>
-                    <button type="button" onClick={() => setDeleting(b.id)} className="rounded-full border border-red-400/40 px-2.5 py-0.5 text-red-300">删除</button>
+                    <button type="button" onClick={() => edit(b)} className="rounded-full border border-white/20 px-2.5 py-0.5 text-white/75" data-ic="edit">编辑</button>
+                    <button type="button" onClick={() => void toggle(b)} className="rounded-full border px-2.5 py-0.5" style={{ borderColor: GOLD, color: GOLD_HI }} data-ic="bag">{b.isActive ? "下架" : "上架"}</button>
+                    <button type="button" onClick={() => setDeleting(b.id)} className="rounded-full border border-red-400/40 px-2.5 py-0.5 text-red-300" data-ic="trash">删除</button>
                   </div>
                 </div>
               ))}

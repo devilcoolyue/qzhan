@@ -52,7 +52,7 @@ class LoadFailed extends Component<{ children: ReactNode }, { failed: boolean }>
       <main className="flex min-h-screen items-center justify-center px-6 text-center">
         <div>
           <p className="text-[15px]">页面没有加载出来，请检查网络后刷新。</p>
-          <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-full border px-5 py-2 text-[14px]">刷新</button>
+          <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-full border px-5 py-2 text-[14px]" data-ic="refresh">刷新</button>
         </div>
       </main>
     );

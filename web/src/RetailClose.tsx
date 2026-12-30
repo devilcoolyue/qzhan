@@ -46,14 +46,14 @@ export function RetailCloseCard() {
         所有新订单、购物车、GPT 代充、开卡和充值、批发下单、合作申请、推广员注册都被拒绝；查单、发货、售后、已下单的付款和后台照常。</p>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="block"><span className="text-[11px] font-bold text-white/55">停止日期</span><input aria-label="停止零售日期" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1 block rounded-[12px] border border-white/15 bg-black/40 px-3 py-2 text-[13px] text-white" /></label>
-        <button type="button" onClick={() => void save("retail_closing_at", date, date ? "日期已保存，前台已显示公告" : "日期已清空")} className="rounded-full border border-white/20 px-4 py-2 text-[12px] font-bold text-white">保存日期</button>
+        <button type="button" onClick={() => void save("retail_closing_at", date, date ? "日期已保存，前台已显示公告" : "日期已清空")} className="rounded-full border border-white/20 px-4 py-2 text-[12px] font-bold text-white" data-ic="check">保存日期</button>
       </div>
       <label className="mt-3 block"><span className="text-[11px] font-bold text-white/55">停止后的公告（不填用默认）</span>
         <input aria-label="停止零售公告" value={notice} onChange={(e) => setNotice(e.target.value)} placeholder={DEFAULT_NOTICE} className="mt-1 block w-full rounded-[12px] border border-white/15 bg-black/40 px-3 py-2 text-[13px] text-white" /></label>
-      <button type="button" onClick={() => void save("retail_closed_notice", notice.trim(), "公告已保存")} className="mt-2 rounded-full border border-white/20 px-4 py-2 text-[12px] font-bold text-white">保存公告</button>
+      <button type="button" onClick={() => void save("retail_closed_notice", notice.trim(), "公告已保存")} className="mt-2 rounded-full border border-white/20 px-4 py-2 text-[12px] font-bold text-white" data-ic="check">保存公告</button>
       <div className="mt-4 border-t border-white/10 pt-3">
         <p className="text-[12.5px] font-bold text-white">现在：{closed ? <span className="text-[#ff8a80]">已停止零售</span> : <span className="text-[#7ee2a8]">照常零售</span>}</p>
-        <button type="button" onClick={() => { if (closed || window.confirm("确定现在停止零售？所有新订单入口会立刻关闭。")) void save("retail_closed", closed ? "0" : "1", closed ? "已恢复零售" : "已停止零售"); }} className={`mt-2 rounded-full px-5 py-2.5 text-[12.5px] font-black ${closed ? "border border-white/20 text-white" : "bg-[#ff8a80] text-black"}`}>{closed ? "恢复零售" : "现在停止零售"}</button>
+        <button type="button" onClick={() => { if (closed || window.confirm("确定现在停止零售？所有新订单入口会立刻关闭。")) void save("retail_closed", closed ? "0" : "1", closed ? "已恢复零售" : "已停止零售"); }} className={`mt-2 rounded-full px-5 py-2.5 text-[12.5px] font-black ${closed ? "border border-white/20 text-white" : "bg-[#ff8a80] text-black"}`} data-ic="power">{closed ? "恢复零售" : "现在停止零售"}</button>
       </div>
       {msg ? <p aria-live="polite" className="mt-2 text-[12px] text-white/70">{msg}</p> : null}
     </section>

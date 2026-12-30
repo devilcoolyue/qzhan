@@ -44,7 +44,7 @@ export function EmailUsageCard({ usage, onMsg, onSaved }: { usage: Usage; onMsg:
         {fields.map(([key, label, current, hint]) => (
           <label key={key} className="block"><span className="text-[11px] font-bold text-white/55">{label}</span>
             <span className="mt-1 flex gap-2"><input aria-label={label} value={draft[key] ?? ""} onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))} placeholder={current ? `现在 ${current}` : hint} className="flex-1 rounded-[12px] border border-white/15 bg-black/40 px-3 py-2 text-[12.5px] text-white" />
-              <button type="button" onClick={() => void save(key, label)} className="flex-none rounded-full border px-3 py-1.5 text-[11px] font-bold" style={{ borderColor: GOLD, color: GOLD_HI }}>保存</button></span>
+              <button type="button" onClick={() => void save(key, label)} className="flex-none rounded-full border px-3 py-1.5 text-[11px] font-bold" style={{ borderColor: GOLD, color: GOLD_HI }} data-ic="check">保存</button></span>
             <span className="mt-0.5 block text-[10.5px] text-white/35">{hint}</span>
           </label>
         ))}
@@ -123,18 +123,18 @@ export function EmailTemplateEditor({ templates, instances, footerText, onMsg, o
           <label className="block"><span className="text-[11px] font-bold text-white/55">按钮文字（留空 = 没有按钮）</span><input aria-label={en ? "邮件按钮文字（英文）" : "邮件按钮文字"} value={current[f.buttonLabel]} onChange={(e) => set({ [f.buttonLabel]: e.target.value })} className={field} /></label>
           <label className="block"><span className="text-[11px] font-bold text-white/55">提示框（留空 = 没有）</span><textarea aria-label={en ? "邮件提示框（英文）" : "邮件提示框"} value={current[f.notice]} onChange={(e) => set({ [f.notice]: e.target.value })} rows={2} className={field} /></label>
           <div className="mt-1 flex flex-wrap gap-2">
-            <button type="button" onClick={() => void save()} className="rounded-full px-5 py-2.5 text-[12.5px] font-black text-black" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }}>保存模板</button>
-            <button type="button" onClick={() => void restore()} className="rounded-full border border-white/20 px-4 py-2.5 text-[12px] font-bold text-white/75">恢复上一版</button>
+            <button type="button" onClick={() => void save()} className="rounded-full px-5 py-2.5 text-[12.5px] font-black text-black" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }} data-ic="check">保存模板</button>
+            <button type="button" onClick={() => void restore()} className="rounded-full border border-white/20 px-4 py-2.5 text-[12px] font-bold text-white/75" data-ic="undo">恢复上一版</button>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <label className="flex-1"><span className="sr-only">测试收件邮箱</span><input aria-label="模板测试收件邮箱" value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="发一封测试给我：填你的邮箱" className={`${field} mt-0`} /></label>
-            <button type="button" onClick={() => void sendTest()} className="rounded-full border px-4 py-2.5 text-[12px] font-bold" style={{ borderColor: GOLD, color: GOLD_HI }}>发测试信</button>
+            <button type="button" onClick={() => void sendTest()} className="rounded-full border px-4 py-2.5 text-[12px] font-bold" style={{ borderColor: GOLD, color: GOLD_HI }} data-ic="send">发测试信</button>
           </div>
         </div>
         <div>
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-bold text-white/55">预览（示例数据）</p>
-            <button type="button" onClick={() => setPlain(!plain)} className="rounded-full border border-white/20 px-3 py-1 text-[11px] font-bold text-white/70">{plain ? "看 HTML 版" : "看纯文字版"}</button>
+            <button type="button" onClick={() => setPlain(!plain)} className="rounded-full border border-white/20 px-3 py-1 text-[11px] font-bold text-white/70" data-ic="eye">{plain ? "看 HTML 版" : "看纯文字版"}</button>
           </div>
           {preview ? (
             <div className="mt-2 rounded-[14px] border border-white/10 bg-black/30 p-2">

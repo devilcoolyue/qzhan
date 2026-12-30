@@ -36,7 +36,7 @@ function Switch({ k, label, desc, on, onDone }: { k: string; label: string; desc
       <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-black ${on ? "bg-emerald-500/20 text-emerald-200" : "bg-white/10 text-white/60"}`}>{on ? "已打开" : "关着"}</span>
       <span className="text-[13px] font-bold">{label}</span>
       <span className="text-[11.5px] text-white/50">{desc}</span>
-      <button type="button" onClick={() => void flip()} className={`ml-auto ${btn}`} style={goldBtn}>{on ? "关掉" : "打开"}</button>
+      <button type="button" onClick={() => void flip()} className={`ml-auto ${btn}`} style={goldBtn} data-ic="power">{on ? "关掉" : "打开"}</button>
       {msg ? <span className="w-full text-[11.5px] text-red-300">{msg}</span> : null}
     </div>
   );
@@ -89,7 +89,7 @@ export function AgentPermAdmin() {
                     <td className={a.depositLockedFen < a.depositRequiredFen ? "text-amber-300" : ""}>{yuan(a.depositLockedFen)} / {yuan(a.depositRequiredFen)}{a.depositFrozenFen ? <span className="ml-1 text-white/50">冻结 {yuan(a.depositFrozenFen)}</span> : null}</td>
                     <td>{a.ops24h} 次{a.problems24h ? <span className="ml-1 text-red-300">拒绝 {a.problems24h}</span> : null}</td>
                     <td>{a.suspended ? <span className="text-red-300">已暂停</span> : <span className="text-white/50">正常</span>}</td>
-                    <td><button type="button" onClick={() => setAgentId(a.id === agentId ? null : a.id)} className={btn} style={goldBtn}>{a.id === agentId ? "收起" : "管理"}</button></td>
+                    <td><button type="button" onClick={() => setAgentId(a.id === agentId ? null : a.id)} className={btn} style={goldBtn} data-ic="gear">{a.id === agentId ? "收起" : "管理"}</button></td>
                   </tr>
                 ))}
               </tbody>
@@ -142,7 +142,7 @@ function Matrix({ perms, never, onChange }: { perms: PermRow[]; never: { key: st
                     <div className="flex items-center gap-2">
                       <span className="text-[12px] font-bold">{TIER_LABEL[t]}</span>
                       <button type="button" onClick={() => void save(t, p, { enabled: !r.enabled })} className={`${btn} ${r.enabled ? "bg-emerald-500/20 text-emerald-200" : "text-white/60"}`} style={{ borderColor: "rgba(255,255,255,0.2)" }}>{r.enabled ? "能做" : "不能"}</button>
-                      {r.custom ? <button type="button" onClick={() => void reset(t, p)} className="text-[11px] text-white/50 underline">恢复默认</button> : null}
+                      {r.custom ? <button type="button" onClick={() => void reset(t, p)} className="text-[11px] text-white/50 underline" data-ic="refresh">恢复默认</button> : null}
                     </div>
                     {r.enabled ? (
                       <div className="mt-1.5 flex flex-wrap gap-2">
@@ -196,8 +196,8 @@ function AgentDetail({ agentId, perms, onChange }: { agentId: number; perms: Per
       {msg ? <p className="text-[12px] text-amber-200">{msg}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-bold">级别：{TIER_LABEL[d.tier]}{d.effectiveTier !== d.tier ? `（分级关着，现在按${TIER_LABEL[d.effectiveTier]}）` : ""}</span>
-        {TIERS.filter((t) => t !== d.tier).map((t) => <button key={t} type="button" onClick={() => void setTier(t)} className={btn} style={goldBtn}>改成{TIER_LABEL[t]}</button>)}
-        <button type="button" onClick={() => void suspend()} className={btn} style={{ borderColor: d.suspended ? GOLD : "#f87171", color: d.suspended ? GOLD_HI : "#fca5a5" }}>{d.suspended ? "恢复权限" : "暂停全部权限"}</button>
+        {TIERS.filter((t) => t !== d.tier).map((t) => <button key={t} type="button" onClick={() => void setTier(t)} className={btn} style={goldBtn} data-ic="edit">改成{TIER_LABEL[t]}</button>)}
+        <button type="button" onClick={() => void suspend()} className={btn} style={{ borderColor: d.suspended ? GOLD : "#f87171", color: d.suspended ? GOLD_HI : "#fca5a5" }} data-ic="power">{d.suspended ? "恢复权限" : "暂停全部权限"}</button>
         {d.suspended ? <span className="text-[11.5px] text-red-300">暂停原因：{d.suspendReason}（{when(d.suspendedAt)}）</span> : null}
       </div>
 
@@ -208,8 +208,8 @@ function AgentDetail({ agentId, perms, onChange }: { agentId: number; perms: Per
           <input placeholder="金额（元）" value={dep.amount} onChange={(e) => setDep({ ...dep, amount: e.target.value })} className={`${input} w-24`} />
           <input placeholder="转账凭证" value={dep.ref} onChange={(e) => setDep({ ...dep, ref: e.target.value })} className={`${input} w-48`} />
           <input placeholder="备注" value={dep.note} onChange={(e) => setDep({ ...dep, note: e.target.value })} className={`${input} w-40`} />
-          <button type="button" onClick={() => void record()} className={btn} style={goldBtn}>记保证金到账</button>
-          <button type="button" onClick={() => void refund()} className={btn} style={{ borderColor: "rgba(255,255,255,0.25)", color: "rgba(255,255,255,0.7)" }}>退回保证金</button>
+          <button type="button" onClick={() => void record()} className={btn} style={goldBtn} data-ic="card">记保证金到账</button>
+          <button type="button" onClick={() => void refund()} className={btn} style={{ borderColor: "rgba(255,255,255,0.25)", color: "rgba(255,255,255,0.7)" }} data-ic="undo">退回保证金</button>
         </div>
         {d.deposit.history.length ? (
           <ul className="mt-2 max-h-40 overflow-y-auto text-[11.5px] text-white/60">
@@ -233,8 +233,8 @@ function AgentDetail({ agentId, perms, onChange }: { agentId: number; perms: Per
                 {def && !def.fixed ? (
                   <span className="ml-auto flex gap-1">
                     {o === undefined ? null : <span className="text-amber-200">例外：{o ? "放开" : "关掉"}</span>}
-                    <button type="button" onClick={() => void override(p.key, true)} className="text-[11px] underline text-white/60">单独放开</button>
-                    <button type="button" onClick={() => void override(p.key, false)} className="text-[11px] underline text-white/60">单独关掉</button>
+                    <button type="button" onClick={() => void override(p.key, true)} className="text-[11px] underline text-white/60" data-ic="unlock">单独放开</button>
+                    <button type="button" onClick={() => void override(p.key, false)} className="text-[11px] underline text-white/60" data-ic="power">单独关掉</button>
                     {o !== undefined ? <button type="button" onClick={() => void override(p.key, null)} className="text-[11px] underline text-white/60">跟级别走</button> : null}
                   </span>
                 ) : null}
@@ -310,9 +310,9 @@ function Review({ onChange }: { onChange: () => void }) {
             <p className={a.depositLockedFen >= a.depositNeededFen ? "text-emerald-300" : "text-amber-300"}>保证金 {yuan(a.depositLockedFen)} / 要求 {yuan(a.depositNeededFen)}</p>
             <ul className="text-[11.5px] text-white/50">{a.hints.map((h) => <li key={h}>· {h}</li>)}</ul>
             <div className="mt-1.5 flex flex-wrap gap-2">
-              {a.docs.map((dd, i) => <button key={i} type="button" onClick={() => void showDoc(a.id, i)} className="text-[11.5px] underline text-white/70">看资料 {i + 1}（{dd.name}）</button>)}
-              <button type="button" onClick={() => void decideApp(a.id, true)} className={btn} style={goldBtn}>批准</button>
-              <button type="button" onClick={() => void decideApp(a.id, false)} className={btn} style={{ borderColor: "rgba(255,255,255,0.25)", color: "rgba(255,255,255,0.7)" }}>拒绝</button>
+              {a.docs.map((dd, i) => <button key={i} type="button" onClick={() => void showDoc(a.id, i)} className="text-[11.5px] underline text-white/70" data-ic="eye">看资料 {i + 1}（{dd.name}）</button>)}
+              <button type="button" onClick={() => void decideApp(a.id, true)} className={btn} style={goldBtn} data-ic="check">批准</button>
+              <button type="button" onClick={() => void decideApp(a.id, false)} className={btn} style={{ borderColor: "rgba(255,255,255,0.25)", color: "rgba(255,255,255,0.7)" }} data-ic="ban">拒绝</button>
             </div>
           </div>
         ))}
@@ -320,7 +320,7 @@ function Review({ onChange }: { onChange: () => void }) {
       </div>
       {doc ? (
         <div className={card}>
-          <div className="flex items-center"><p className="text-[12.5px] font-bold">{doc.name}</p><button type="button" onClick={() => setDoc(null)} className="ml-auto text-[12px] underline">关掉</button></div>
+          <div className="flex items-center"><p className="text-[12.5px] font-bold">{doc.name}</p><button type="button" onClick={() => setDoc(null)} className="ml-auto text-[12px] underline" data-ic="power">关掉</button></div>
           {doc.mime === "application/pdf" ? <iframe title={doc.name} src={doc.dataUrl} className="mt-2 h-[480px] w-full rounded-[8px] bg-white" /> : <img src={doc.dataUrl} alt={doc.name} className="mt-2 max-h-[480px] rounded-[8px]" />}
         </div>
       ) : null}
@@ -333,8 +333,8 @@ function Review({ onChange }: { onChange: () => void }) {
             <span className="font-bold">合作申请{REQ_LABEL[r.kind] ?? r.kind}</span>
             <span>{r.orderId}</span><span className="text-white/50">{yuan(r.amountFen)} · #{r.agentId} {r.agentName} · {when(r.createdAt)}</span>
             <span className="w-full text-white/70">理由：{r.reason}</span>
-            <button type="button" onClick={() => void decideReq(r.id, true)} className={btn} style={goldBtn}>已处理</button>
-            <button type="button" onClick={() => void decideReq(r.id, false)} className={btn} style={{ borderColor: "rgba(255,255,255,0.25)", color: "rgba(255,255,255,0.7)" }}>不同意</button>
+            <button type="button" onClick={() => void decideReq(r.id, true)} className={btn} style={goldBtn} data-ic="check">已处理</button>
+            <button type="button" onClick={() => void decideReq(r.id, false)} className={btn} style={{ borderColor: "rgba(255,255,255,0.25)", color: "rgba(255,255,255,0.7)" }} data-ic="ban">不同意</button>
           </div>
         ))}
         {reqs.data?.ok && !reqs.data.requests.length ? <p className="mt-2 text-[12px] text-white/50">没有待处理的申请。</p> : null}
@@ -348,8 +348,8 @@ function Review({ onChange }: { onChange: () => void }) {
             <span className="font-bold">{r.orderId}</span><span>{yuan(r.amountFen)}</span>
             <span className={r.reviewDueAt < Date.now() ? "text-red-300" : "text-white/50"}>#{r.agentId} {r.agentName} · 复核期限 {when(r.reviewDueAt)}</span>
             <span className="w-full text-white/70">理由：{r.reason}</span>
-            <button type="button" onClick={() => void review(r.id, "return")} className={btn} style={goldBtn}>退回保证金</button>
-            <button type="button" onClick={() => void review(r.id, "deduct")} className={btn} style={{ borderColor: "rgba(255,255,255,0.25)", color: "rgba(255,255,255,0.7)" }}>扣除</button>
+            <button type="button" onClick={() => void review(r.id, "return")} className={btn} style={goldBtn} data-ic="undo">退回保证金</button>
+            <button type="button" onClick={() => void review(r.id, "deduct")} className={btn} style={{ borderColor: "rgba(255,255,255,0.25)", color: "rgba(255,255,255,0.7)" }} data-ic="card">扣除</button>
           </div>
         ))}
         {resends.data?.ok && !resends.data.resends.length ? <p className="mt-2 text-[12px] text-white/50">没有待复核的补发。</p> : null}

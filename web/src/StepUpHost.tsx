@@ -53,7 +53,7 @@ export function StepUpHost() {
         {msg ? <p role="alert" className="adm-alert mt-3">{msg}</p> : null}
         <div className="mt-4 flex gap-2">
           <button type="button" onClick={() => close(false)} className="adm-btn-ghost jelly-press flex-1">先不做了</button>
-          <button type="submit" disabled={busy} className="adm-btn-primary jelly-press flex-[2]">{busy ? "正在确认…" : "确认并继续"}</button>
+          <button type="submit" disabled={busy} className="adm-btn-primary jelly-press flex-[2]" data-ic="check">{busy ? "正在确认…" : "确认并继续"}</button>
         </div>
       </form>
     </div>

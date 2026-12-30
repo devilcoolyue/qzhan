@@ -179,8 +179,8 @@ function RewardCard({ rw, identity, onChanged }: { rw: Reward; identity: Identit
         <div className="mt-3 space-y-2">
           <p className="text-[12px] text-[#c7b9de]">{L(`${date(rw.claimDeadline)} 前领取，过期作废。`, `Claim before ${date(rw.claimDeadline)} or it expires.`)}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setOpen(!open)} className="rounded-full bg-gradient-to-b from-[#F0D58C] to-[#C9A24D] px-4 py-2 text-[13px] font-black text-[#1a0d2b]">{L("领取现金", "Claim cash")}</button>
-            <button type="button" disabled={busy} onClick={() => void run(() => api.lotterySwapToCoupon({ ...identity, rewardId: rw.id }), L("已换成购物券。", "Swapped for a coupon."))} className="rounded-full border border-[#C9A24D] px-4 py-2 text-[13px] font-black text-[#F0D58C]">{L(`换成 ${yuan(rw.swapValueFen)} 购物券`, `Swap for a ${yuan(rw.swapValueFen)} coupon`)}</button>
+            <button type="button" onClick={() => setOpen(!open)} className="rounded-full bg-gradient-to-b from-[#F0D58C] to-[#C9A24D] px-4 py-2 text-[13px] font-black text-[#1a0d2b]" data-ic="gift">{L("领取现金", "Claim cash")}</button>
+            <button type="button" disabled={busy} onClick={() => void run(() => api.lotterySwapToCoupon({ ...identity, rewardId: rw.id }), L("已换成购物券。", "Swapped for a coupon."))} className="rounded-full border border-[#C9A24D] px-4 py-2 text-[13px] font-black text-[#F0D58C]" data-ic="ticket">{L(`换成 ${yuan(rw.swapValueFen)} 购物券`, `Swap for a ${yuan(rw.swapValueFen)} coupon`)}</button>
           </div>
           {open ? (
             <div className="space-y-2 rounded-[14px] bg-black/30 p-3">
@@ -191,9 +191,9 @@ function RewardCard({ rw, identity, onChanged }: { rw: Reward; identity: Identit
               {kind === "alipay" ? <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={L("实名（收款人姓名）", "Real name of the account holder")} className="w-full rounded-[10px] border border-white/15 bg-black/40 px-3 py-2 text-[13px] text-white" /> : null}
               <div className="flex gap-2">
                 <input value={code} onChange={(e) => setCode(e.target.value)} placeholder={L("邮箱验证码", "Email code")} inputMode="numeric" className="min-w-0 flex-1 rounded-[10px] border border-white/15 bg-black/40 px-3 py-2 text-[13px] text-white" />
-                <button type="button" disabled={busy} onClick={() => void run(() => api.lotterySendClaimCode({ ...identity, rewardId: rw.id, lang: currentLang() }), L("验证码已发到中奖邮箱。", "A code was sent to the winning email."))} className="flex-none rounded-full border border-[#C9A24D] px-3 py-2 text-[12px] font-black text-[#F0D58C]">{L("发验证码", "Send code")}</button>
+                <button type="button" disabled={busy} onClick={() => void run(() => api.lotterySendClaimCode({ ...identity, rewardId: rw.id, lang: currentLang() }), L("验证码已发到中奖邮箱。", "A code was sent to the winning email."))} className="flex-none rounded-full border border-[#C9A24D] px-3 py-2 text-[12px] font-black text-[#F0D58C]" data-ic="send">{L("发验证码", "Send code")}</button>
               </div>
-              <button type="button" disabled={busy || !account.trim() || !code.trim()} onClick={() => void run(() => api.lotteryClaimCash({ ...identity, rewardId: rw.id, code: code.trim(), kind, account: account.trim(), label: label.trim() }), L("已领取：收款账号 24 小时后生效，冷静期后每周打款，打款后发邮件通知。", "Claimed: the payout account takes effect in 24 hours; you are paid in the weekly payout after the cooling-off and get an email."))} className="w-full rounded-full bg-gradient-to-b from-[#F0D58C] to-[#C9A24D] py-2.5 text-[13px] font-black text-[#1a0d2b] disabled:opacity-40">{L("确认领取", "Confirm")}</button>
+              <button type="button" disabled={busy || !account.trim() || !code.trim()} onClick={() => void run(() => api.lotteryClaimCash({ ...identity, rewardId: rw.id, code: code.trim(), kind, account: account.trim(), label: label.trim() }), L("已领取：收款账号 24 小时后生效，冷静期后每周打款，打款后发邮件通知。", "Claimed: the payout account takes effect in 24 hours; you are paid in the weekly payout after the cooling-off and get an email."))} className="w-full rounded-full bg-gradient-to-b from-[#F0D58C] to-[#C9A24D] py-2.5 text-[13px] font-black text-[#1a0d2b] disabled:opacity-40" data-ic="check">{L("确认领取", "Confirm")}</button>
             </div>
           ) : null}
         </div>
@@ -283,7 +283,7 @@ export function LotteryPage({ token }: { token: string }) {
           <div className="mt-5 text-center">
             {identity && mine ? (
               <>
-                <button type="button" disabled={!available.length || spinning || !info.prizes.length} onClick={() => void spin()} className="rounded-full bg-gradient-to-b from-[#F0D58C] to-[#C9A24D] px-10 py-3.5 text-[17px] font-black text-[#1a0d2b] shadow-[0_6px_0_#7a5c1a] disabled:opacity-40">{spinning ? L("转动中…", "Spinning…") : available.length ? L(`抽奖（剩 ${available.length} 次）`, `Spin (${available.length} left)`) : L("没有可用的抽奖机会", "No spins left")}</button>
+                <button type="button" disabled={!available.length || spinning || !info.prizes.length} onClick={() => void spin()} className="rounded-full bg-gradient-to-b from-[#F0D58C] to-[#C9A24D] px-10 py-3.5 text-[17px] font-black text-[#1a0d2b] shadow-[0_6px_0_#7a5c1a] disabled:opacity-40" data-ic="gift">{spinning ? L("转动中…", "Spinning…") : available.length ? L(`抽奖（剩 ${available.length} 次）`, `Spin (${available.length} left)`) : L("没有可用的抽奖机会", "No spins left")}</button>
                 {result ? <p role="status" className="mt-4 text-[18px] font-black text-[#F0D58C]">{result}</p> : null}
               </>
             ) : null}
@@ -296,7 +296,7 @@ export function LotteryPage({ token }: { token: string }) {
               <p className="text-[15px] font-black text-[#F0D58C]">{L("用下单邮箱和查单密码进入", "Enter with your order email and lookup password")}</p>
               <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder={L("邮箱", "Email")} className="mt-3 w-full rounded-[12px] border border-white/15 bg-black/40 px-3 py-2.5 text-[14px] text-white" />
               <input value={pw} onChange={(e) => setPw(e.target.value)} type="password" placeholder={L("查单密码", "Lookup password")} className="mt-2 w-full rounded-[12px] border border-white/15 bg-black/40 px-3 py-2.5 text-[14px] text-white" />
-              <button type="button" onClick={() => void login()} className="mt-3 w-full rounded-full bg-gradient-to-b from-[#F0D58C] to-[#C9A24D] py-3 text-[14px] font-black text-[#1a0d2b]">{L("进入", "Continue")}</button>
+              <button type="button" onClick={() => void login()} className="mt-3 w-full rounded-full bg-gradient-to-b from-[#F0D58C] to-[#C9A24D] py-3 text-[14px] font-black text-[#1a0d2b]" data-ic-end="right">{L("进入", "Continue")}</button>
             </div>
           ) : (
             <div className="space-y-3">

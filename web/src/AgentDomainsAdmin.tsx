@@ -89,7 +89,7 @@ export function AgentDomainsAdmin() {
         <div className="rounded-[18px] border border-white/10 bg-white/[0.04] p-4">
           <p className="text-[11px] font-bold text-white/45">总开关</p>
           <p className="mt-1 font-display text-[18px] font-black" style={{ color: d.enabled ? "#7ee2a8" : "rgba(255,255,255,0.6)" }}>{d.enabled ? "已打开" : "关着"}</p>
-          <button type="button" disabled={!!busy || (!d.enabled && !configured)} onClick={async () => { if (!d.enabled && !await confirmBox("打开后合作伙伴可以自己绑定域名，系统会调用 Cloudflare 登记域名、签证书。确定打开吗？")) return; void run("switch", () => domainAdminApi.adminUpdateSetting({ key: "agent_domain_selfserve_enabled", value: d.enabled ? "0" : "1" }), () => (d.enabled ? "已关闭。已生效的域名照常能用。" : "已打开。")); }} className={`mt-2 ${d.enabled ? lineBtn : goldBtn}`} style={d.enabled ? undefined : { background: GOLD_HI }}>{d.enabled ? "关闭" : "打开"}</button>
+          <button type="button" disabled={!!busy || (!d.enabled && !configured)} onClick={async () => { if (!d.enabled && !await confirmBox("打开后合作伙伴可以自己绑定域名，系统会调用 Cloudflare 登记域名、签证书。确定打开吗？")) return; void run("switch", () => domainAdminApi.adminUpdateSetting({ key: "agent_domain_selfserve_enabled", value: d.enabled ? "0" : "1" }), () => (d.enabled ? "已关闭。已生效的域名照常能用。" : "已打开。")); }} className={`mt-2 ${d.enabled ? lineBtn : goldBtn}`} style={d.enabled ? undefined : { background: GOLD_HI }} data-ic="power">{d.enabled ? "关闭" : "打开"}</button>
           {!configured ? <p className="mt-2 text-[11px] text-amber-200">先到「安全和系统 › 账号和密钥」填 Cloudflare 钥匙并测试连接。</p> : null}
         </div>
         <div className="rounded-[18px] border border-white/10 bg-white/[0.04] p-4">
@@ -108,7 +108,7 @@ export function AgentDomainsAdmin() {
         <h2 className="font-display text-[15px] font-black" style={{ color: GOLD_HI }}>老合作伙伴迁移</h2>
         <p className="mt-1 text-[12px] leading-relaxed text-white/55">还在用旧方式（A 记录直连服务器）的域名：{d.legacyLeft} 个。点「开始迁移」后，系统给每个老域名在 Cloudflare 登记并自动预验证，证书好了就发邮件请合作伙伴把 A 记录改成 CNAME，有 14 天时间；期间老域名照常能用。到期没改的会列名单给你，不会自动停。</p>
         {d.migrateDeadline ? <p className="mt-2 text-[12px] font-bold text-white/80">迁移截止：{when(d.migrateDeadline)}</p> : null}
-        <button type="button" disabled={!!busy || !d.enabled || !configured || d.legacyLeft === 0} onClick={async () => { if (!await confirmBox(`给 ${d.legacyLeft} 个老域名在 Cloudflare 登记，并开始 14 天迁移期？`)) return; void run("migrate", () => domainAdminApi.adminStartDomainMigration({}), (r) => { const x = r as Res & { registered: number; failed: string[] }; return `已登记 ${x.registered} 个${x.failed.length ? `，${x.failed.length} 个没登记上：${x.failed.join("；")}` : ""}。`; }); }} className={`mt-3 ${goldBtn}`} style={{ background: GOLD_HI }}>开始迁移</button>
+        <button type="button" disabled={!!busy || !d.enabled || !configured || d.legacyLeft === 0} onClick={async () => { if (!await confirmBox(`给 ${d.legacyLeft} 个老域名在 Cloudflare 登记，并开始 14 天迁移期？`)) return; void run("migrate", () => domainAdminApi.adminStartDomainMigration({}), (r) => { const x = r as Res & { registered: number; failed: string[] }; return `已登记 ${x.registered} 个${x.failed.length ? `，${x.failed.length} 个没登记上：${x.failed.join("；")}` : ""}。`; }); }} className={`mt-3 ${goldBtn}`} style={{ background: GOLD_HI }} data-ic="up">开始迁移</button>
       </div>
 
       <div className="mt-4 rounded-[18px] border border-white/10 bg-white/[0.04] p-4">
@@ -120,7 +120,7 @@ export function AgentDomainsAdmin() {
             {d.agents.map((a) => <option key={a.id} value={a.id}>{a.name}（{a.refCode}）</option>)}
           </select>
           <input aria-label="合作伙伴域名" value={add.hostname} onChange={(e) => setAdd((c) => ({ ...c, hostname: e.target.value }))} placeholder="shop.example.com" className={inputCls} />
-          <button type="button" disabled={!!busy || !add.agentId || !add.hostname.trim()} onClick={() => void run("add", () => domainAdminApi.adminAddAgentDomain(add), () => "已添加。").then((done) => { if (done) setAdd({ agentId: 0, hostname: "", withWww: false }); })} className={goldBtn} style={{ background: GOLD_HI }}>添加</button>
+          <button type="button" disabled={!!busy || !add.agentId || !add.hostname.trim()} onClick={() => void run("add", () => domainAdminApi.adminAddAgentDomain(add), () => "已添加。").then((done) => { if (done) setAdd({ agentId: 0, hostname: "", withWww: false }); })} className={goldBtn} style={{ background: GOLD_HI }} data-ic="plus">添加</button>
         </div>
         <label className="mt-2 flex items-center gap-2 text-[12px] text-white/70"><input type="checkbox" checked={add.withWww} onChange={(e) => setAdd((c) => ({ ...c, withWww: e.target.checked }))} />同时添加 www</label>
       </div>
@@ -142,9 +142,9 @@ export function AgentDomainsAdmin() {
             <p className="mt-1.5 text-[11px] leading-relaxed text-white/45">来源：{SOURCE[r.source] ?? r.source} · 生效：{when(r.activatedAt)} · 证书：{r.sslStatus || "—"} · Cloudflare：{r.cfStatus || "—"} · Turnstile：{r.widget || "—"} · 最后检查：{when(r.lastCheckAt)}{r.migrateNotifiedAt ? ` · 已发改 CNAME 邮件 ${when(r.migrateNotifiedAt)}` : ""}</p>
             {r.lastError ? <p className="mt-1.5 text-[11.5px] text-amber-200">{r.lastError}</p> : null}
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {d.enabled && r.status !== "disabled" ? <button type="button" disabled={!!busy} onClick={() => void run(`ck-${r.id}`, () => domainAdminApi.adminRecheckAgentDomain({ id: r.id }), () => "已重新检查。")} className={lineBtn}>重新检查</button> : null}
-              {r.status !== "disabled" ? <button type="button" disabled={!!busy} onClick={async () => { const why = await promptBox(`停用「${r.hostname}」：顾客会马上打不开，Cloudflare 登记和 Turnstile 名单也会删掉。停用原因（会发给合作伙伴）：`, "平台停用"); if (why == null) return; void run(`off-${r.id}`, () => domainAdminApi.adminDisableAgentDomain({ id: r.id, reason: why }), () => "已停用。"); }} className={lineBtn} style={{ color: "#ff9b9b" }}>停用</button> : null}
-              {["disabled", "failed"].includes(r.status) ? <button type="button" disabled={!!busy} onClick={() => void run(`on-${r.id}`, () => domainAdminApi.adminRestoreAgentDomain({ id: r.id }), () => "已恢复。")} className={lineBtn}>恢复</button> : null}
+              {d.enabled && r.status !== "disabled" ? <button type="button" disabled={!!busy} onClick={() => void run(`ck-${r.id}`, () => domainAdminApi.adminRecheckAgentDomain({ id: r.id }), () => "已重新检查。")} className={lineBtn} data-ic="pulse">重新检查</button> : null}
+              {r.status !== "disabled" ? <button type="button" disabled={!!busy} onClick={async () => { const why = await promptBox(`停用「${r.hostname}」：顾客会马上打不开，Cloudflare 登记和 Turnstile 名单也会删掉。停用原因（会发给合作伙伴）：`, "平台停用"); if (why == null) return; void run(`off-${r.id}`, () => domainAdminApi.adminDisableAgentDomain({ id: r.id, reason: why }), () => "已停用。"); }} className={lineBtn} style={{ color: "#ff9b9b" }} data-ic="power">停用</button> : null}
+              {["disabled", "failed"].includes(r.status) ? <button type="button" disabled={!!busy} onClick={() => void run(`on-${r.id}`, () => domainAdminApi.adminRestoreAgentDomain({ id: r.id }), () => "已恢复。")} className={lineBtn} data-ic="undo">恢复</button> : null}
             </div>
           </div>
         ))}
@@ -189,8 +189,8 @@ export function CfSaasKeysCard() {
         <input aria-label="CNAME 指向" autoComplete="off" value={form.cnameTarget} onChange={(e) => setForm((f) => ({ ...f, cnameTarget: e.target.value }))} placeholder="CNAME 指向（默认 edge.aiqq.io）" className={inputCls} />
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" disabled={!!busy} onClick={() => void save()} className={goldBtn} style={{ background: GOLD_HI }}>{busy === "save" ? "保存中…" : "保存"}</button>
-        <button type="button" disabled={!!busy || !c?.token} onClick={() => void test()} className={lineBtn}>{busy === "test" ? "测试中…" : "测试连接"}</button>
+        <button type="button" disabled={!!busy} onClick={() => void save()} className={goldBtn} style={{ background: GOLD_HI }} data-ic="check">{busy === "save" ? "保存中…" : "保存"}</button>
+        <button type="button" disabled={!!busy || !c?.token} onClick={() => void test()} className={lineBtn} data-ic="pulse">{busy === "test" ? "测试中…" : "测试连接"}</button>
       </div>
       {items.length ? <ul className="mt-3 space-y-1.5">{items.map((i) => <li key={i.label} className="text-[12px]"><span className="font-black" style={{ color: i.ok ? "#7ee2a8" : "#ff9b9b" }}>{i.ok ? "✓" : "✗"} {i.label}</span><span className="text-white/60">：{i.detail}</span></li>)}</ul> : null}
       {msg ? <p role="status" className={`mt-3 text-[12px] font-bold ${msg.ok ? "text-emerald-200" : "text-red-200"}`}>{msg.text}</p> : null}

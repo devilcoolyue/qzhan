@@ -130,7 +130,7 @@ export function SupplyBindPanel({ instanceKey, instanceName }: { instanceKey: st
   return (
     <div className="adm-supply" aria-label={`${instanceName} 用在哪些商品`}>
       <div className="adm-supply-head"><b>用在哪些商品</b><span className="adm-prod-muted">选你的商品，再选对方的哪个商品</span></div>
-      {msg ? <p role="status" className="adm-prod-msg" data-ok={msg.ok ? "true" : "false"}>{msg.text}{msg.specId ? <> <Button kind="outline" size="sm" disabled={busy} onClick={() => void buyNow(msg.specId!)}>现在进一批</Button></> : null}</p> : null}
+      {msg ? <p role="status" className="adm-prod-msg" data-ok={msg.ok ? "true" : "false"}>{msg.text}{msg.specId ? <> <Button kind="outline" size="sm" disabled={busy} onClick={() => void buyNow(msg.specId!)} data-ic="truck">现在进一批</Button></> : null}</p> : null}
       {mine.length ? (
         <div className="adm-supply-list">
           {mine.map((s) => (
@@ -139,8 +139,8 @@ export function SupplyBindPanel({ instanceKey, instanceName }: { instanceKey: st
               <span>{s.binding!.mode === "pool" ? <Badge tone={s.doubt ? "warn" : "ok"}>卡密库存 {s.available} 张 · 少于 {s.binding!.lowStockThreshold} 张补 {s.binding!.restockQuantity} 张</Badge> : <Badge>每单直接买</Badge>}</span>
               {s.doubt ? <RestockDoubtNote doubt={s.doubt} platform={instanceName} onDone={(m) => { setMsg(m); refresh(); }} /> : null}
               <span className="adm-supply-actions">
-                {s.binding!.mode === "pool" && !s.doubt ? <Button kind="text" size="sm" disabled={busy} onClick={() => void buyNow(s.specId)}>现在进一批</Button> : null}
-                <Button kind="text" size="sm" disabled={busy} onClick={() => setForm({ specId: s.specId, productId: s.binding!.productId, mode: s.binding!.mode, below: s.binding!.lowStockThreshold, qty: s.binding!.restockQuantity })}>改</Button>
+                {s.binding!.mode === "pool" && !s.doubt ? <Button kind="text" size="sm" disabled={busy} onClick={() => void buyNow(s.specId)} data-ic="truck">现在进一批</Button> : null}
+                <Button kind="text" size="sm" disabled={busy} onClick={() => setForm({ specId: s.specId, productId: s.binding!.productId, mode: s.binding!.mode, below: s.binding!.lowStockThreshold, qty: s.binding!.restockQuantity })} data-ic="edit">改</Button>
                 <Button kind="text" size="sm" disabled={busy} onClick={() => void stop(s)}>不用了</Button>
               </span>
             </div>
@@ -165,7 +165,7 @@ export function SupplyBindPanel({ instanceKey, instanceName }: { instanceKey: st
           ) : chosen && chosen.available > 0 ? <p className="adm-prod-warn">这个商品的卡密库存里还有 {chosen.available} 张：先卖完，或者选「放进我的卡密库存」。</p> : null}
           {chosen?.inventoryMode !== "pool" && form.mode === "pool" && chosen ? <p className="adm-prod-muted">这个商品现在是「{chosen.inventoryMode === "unlimited" ? "人工发货" : "不限库存"}」，保存后改成「自动发卡密」。</p> : null}
           <div className="adm-pay-actions">
-            <Button kind="primary" disabled={busy || !form.specId || !form.productId} onClick={() => void save()}>{busy ? "保存中…" : "保存"}</Button>
+            <Button kind="primary" disabled={busy || !form.specId || !form.productId} onClick={() => void save()} data-ic="check">{busy ? "保存中…" : "保存"}</Button>
             <Button kind="text" onClick={() => setForm(null)}>不改了</Button>
           </div>
         </Panel>

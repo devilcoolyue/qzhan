@@ -7,6 +7,7 @@ import { StepUpHost } from "./StepUpHost";
 import "./theme.css";
 import "./glass.css";
 import "./glass-admin.css";
+import "./icons.css"; // 按钮前面的图标 (data-ic)
 
 const rootEl = document.querySelector<HTMLElement>("[data-generated-space-root]");
 if (!rootEl) {

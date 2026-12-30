@@ -70,7 +70,7 @@ export function SupplyGuidePage({ onGo, canOpen }: { onGo: (page: AdminPage) => 
               <h2>{l.title}</h2>
               <p>{l.lead}</p>
               <ol>{l.steps.map((t) => <li key={t}>{t}</li>)}</ol>
-              <div className="adm-leaf-foot"><Button kind={l.primary ? "primary" : "outline"} size="sm" onClick={() => go(l)}>{l.button}</Button></div>
+              <div className="adm-leaf-foot"><Button kind={l.primary ? "primary" : "outline"} size="sm" onClick={() => go(l)} data-ic-end={/[↗›]/.test(l.button) ? undefined : "right"}>{l.button}</Button></div>
             </section>
           ))}
         </div>

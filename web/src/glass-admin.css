@@ -62,13 +62,14 @@ html:has(.adm[data-look="porcelain"]) { background: #edf5fc; }
 .adm-hud > * { pointer-events: auto; }
 .adm-back { grid-column: 1; justify-self: start; display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 18px 0 11px; border-radius: 22px; font-size: 15px; font-weight: 500; color: var(--adm-text); }
 .adm-dock { grid-column: 2; position: relative; display: flex; height: 52px; padding: 5px; border-radius: 26px; }
-.adm-dock-item { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; padding: 0 19px; border-radius: 21px; font-size: 15px; font-weight: 500; white-space: nowrap; color: var(--adm-dim); }
+.adm-dock-item { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; padding: 0 17px; border-radius: 21px; font-size: 15px; font-weight: 500; white-space: nowrap; color: var(--adm-dim); }
 .adm-dock-item:hover, .adm-dock-item[data-on="true"] { color: var(--adm-text); }
 .adm-lens { position: absolute; top: 5px; bottom: 5px; left: var(--x, 5px); width: var(--w, 0px); border-radius: 21px; background: var(--adm-lens); box-shadow: var(--adm-lens-edge); }
 @media (prefers-reduced-motion: no-preference) { .adm-lens { transition: left 0.5s cubic-bezier(0.3, 1.25, 0.4, 1), width 0.5s cubic-bezier(0.3, 1.25, 0.4, 1); } }
 .adm-dock-side { grid-column: 3; justify-self: end; display: flex; height: 52px; padding: 5px; border-radius: 26px; }
 .adm-dock-side button { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--adm-text); }
 .adm-dock-side button:hover, .adm-dock-side button[aria-expanded="true"] { background: var(--adm-lens); }
+.adm-dock-item .adm-ic { width: 18px; height: 18px; margin-left: -3px; }
 .adm-dock-side .adm-ic { width: 20px; height: 20px; }
 .adm-avatar { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--adm-text); color: var(--adm-card-solid); font-size: 13px; font-weight: 600; }
 .adm-badge { min-width: 18px; height: 18px; padding: 0 5px; background: var(--adm-badge); color: var(--adm-badge-ink); font-size: 11px; font-weight: 600; }
@@ -76,7 +77,7 @@ html:has(.adm[data-look="porcelain"]) { background: #edf5fc; }
 
 /* ---- 我的 ---- */
 .adm-me-back, .adm-find-back { position: fixed; inset: 0; z-index: 60; }
-.adm-me { position: absolute; top: 76px; right: 20px; width: 296px; padding: 18px 10px 10px; }
+.adm-me { position: absolute; top: 76px; right: 20px; width: 324px; padding: 18px 10px 10px; }
 .adm-me-head { display: flex; align-items: center; gap: 12px; padding: 0 12px 14px; }
 .adm-me-head .adm-avatar { width: 42px; height: 42px; font-size: 17px; }
 .adm-me-head b, .adm-me-head small { display: block; }
@@ -363,7 +364,7 @@ html:has(.adm[data-look="porcelain"]) { background: #edf5fc; }
 .adm-morepage { gap: 26px; }
 .adm-morepage section > h2 { margin: 0 0 10px; padding: 0 26px; font-size: 15px; font-weight: 500; color: var(--adm-dim); }
 .adm-morepage-cards { grid-template-columns: minmax(0, 1fr); gap: 0; overflow: hidden; }
-.adm-morepage-card { grid-template-columns: minmax(0, 11em) minmax(0, 1fr); align-items: baseline; gap: 2px 16px; padding: 15px 50px 15px 26px; border: 0; border-radius: 0; background: transparent; }
+.adm-morepage-card { grid-template-columns: 20px minmax(0, 10em) minmax(0, 1fr); align-items: baseline; gap: 2px 14px; padding: 15px 50px 15px 26px; border: 0; border-radius: 0; background: transparent; }
 .adm-morepage-card + .adm-morepage-card { box-shadow: inset 0 1px 0 var(--adm-border); }
 .adm-morepage-card b { font-weight: 500; }
 .adm-morepage-card > span { font-size: 13.5px; color: var(--adm-faint); }
@@ -511,7 +512,9 @@ html:has(.adm[data-look="porcelain"]) { background: #edf5fc; }
   .adm-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
   .adm-stats > :nth-child(3n + 1) { padding-left: 0; border-left: 0; }
   .adm-stat-value { font-size: 24px; }
-  .adm-morepage-card { grid-template-columns: minmax(0, 1fr); padding: 12px 40px 12px 16px; }
+  .adm-morepage-card { grid-template-columns: 20px minmax(0, 1fr); padding: 12px 40px 12px 16px; }
+  .adm-morepage-card::before { grid-row: 1 / span 2; }
+  .adm-morepage-card > span { grid-column: 2; }
   .adm-prod-actions > * { flex: 0 1 auto; }
   .adm-prod-actions { flex-wrap: wrap; justify-content: flex-end; padding: 8px; border-radius: 28px; }
   .adm-prod-actions .adm-prod-msg { margin: 0 8px 0 12px; }

@@ -108,7 +108,7 @@ export function CouponsAdmin() {
   const startEdit = (c: NonNullable<typeof couponsQ.data>["coupons"][number]) => { setOpen(true); setForm({ id: c.id, code: c.code, name: c.name, couponType: c.couponType as CouponType, discountYuan: String(c.discountYuan), minSpendYuan: c.minSpendYuan ? String(c.minSpendYuan) : "", specId: c.specId ? String(c.specId) : "", maxUses: c.maxUses > 0 && c.maxUses !== 9999 ? String(c.maxUses) : "", perEmailMax: c.perEmailMax ? String(c.perEmailMax) : "", boundEmails: c.boundEmails.join(", "), validFrom: c.validFromDate, validTo: c.validToDate, enabled: c.enabled }); setFormMsg(null); window.scrollTo({ top: 0, behavior: "smooth" });  };
   return (
     <div className="adm-orders">
-      <div className="adm-prod-head"><h1>优惠券</h1>{opened || !(couponsQ.data?.coupons ?? []).length ? null : <Button kind="primary" onClick={() => { setForm(EMPTY_FORM); setFormMsg(null); setOpen(true); }}>新建优惠券</Button>}</div>
+      <div className="adm-prod-head"><h1>优惠券</h1>{opened || !(couponsQ.data?.coupons ?? []).length ? null : <Button kind="primary" onClick={() => { setForm(EMPTY_FORM); setFormMsg(null); setOpen(true); }} data-ic="plus">新建优惠券</Button>}</div>
       <p className="adm-orders-hint">日期都按北京时间：失效日期那一天整天都能用。绑定邮箱的券只有订单邮箱在名单里才能用；用过的券删不掉，可以停用。</p>
 
       {opened ? (
@@ -133,7 +133,7 @@ export function CouponsAdmin() {
             <Field label="只给这些邮箱用（逗号分开；不填谁都能用）">{(id) => <input id={id} className="adm-input" aria-label="优惠券绑定邮箱" value={form.boundEmails} onChange={(e) => set({ boundEmails: e.target.value })} placeholder="如 vip@example.com, friend@example.com" />}</Field>
           </MoreSettings>
           <div className="adm-pay-actions">
-            <Button kind="primary" disabled={saving} onClick={() => void save()}>{saving ? "正在保存…" : form.id ? "保存" : "建好这张券"}</Button>
+            <Button kind="primary" disabled={saving} onClick={() => void save()} data-ic="plus">{saving ? "正在保存…" : form.id ? "保存" : "建好这张券"}</Button>
             <Button kind="text" onClick={() => { setForm(EMPTY_FORM); setFormMsg(null); setOpen(false); }}>{form.id ? "不改了" : "先不建"}</Button>
           </div>
           {formMsg ? <p role={formMsg.ok ? "status" : "alert"} aria-live="polite" className="adm-prod-msg" data-ok={formMsg.ok ? "true" : "false"}>{formMsg.text}</p> : null}
@@ -156,8 +156,8 @@ export function CouponsAdmin() {
               <p className="adm-pay-about">{c.couponType === "full_free" ? (c.minSpendYuan > 0 ? `满 ¥${c.minSpendYuan} 全额免单` : "全额免单") : c.minSpendYuan > 0 ? `满 ¥${c.minSpendYuan} 减 ¥${c.discountYuan}` : `减 ¥${c.discountYuan}（没有门槛）`} · 已用 {c.usedCount}/{c.maxUses > 0 ? c.maxUses : "不限"} · 每邮箱 {c.perEmailMax || "不限"} · 使用记录 {c.redemptionCount} 条{c.boundEmails.length ? ` · 绑定邮箱：${c.boundEmails.join("、")}` : ""}</p>
               <p className="adm-field-hint">有效期：{c.validFromText || "马上"} ~ {c.validToText || "长期"} · {c.specId ? `只能用于 ${specName(c.specId)}` : "全部商品"}</p>
               <div className="adm-pay-actions">
-                <Button kind="outline" size="sm" onClick={() => startEdit(c)}>改</Button>
-                <Button kind="danger" size="sm" disabled={c.redemptionCount > 0} title={c.redemptionCount > 0 ? "用过的券删不掉，可以停用" : undefined} onClick={() => setDeleting(c)}>删除</Button>
+                <Button kind="outline" size="sm" onClick={() => startEdit(c)} data-ic="edit">改</Button>
+                <Button kind="danger" size="sm" disabled={c.redemptionCount > 0} title={c.redemptionCount > 0 ? "用过的券删不掉，可以停用" : undefined} onClick={() => setDeleting(c)} data-ic="trash">删除</Button>
               </div>
             </Panel>
           );

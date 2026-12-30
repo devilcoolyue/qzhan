@@ -38,8 +38,8 @@ export function ShopLink({ share }: { share: boolean }) {
   return <div>
     <div className="adm-road-url">
       <code>{url}</code>
-      <Button kind="primary" size="sm" onClick={() => window.open(url, "_blank", "noopener")}>打开我的店 ↗</Button>
-      {share && <Button size="sm" onClick={() => void copy()}>复制网址</Button>}
+      <Button kind="primary" size="sm" onClick={() => window.open(url, "_blank", "noopener")} data-ic="open">打开我的店</Button>
+      {share && <Button size="sm" onClick={() => void copy()} data-ic="copy">复制网址</Button>}
     </div>
     {state && <p role="status">{state}</p>}
   </div>;
@@ -140,7 +140,7 @@ export function OpenedCard({ later, onGo, canOpen, onDismiss, dismissing }: {
         </>
       ) : null}
       <div className="adm-road-opened-foot">
-        <Button kind="text" size="sm" disabled={dismissing} onClick={onDismiss} data-tip="把这张卡收起来，以后不再显示">知道了，收起</Button>
+        <Button kind="text" size="sm" disabled={dismissing} onClick={onDismiss} data-tip="把这张卡收起来，以后不再显示" data-ic="check">知道了，收起</Button>
       </div>
     </Panel>
   );

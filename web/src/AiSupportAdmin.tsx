@@ -124,7 +124,7 @@ export function AiSupportAdmin() {
             <input type="password" autoComplete="off" value={secrets[k]} onChange={(e) => setSecrets({ ...secrets, [k]: e.target.value })} placeholder={set ? "留空 = 不改" : "粘贴到这里"} className={`${input} mt-1`} />
           </label>
         ))}
-        <button type="button" className={goldBtn} disabled={saveSecrets.isPending || !Object.values(secrets).some((v) => v.trim())} onClick={() => saveSecrets.mutate()}>保存密钥</button>
+        <button type="button" className={goldBtn} disabled={saveSecrets.isPending || !Object.values(secrets).some((v) => v.trim())} onClick={() => saveSecrets.mutate()} data-ic="check">保存密钥</button>
       </div>
 
       {/* 知识来源 + 限速 */}
@@ -144,7 +144,7 @@ export function AiSupportAdmin() {
               {l.label}
               <div className="mt-1 flex gap-2">
                 <input inputMode="numeric" value={limitDraft[l.key] ?? s[l.key] ?? ""} onChange={(e) => setLimitDraft({ ...limitDraft, [l.key]: e.target.value })} className={input} />
-                <button type="button" className={btn} disabled={setSetting.isPending || (limitDraft[l.key] ?? s[l.key]) === s[l.key]} onClick={() => setSetting.mutate({ key: l.key, value: (limitDraft[l.key] ?? "").trim() })}>保存</button>
+                <button type="button" className={btn} disabled={setSetting.isPending || (limitDraft[l.key] ?? s[l.key]) === s[l.key]} onClick={() => setSetting.mutate({ key: l.key, value: (limitDraft[l.key] ?? "").trim() })} data-ic="check">保存</button>
               </div>
               <span className="text-xs text-white/40">{l.hint}</span>
             </label>
@@ -158,7 +158,7 @@ export function AiSupportAdmin() {
         <p className="text-xs text-white/50">像顾客一样问一句，看 AI 怎么答。不占顾客的用量，也不保存；用平台提供的 AI 时每天最多试 20 次。</p>
         <div className="flex gap-2">
           <input value={tryQ} onChange={(e) => setTryQ(e.target.value)} placeholder="例如：付了钱还是待支付怎么办" className={input} onKeyDown={(e) => { if (e.key === "Enter" && tryQ.trim()) tryIt.mutate(); }} />
-          <button type="button" className={goldBtn} disabled={tryIt.isPending || !tryQ.trim()} onClick={() => tryIt.mutate()}>{tryIt.isPending ? "问中…" : "问一下"}</button>
+          <button type="button" className={goldBtn} disabled={tryIt.isPending || !tryQ.trim()} onClick={() => tryIt.mutate()} data-ic="chat">{tryIt.isPending ? "问中…" : "问一下"}</button>
         </div>
         {tryIt.data ? (
           <div className="rounded-lg bg-white/5 p-3 text-sm">
@@ -172,7 +172,7 @@ export function AiSupportAdmin() {
       <div className={`${card} space-y-3`}>
         <div className="flex items-center justify-between">
           <p className="font-medium text-white">问答库（{items.length} 条）</p>
-          <button type="button" className={btn} onClick={() => setDraft({ ...emptyDraft })}>新增一条</button>
+          <button type="button" className={btn} onClick={() => setDraft({ ...emptyDraft })} data-ic="plus">新增一条</button>
         </div>
         <p className="text-xs text-white/50">顾客问的和「客户会问」一字不差时直接用这里的回答；其它问题 AI 参考这里回答。前 4 条显示成聊天窗里的快捷按钮。回答里不能有邮箱、长数字。</p>
         {draft ? (
@@ -182,7 +182,7 @@ export function AiSupportAdmin() {
             <input value={draft.questionEn} onChange={(e) => setDraft({ ...draft, questionEn: e.target.value })} placeholder="英文问题（可不填）" className={input} />
             <textarea value={draft.answerEn} onChange={(e) => setDraft({ ...draft, answerEn: e.target.value })} placeholder="英文回答（可不填，不填英文顾客也能看到 AI 翻译的回答）" rows={2} className={input} />
             <div className="flex gap-2">
-              <button type="button" className={goldBtn} disabled={saveFaq.isPending || !draft.question.trim() || !draft.answer.trim()} onClick={() => saveFaq.mutate(draft)}>保存</button>
+              <button type="button" className={goldBtn} disabled={saveFaq.isPending || !draft.question.trim() || !draft.answer.trim()} onClick={() => saveFaq.mutate(draft)} data-ic="check">保存</button>
               <button type="button" className={btn} onClick={() => setDraft(null)}>取消</button>
             </div>
           </div>
@@ -199,8 +199,8 @@ export function AiSupportAdmin() {
                 <button type="button" className={btn} aria-label="上移" disabled={i === 0 || reorder.isPending} onClick={() => move(i, -1)}>↑</button>
                 <button type="button" className={btn} aria-label="下移" disabled={i === items.length - 1 || reorder.isPending} onClick={() => move(i, 1)}>↓</button>
                 <Switch on={f.enabled === 1} label={`启用：${f.question}`} onChange={(v) => saveFaq.mutate({ id: f.id, question: f.question, answer: f.answer, questionEn: f.questionEn, answerEn: f.answerEn, enabled: v ? 1 : 0 })} />
-                <button type="button" className={btn} onClick={() => setDraft({ id: f.id, question: f.question, answer: f.answer, questionEn: f.questionEn, answerEn: f.answerEn, enabled: f.enabled })}>改</button>
-                <button type="button" className={btn} onClick={async () => await confirmBox(`删除「${f.question}」？`) && delFaq.mutate(f.id)}>删</button>
+                <button type="button" className={btn} onClick={() => setDraft({ id: f.id, question: f.question, answer: f.answer, questionEn: f.questionEn, answerEn: f.answerEn, enabled: f.enabled })} data-ic="edit">改</button>
+                <button type="button" className={btn} onClick={async () => await confirmBox(`删除「${f.question}」？`) && delFaq.mutate(f.id)} data-ic="trash">删</button>
               </div>
             </div>
           ))}
@@ -221,7 +221,7 @@ export function AiSupportAdmin() {
                 <div className="text-white">{r.question || "（没有问题内容）"}</div>
                 {r.kind === "handoff" ? <div className="text-xs text-white/50">留言邮箱 {r.email || "—"} · {r.site === "main" ? siteWord() : `分站 ${r.site}`}</div> : <div className="text-xs text-white/50">{r.reply}</div>}
               </div>
-              {r.question ? <button type="button" className={btn} onClick={() => { setDraft({ ...emptyDraft, question: r.question.slice(0, 200) }); window.setTimeout(() => document.getElementById("ai-faq-draft")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); }}>补成问答</button> : null}
+              {r.question ? <button type="button" className={btn} onClick={() => { setDraft({ ...emptyDraft, question: r.question.slice(0, 200) }); window.setTimeout(() => document.getElementById("ai-faq-draft")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); }} data-ic="chat">补成问答</button> : null}
             </div>
           ))}
         </div>

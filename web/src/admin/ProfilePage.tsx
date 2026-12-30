@@ -121,7 +121,7 @@ export function ProfilePage({ onGo, contacts }: {
             {isHostedShop()
               ? <p className="adm-prod-muted">页脚最后一行固定是「{isSelfHosted() ? "由 Q站 搭建" : "Q站提供技术服务支持"}」。公司名、地址、客服邮箱只显示你填了的，服务条款和隐私政策里也用你填的。</p>
               : <div className="adm-rows">{field({ key: "tech_provider_name", label: "技术服务方", hint: "页脚最后一行「技术服务：…」，不需要就留空" })}</div>}
-            <p className="adm-prod-muted">店铺页面上的其他文字在<Button kind="text" size="sm" onClick={() => onGo("terms")}>网站文字</Button>，服务条款、隐私和退款政策在<Button kind="text" size="sm" onClick={() => onGo("legal")}>法律文书</Button>。</p>
+            <p className="adm-prod-muted">店铺页面上的其他文字在<Button kind="text" size="sm" onClick={() => onGo("terms")}>网站文字</Button>，服务条款、隐私和退款政策在<Button kind="text" size="sm" onClick={() => onGo("legal")} data-ic="book">法律文书</Button>。</p>
           </div>
         </details>
       </Panel>
@@ -130,7 +130,7 @@ export function ProfilePage({ onGo, contacts }: {
         <div className="adm-prod-actions" data-only-note={draft ? "false" : "true"}>
           {msg ? <span role={msg.ok ? "status" : "alert"} className="adm-prod-msg" data-ok={msg.ok ? "true" : "false"}>{msg.text}</span> : <span className="adm-prod-actions-note">改了还没保存</span>}
           {draft ? <><Button kind="outline" disabled={busy} onClick={() => { setDraft(null); setMsg(null); }}>取消</Button>
-          <Button kind="primary" disabled={busy} onClick={() => void save()}>{busy ? "正在保存…" : "保存"}</Button></> : null}
+          <Button kind="primary" disabled={busy} onClick={() => void save()} data-ic="check">{busy ? "正在保存…" : "保存"}</Button></> : null}
         </div>
       ) : null}
     </div>

@@ -39,7 +39,7 @@ export function SelfRulesCard() {
         <p className="adm-pay-about">商品名、介绍或店铺简介里有这些词，就不能上架。一行一个，你可以加、可以删；全部删掉就是不检查。默认放的是最容易惹麻烦的几类（AI 反代、破甲、接码、社工库、跑分）。卖什么、不卖什么由你自己决定，也由你自己负责。</p>
         <textarea className="adm-input mt-2 w-full" aria-label="禁售词，一行一个" rows={6} value={words} onChange={(e) => setDraft(e.target.value)} />
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Button kind="primary" disabled={busy || draft === null} onClick={() => void save("shop_blocked_words", words, "禁售词已保存，商品马上按新的词检查")}>保存禁售词</Button>
+          <Button kind="primary" disabled={busy || draft === null} onClick={() => void save("shop_blocked_words", words, "禁售词已保存，商品马上按新的词检查")} data-ic="check">保存禁售词</Button>
           {draft !== null ? <Button kind="text" disabled={busy} onClick={() => setDraft(null)}>不改了</Button> : null}
         </div>
       </Panel>

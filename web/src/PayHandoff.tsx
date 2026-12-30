@@ -94,7 +94,7 @@ export function PayHandoffPage({ orderId, token }: { orderId: string; token: str
         ) : (
           <>
             {message ? <p role="alert" className="mt-4 text-[13px] font-bold leading-relaxed text-[#c0392b]">{message}</p> : null}
-            <button type="button" disabled={pending} onClick={() => void pay()} className="mt-6 w-full rounded-full bg-[#1677ff] px-6 py-3.5 text-[16px] font-black text-white disabled:opacity-60">
+            <button type="button" disabled={pending} onClick={() => void pay()} className="mt-6 w-full rounded-full bg-[#1677ff] px-6 py-3.5 text-[16px] font-black text-white disabled:opacity-60" data-ic="card">
               {pending ? tz("正在打开支付宝…") : tz("用支付宝付款")}
             </button>
             <p className="mt-3 text-[12px] leading-relaxed text-[#6b7280]">{tf("付款后会自动回到订单页。这个页面 {0} 分钟内有效。", 30)}</p>

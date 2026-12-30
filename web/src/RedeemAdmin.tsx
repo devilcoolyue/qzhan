@@ -41,9 +41,9 @@ function CodesBox({ title, codes, batch, onClose }: { title: string; codes: stri
       <label className="mt-3 flex items-center gap-2 text-[14px]"><input type="checkbox" checked={withLink} onChange={(e) => setWithLink(e.target.checked)} />每行带上兑换网址</label>
       <textarea aria-label="兑换码，一行一张" readOnly rows={Math.min(10, codes.length + 1)} value={text} onFocus={(e) => e.currentTarget.select()} className="adm-input mt-3 w-full" style={{ fontFamily: "ui-monospace, monospace", fontSize: 13, lineHeight: 1.6 }} />
       <div className="adm-pay-actions mt-3">
-        <Button kind="primary" onClick={() => void copy()}>复制全部</Button>
-        <Button onClick={download}>下载文本文件</Button>
-        <Button kind="text" onClick={onClose}>关掉</Button>
+        <Button kind="primary" onClick={() => void copy()} data-ic="copy">复制全部</Button>
+        <Button onClick={download} data-ic="down">下载文本文件</Button>
+        <Button kind="text" onClick={onClose} data-ic="power">关掉</Button>
         {msg ? <span role="status" className="adm-field-hint">{msg}</span> : null}
       </div>
     </Panel>
@@ -100,11 +100,11 @@ export function RedeemAdmin() {
 
   return (
     <div className="adm-orders">
-      <div className="adm-prod-head"><h1>兑换码</h1>{making || !total ? null : <Button kind="primary" onClick={() => { setMaking(true); setMsg(null); }}>生成兑换码</Button>}</div>
+      <div className="adm-prod-head"><h1>兑换码</h1>{making || !total ? null : <Button kind="primary" onClick={() => { setMaking(true); setMsg(null); }} data-ic="ticket">生成兑换码</Button>}</div>
       <p className="adm-orders-hint">贴到发卡平台当卡密卖，顾客拿到码，来本店兑换页自己开通。</p>
 
       {!d.products.length ? <p role="alert" className="adm-prod-msg">还没有接上「GPT 自动代充」的商品，先去 <button type="button" className="underline" onClick={() => goAdmin("gptauto")}>GPT 自动代充</button> 选好商品和套餐。</p>
-        : !d.gptOn ? <p role="alert" className="adm-prod-msg">「GPT 自动代充」总开关没开，顾客现在兑换不了（码不会用掉）。<button type="button" className="underline" onClick={() => goAdmin("gptauto")}>去打开</button></p> : null}
+        : !d.gptOn ? <p role="alert" className="adm-prod-msg">「GPT 自动代充」总开关没开，顾客现在兑换不了（码不会用掉）。<button type="button" className="underline" onClick={() => goAdmin("gptauto")} data-ic="open">去打开</button></p> : null}
 
       {total ? (
         <Panel aria-label="总数">
@@ -118,7 +118,7 @@ export function RedeemAdmin() {
           <p className="adm-field-hint adm-stats-note">
             {bal ? `OrbitCard 余额 $${bal}。` : balance.isPending ? "正在查 OrbitCard 余额…" : "OrbitCard 余额没查到。"}
             {d.dailyCap > 0 ? `每天最多办 ${d.dailyCap} 单，多出来的自动排到第二天。` : "每天办多少单不限。"}
-            {" "}<button type="button" className="underline" onClick={() => goAdmin("gptauto")}>改每天的单数</button>
+            {" "}<button type="button" className="underline" onClick={() => goAdmin("gptauto")} data-ic="gear">改每天的单数</button>
           </p>
         </Panel>
       ) : null}
@@ -132,7 +132,7 @@ export function RedeemAdmin() {
             <Field label="备注（自己看，选填）">{(id) => <input id={id} className="adm-input" maxLength={60} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="如 链动 1 月第一批" />}</Field>
           </div>
           <div className="adm-pay-actions mt-3">
-            <Button kind="primary" disabled={!!busy || !specId || !(count >= 1 && count <= 500)} onClick={() => void make()}>{busy === "make" ? "正在生成…" : `生成 ${count >= 1 ? count : ""} 张`}</Button>
+            <Button kind="primary" disabled={!!busy || !specId || !(count >= 1 && count <= 500)} onClick={() => void make()} data-ic="plus">{busy === "make" ? "正在生成…" : `生成 ${count >= 1 ? count : ""} 张`}</Button>
             {total ? <Button kind="text" onClick={() => setMaking(false)}>先不做</Button> : null}
           </div>
         </Panel>
@@ -148,9 +148,9 @@ export function RedeemAdmin() {
             <li key={b.batch} className="adm-audit-row flex-wrap">
               <div className="adm-audit-main" style={{ flex: "1 1 220px" }}><b>{b.note || b.product}</b><span>{b.note ? `${b.product} · ` : ""}{when(b.createdAt)} · 共 {b.total} 张，未使用 {b.unused}，已完成 {b.done}{b.void ? `，已作废 ${b.void}` : ""}</span></div>
               <div className="adm-pay-actions">
-                <Button size="sm" onClick={() => { setBatch(batch === b.batch ? "" : b.batch); setLimit(PAGE); }}>{batch === b.batch ? "看全部" : "只看这批"}</Button>
-                <Button size="sm" disabled={!b.unused || !!busy} onClick={() => void exportBatch(b.batch)}>导出未使用的</Button>
-                <Button size="sm" kind="danger" disabled={!b.unused || !!busy} onClick={() => setVoiding({ batch: b.batch, title: `作废这一批未使用的 ${b.unused} 张`, text: "作废后这些码都不能再兑换。已经在发卡平台上架的，请先在那边下架。" })}>作废未使用的</Button>
+                <Button size="sm" onClick={() => { setBatch(batch === b.batch ? "" : b.batch); setLimit(PAGE); }} data-ic={batch === b.batch ? "list" : "filter"}>{batch === b.batch ? "看全部" : "只看这批"}</Button>
+                <Button size="sm" disabled={!b.unused || !!busy} onClick={() => void exportBatch(b.batch)} data-ic="down">导出未使用的</Button>
+                <Button size="sm" kind="danger" disabled={!b.unused || !!busy} onClick={() => setVoiding({ batch: b.batch, title: `作废这一批未使用的 ${b.unused} 张`, text: "作废后这些码都不能再兑换。已经在发卡平台上架的，请先在那边下架。" })} data-ic="ban">作废未使用的</Button>
               </div>
             </li>
           ))}</ul>
@@ -163,7 +163,7 @@ export function RedeemAdmin() {
           <form className="adm-pay-actions" onSubmit={(e) => { e.preventDefault(); setAsked(q.trim()); setLimit(PAGE); }}>
             <select aria-label="状态" className="adm-input" value={state} onChange={(e) => { setState(e.target.value as StateKey); setLimit(PAGE); }}>{FILTERS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
             <input aria-label="搜索兑换码" className="adm-input min-w-0 flex-1" value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) setAsked(""); }} placeholder="整张码、后 4 位、订单号" />
-            <Button type="submit">搜索</Button>
+            <Button type="submit" data-ic="search">搜索</Button>
           </form>
           {d.items.length ? <ul className="adm-audit-list mt-2">{d.items.map((c) => {
             const [label, tone] = STATE[c.state] ?? STATE.unused!;
@@ -175,13 +175,13 @@ export function RedeemAdmin() {
                   <span>{[c.stage ? stageText(c.stage) : "", c.doneAt ? `${when(c.doneAt)} 开通` : c.usedAt ? `${when(c.usedAt)} 提交` : `${when(c.createdAt)} 生成`, c.orderId ? `订单 ${c.orderId}` : ""].filter(Boolean).join(" · ")}</span>
                 </div>
                 <div className="adm-pay-actions">
-                  {c.state === "attention" ? <Button size="sm" onClick={() => goAdmin("gptauto")}>去处理</Button> : null}
-                  {stoppable ? <Button size="sm" kind="danger" disabled={!!busy} onClick={() => setVoiding({ ids: [c.id], title: `作废兑换码 ···${c.tail}`, text: c.state === "unused" ? "作废后这张码不能再兑换。" : "这一单会停止办理，顾客提交的 Session 会清除，这张码不能再用。钱请在发卡平台退给顾客。" })}>作废</Button> : null}
+                  {c.state === "attention" ? <Button size="sm" onClick={() => goAdmin("gptauto")} data-ic-end="right">去处理</Button> : null}
+                  {stoppable ? <Button size="sm" kind="danger" disabled={!!busy} onClick={() => setVoiding({ ids: [c.id], title: `作废兑换码 ···${c.tail}`, text: c.state === "unused" ? "作废后这张码不能再兑换。" : "这一单会停止办理，顾客提交的 Session 会清除，这张码不能再用。钱请在发卡平台退给顾客。" })} data-ic="ban">作废</Button> : null}
                 </div>
               </li>
             );
           })}</ul> : <p className="adm-field-hint mt-3">没有符合的兑换码。</p>}
-          {d.total > d.items.length && limit < 200 ? <div className="adm-pay-actions mt-3"><Button onClick={() => setLimit(200)}>多看一些</Button></div> : d.total > d.items.length ? <p className="adm-field-hint mt-3">只显示最近 {d.items.length} 张，其余请用搜索。</p> : null}
+          {d.total > d.items.length && limit < 200 ? <div className="adm-pay-actions mt-3"><Button onClick={() => setLimit(200)} data-ic="more">多看一些</Button></div> : d.total > d.items.length ? <p className="adm-field-hint mt-3">只显示最近 {d.items.length} 张，其余请用搜索。</p> : null}
         </Panel>
       ) : d.products.length ? null : <EmptyState text="接好 GPT 自动代充以后，在这里生成兑换码。" />}
 
@@ -192,7 +192,7 @@ export function RedeemAdmin() {
         <Field label="买兑换码的网址（选填）" hint="填发卡平台上的商品链接，兑换页会显示「还没有兑换码？去购买」">{(id) => (
             <div className="adm-row-side">
               <input id={id} className="adm-input min-w-0 flex-1" inputMode="url" placeholder="https://" value={buyUrl ?? d.buyUrl} onChange={(e) => setBuyUrl(e.target.value)} />
-              <Button size="sm" disabled={!!busy || buyUrl === null || buyUrl.trim() === d.buyUrl} onClick={() => void save("redeem_buy_url", (buyUrl ?? "").trim(), "购买网址已保存").then((ok) => { if (ok) setBuyUrl(null); })}>保存</Button>
+              <Button size="sm" disabled={!!busy || buyUrl === null || buyUrl.trim() === d.buyUrl} onClick={() => void save("redeem_buy_url", (buyUrl ?? "").trim(), "购买网址已保存").then((ok) => { if (ok) setBuyUrl(null); })} data-ic="check">保存</Button>
             </div>
           )}</Field>
       </SetGroup>

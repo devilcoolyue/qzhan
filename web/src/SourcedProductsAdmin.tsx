@@ -165,8 +165,8 @@ function ProductEditor({ initial, productId, manualEnabled, onSaved, onCancel }:
                   <label className="flex items-center gap-1.5"><input type="checkbox" checked={f.required} onChange={(e) => setField(i, { required: e.target.checked })} className="h-4 w-4 accent-[#c9a227]" />必填</label>
                   <label className="flex items-center gap-1.5"><input type="checkbox" checked={f.secret} onChange={(e) => setField(i, { secret: e.target.checked })} className="h-4 w-4 accent-[#c9a227]" />加密</label>
                   <span className="flex-1" />
-                  <button type="button" disabled={i === 0} onClick={() => set({ fields: d.fields.map((x, j) => (j === i - 1 ? f : j === i ? d.fields[i - 1]! : x)) })} className="text-[11.5px] font-bold text-white/50 disabled:opacity-30">上移</button>
-                  <button type="button" onClick={() => set({ fields: d.fields.filter((_, j) => j !== i) })} className="text-[11.5px] font-bold text-red-200">删除</button>
+                  <button type="button" disabled={i === 0} onClick={() => set({ fields: d.fields.map((x, j) => (j === i - 1 ? f : j === i ? d.fields[i - 1]! : x)) })} className="text-[11.5px] font-bold text-white/50 disabled:opacity-30" data-ic="upa">上移</button>
+                  <button type="button" onClick={() => set({ fields: d.fields.filter((_, j) => j !== i) })} className="text-[11.5px] font-bold text-red-200" data-ic="trash">删除</button>
                 </div>
               </div>
             ))}
@@ -180,7 +180,7 @@ function ProductEditor({ initial, productId, manualEnabled, onSaved, onCancel }:
         <div className="mt-3 space-y-2">
           {d.specs.map((s, i) => (
             <div key={s.id ?? `new-${i}`} className="rounded-[12px] border border-white/[0.08] bg-black/25 p-2.5">
-              <div className="flex items-center gap-2"><span className="text-[11px] font-black text-white/40">{s.id != null ? `#${s.id}` : "新"}</span><input aria-label={`规格 ${i + 1} 名称`} value={s.name} onChange={(e) => setSpec(i, { name: e.target.value })} placeholder="规格名称，如 一个月" className={smallInputCls} /><button type="button" disabled={d.specs.length <= 1} onClick={() => removeSpec(i)} className="flex-none text-[11.5px] font-bold text-red-200 disabled:opacity-30">删除</button></div>
+              <div className="flex items-center gap-2"><span className="text-[11px] font-black text-white/40">{s.id != null ? `#${s.id}` : "新"}</span><input aria-label={`规格 ${i + 1} 名称`} value={s.name} onChange={(e) => setSpec(i, { name: e.target.value })} placeholder="规格名称，如 一个月" className={smallInputCls} /><button type="button" disabled={d.specs.length <= 1} onClick={() => removeSpec(i)} className="flex-none text-[11.5px] font-bold text-red-200 disabled:opacity-30" data-ic="trash">删除</button></div>
               <div className={`mt-2 grid gap-2 ${d.deliveryMode === "manual" ? "grid-cols-3" : "grid-cols-2"}`}>
                 <label className="block text-[11px] text-white/50">售价（元）*<input aria-label={`规格 ${i + 1} 售价`} type="number" min="1" step="1" inputMode="numeric" value={s.priceYuan} onChange={(e) => setSpec(i, { priceYuan: e.target.value })} className={`${smallInputCls} mt-1`} /></label>
                 <label className="block text-[11px] text-white/50">成本（元）<input aria-label={`规格 ${i + 1} 成本`} type="number" min="0" step="0.01" value={s.costYuan} onChange={(e) => setSpec(i, { costYuan: e.target.value })} placeholder="选填" className={`${smallInputCls} mt-1`} /></label>
@@ -196,7 +196,7 @@ function ProductEditor({ initial, productId, manualEnabled, onSaved, onCancel }:
       {err ? <p role="alert" className="rounded-[12px] border border-red-400/30 bg-red-500/10 p-3 text-[12.5px] font-bold text-red-100">{err}</p> : null}
       <div className="flex gap-2">
         {onCancel ? <button type="button" disabled={saveMut.isPending} onClick={onCancel} className="flex-1 rounded-full border border-white/20 py-3 text-[13px] font-black text-white/70 disabled:opacity-40">取消</button> : null}
-        <button type="button" disabled={saveMut.isPending} onClick={() => saveMut.mutate()} className="flex-1 rounded-full py-3 text-[13px] font-black text-black disabled:opacity-40" style={{ background: GOLD }}>{saveMut.isPending ? "保存中…" : "保存"}</button>
+        <button type="button" disabled={saveMut.isPending} onClick={() => saveMut.mutate()} className="flex-1 rounded-full py-3 text-[13px] font-black text-black disabled:opacity-40" style={{ background: GOLD }} data-ic="check">{saveMut.isPending ? "保存中…" : "保存"}</button>
       </div>
     </div>
   );
@@ -249,14 +249,14 @@ function ManualOrdersPanel() {
             <p className="mt-2 text-[11.5px] text-white/50">付款 {when(o.paidAt)} · 已等 {ago(o.waitingMinutes)}{o.canDeliver ? "" : ` · ${o.fulfillmentStatus}（暂不能交付）`}</p>
             {o.fields.length > 0 ? (
               <dl className="mt-3 grid gap-2 rounded-[12px] border border-white/[0.08] bg-black/25 p-3 sm:grid-cols-2">
-                {o.fields.map((f) => <div key={f.key}><dt className="text-[11px] text-white/45">{f.label} <span className="text-white/30">· {fieldTypeLabel(f.type)}</span></dt><dd className="mt-0.5 select-all break-all text-[13px] font-bold">{f.secret ? (rv ? (rv[f.key] ?? "") : <span className="text-white/50">已加密 <button type="button" onClick={() => void reveal(o.orderId)} className="ml-1 underline" style={{ color: GOLD_HI }}>查看</button></span>) : (f.value || "—")}</dd></div>)}
+                {o.fields.map((f) => <div key={f.key}><dt className="text-[11px] text-white/45">{f.label} <span className="text-white/30">· {fieldTypeLabel(f.type)}</span></dt><dd className="mt-0.5 select-all break-all text-[13px] font-bold">{f.secret ? (rv ? (rv[f.key] ?? "") : <span className="text-white/50">已加密 <button type="button" onClick={() => void reveal(o.orderId)} className="ml-1 underline" style={{ color: GOLD_HI }} data-ic="eye">查看</button></span>) : (f.value || "—")}</dd></div>)}
               </dl>
             ) : <p className="mt-3 text-[12px] text-white/40">顾客没有填资料。</p>}
             {o.canDeliver ? (
               <div className="mt-3 space-y-2">
                 <textarea aria-label={`订单 ${o.orderId} 交付内容`} rows={3} value={dr.content} onChange={(e) => setDrafts((cur) => ({ ...cur, [o.orderId]: { ...dr, content: e.target.value } }))} placeholder="交付内容：发给顾客的账号、卡密、办理结果等" className={`${smallInputCls} resize-y leading-relaxed`} />
                 <input aria-label={`订单 ${o.orderId} 备注`} value={dr.note} onChange={(e) => setDrafts((cur) => ({ ...cur, [o.orderId]: { ...dr, note: e.target.value } }))} placeholder="备注（选填），如 到期日" className={smallInputCls} />
-                <button type="button" disabled={busy === o.orderId} onClick={() => void deliver(o)} className="w-full rounded-full py-2.5 text-[13px] font-black text-black disabled:opacity-40" style={{ background: GOLD }}>{busy === o.orderId ? "提交中…" : "已交付"}</button>
+                <button type="button" disabled={busy === o.orderId} onClick={() => void deliver(o)} className="w-full rounded-full py-2.5 text-[13px] font-black text-black disabled:opacity-40" style={{ background: GOLD }} data-ic="truck">{busy === o.orderId ? "提交中…" : "已交付"}</button>
               </div>
             ) : null}
             {msg[o.orderId] ? <p role="alert" className="mt-2 text-[12px] font-bold text-red-200">{msg[o.orderId]}</p> : null}
@@ -405,21 +405,21 @@ export function SourcedProductsAdmin() {
       <div className="mt-3 max-h-[300px] space-y-2 overflow-y-auto rounded-[14px] border border-white/10 bg-black/20 p-2">{shownAgents.map((agent) => <label key={agent.id} className="flex cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2.5 hover:bg-white/[0.05]"><input aria-label={`选择合作伙伴 ${agent.name}`} type="checkbox" checked={selectedAgentIds.includes(agent.id)} onChange={(event) => setSelectedAgentIds((current) => event.target.checked ? [...new Set([...current, agent.id])] : current.filter((id) => id !== agent.id))} className="h-4 w-4 accent-[#c9a227]" /><span className="min-w-0 flex-1 truncate text-[12.5px] font-bold">{agent.name}</span><span className="text-[11px] text-white/40">#{agent.id} · {agent.status}</span></label>)}{shownAgents.length === 0 ? <p className="px-3 py-5 text-center text-[12px] text-white/40">没有找到合作伙伴。</p> : null}</div>
       <label className="mt-4 block"><span className="text-[12px] font-bold text-white/60">平台抽成 %（留空用商品默认值）</span><input aria-label="绑定合作伙伴平台抽成" type="number" min="0" max="100" step="0.1" value={bindRate} onChange={(event) => setBindRate(event.target.value)} placeholder={`默认 ${activeProduct.platformCommissionRate}`} className="mt-1.5 w-full rounded-[14px] border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder:text-white/30" /></label>
       <p className="mt-3 text-[11.5px] font-bold text-white/45">已选 {selectedAgentIds.length} 位合作伙伴</p>
-      <div className="mt-5 flex gap-2"><button type="button" disabled={bindMut.isPending} onClick={closeModal} className="flex-1 rounded-full border border-white/20 py-3 text-[13px] font-black text-white/70 disabled:opacity-40">取消</button><button type="button" disabled={bindMut.isPending} onClick={() => bindMut.mutate()} className="flex-1 rounded-full py-3 text-[13px] font-black text-black disabled:opacity-40" style={{ background: GOLD }}>{bindMut.isPending ? "绑定中…" : "保存绑定"}</button></div>
+      <div className="mt-5 flex gap-2"><button type="button" disabled={bindMut.isPending} onClick={closeModal} className="flex-1 rounded-full border border-white/20 py-3 text-[13px] font-black text-white/70 disabled:opacity-40">取消</button><button type="button" disabled={bindMut.isPending} onClick={() => bindMut.mutate()} className="flex-1 rounded-full py-3 text-[13px] font-black text-black disabled:opacity-40" style={{ background: GOLD }} data-ic="check">{bindMut.isPending ? "绑定中…" : "保存绑定"}</button></div>
     </> : null}
     {mode === "unbind" && activeProduct && unbindAgent ? <>
       <h2 className="font-display text-[19px] font-black">确认解绑合作伙伴</h2><p className="mt-3 text-[13px] leading-relaxed text-white/65">确定把 <strong className="text-white">{unbindAgent.agentName}</strong> 从「{activeProduct.name}」解绑吗？解绑后，这个商品的全部规格都不再显示在该合作伙伴店里。</p>
-      <div className="mt-5 flex gap-2"><button type="button" disabled={unbindMut.isPending} onClick={closeModal} className="flex-1 rounded-full border border-white/20 py-3 text-[13px] font-black text-white/70 disabled:opacity-40">取消</button><button type="button" disabled={unbindMut.isPending} onClick={() => unbindMut.mutate()} className="flex-1 rounded-full border border-red-400/40 bg-red-500/15 py-3 text-[13px] font-black text-red-100 disabled:opacity-40">{unbindMut.isPending ? "解绑中…" : "确认解绑"}</button></div>
+      <div className="mt-5 flex gap-2"><button type="button" disabled={unbindMut.isPending} onClick={closeModal} className="flex-1 rounded-full border border-white/20 py-3 text-[13px] font-black text-white/70 disabled:opacity-40">取消</button><button type="button" disabled={unbindMut.isPending} onClick={() => unbindMut.mutate()} className="flex-1 rounded-full border border-red-400/40 bg-red-500/15 py-3 text-[13px] font-black text-red-100 disabled:opacity-40" data-ic="unlink">{unbindMut.isPending ? "解绑中…" : "确认解绑"}</button></div>
     </> : null}
   </section></div> : null;
 
-  const agentRows = (product: SourcedProduct) => product.agents.length === 0 ? <p className="mt-2 text-[12px] text-white/40">暂未绑定合作伙伴。</p> : <div className="mt-2 space-y-2">{product.agents.map((agent) => <div key={agent.agentId} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-white/[0.08] bg-black/25 p-3"><span className="min-w-0 flex-1 text-[12.5px] font-bold">{agent.agentName}</span><span className="text-[11.5px] font-black" style={{ color: GOLD_HI }}>平台抽成 {agent.commissionRate}%</span><span className="rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] text-white/55">{agent.status}</span><button type="button" onClick={() => { setActiveProduct(product); setUnbindAgent(agent); setMode("unbind"); }} className="rounded-full border border-red-400/40 px-3 py-1.5 text-[11px] font-black text-red-200">解绑</button></div>)}</div>;
+  const agentRows = (product: SourcedProduct) => product.agents.length === 0 ? <p className="mt-2 text-[12px] text-white/40">暂未绑定合作伙伴。</p> : <div className="mt-2 space-y-2">{product.agents.map((agent) => <div key={agent.agentId} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-white/[0.08] bg-black/25 p-3"><span className="min-w-0 flex-1 text-[12.5px] font-bold">{agent.agentName}</span><span className="text-[11.5px] font-black" style={{ color: GOLD_HI }}>平台抽成 {agent.commissionRate}%</span><span className="rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] text-white/55">{agent.status}</span><button type="button" onClick={() => { setActiveProduct(product); setUnbindAgent(agent); setMode("unbind"); }} className="rounded-full border border-red-400/40 px-3 py-1.5 text-[11px] font-black text-red-200" data-ic="unlink">解绑</button></div>)}</div>;
 
   if (editingProduct) {
     const voucherSpec = editingProduct.specs.find((s) => s.id === voucherSpecId) ?? editingProduct.specs[0];
     return (
       <div>
-        <button type="button" onClick={() => { setEditingProductId(null); setProductTab("details"); setMessage(""); }} className="text-[12.5px] font-bold text-white/60 underline">返回选品池</button>
+        <button type="button" onClick={() => { setEditingProductId(null); setProductTab("details"); setMessage(""); }} className="text-[12.5px] font-bold text-white/60 underline" data-ic="left">返回选品池</button>
         <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
           <div><div className="flex flex-wrap items-center gap-2"><h1 className="font-display text-[24px] font-black">{editingProduct.name}</h1><span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-black text-white/60">选品池</span><span className="rounded-full bg-[#c9a227]/20 px-2.5 py-1 text-[11px] font-black" style={{ color: GOLD_HI }}>{deliveryLabel(editingProduct.deliveryMode)}</span></div><p className="mt-1 text-[12.5px] text-white/50">{editingProduct.specs.length} 个规格 · ¥{editingProduct.priceYuan} 起 · 平台抽成 {editingProduct.platformCommissionRate}%</p></div>
         </div>
@@ -430,7 +430,7 @@ export function SourcedProductsAdmin() {
 
         {productTab === "details" ? <section className="mt-4 rounded-[20px] border border-white/10 bg-white/[0.04] p-4 md:p-5"><ProductEditor key={`${editingProduct.id}-${editorKey}`} initial={draftOf(editingProduct)} productId={editingProduct.id} manualEnabled={manualEnabled} onSaved={(m) => void afterSave(m)} /></section> : null}
 
-        {productTab === "agents" ? <section className="mt-4 rounded-[20px] border border-white/10 bg-white/[0.04] p-4 md:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-[17px] font-black">合作伙伴绑定</h2><p className="mt-1 text-[11.5px] text-white/45">只让指定合作伙伴看到并销售这个商品（全部规格）。</p></div><button type="button" onClick={() => openBind(editingProduct)} className="rounded-full border px-4 py-2 text-[12px] font-black" style={{ borderColor: GOLD, color: GOLD_HI }}>绑定合作伙伴</button></div>{agentRows(editingProduct)}</section> : null}
+        {productTab === "agents" ? <section className="mt-4 rounded-[20px] border border-white/10 bg-white/[0.04] p-4 md:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-[17px] font-black">合作伙伴绑定</h2><p className="mt-1 text-[11.5px] text-white/45">只让指定合作伙伴看到并销售这个商品（全部规格）。</p></div><button type="button" onClick={() => openBind(editingProduct)} className="rounded-full border px-4 py-2 text-[12px] font-black" style={{ borderColor: GOLD, color: GOLD_HI }} data-ic="key">绑定合作伙伴</button></div>{agentRows(editingProduct)}</section> : null}
 
         {productTab === "vouchers" && voucherSpec ? <div className="mt-4">
           {editingProduct.specs.length > 1 ? <div className="mb-3 flex flex-wrap gap-2" role="radiogroup" aria-label="选择规格的券池">{editingProduct.specs.map((s) => <button key={s.id} type="button" role="radio" aria-checked={s.id === voucherSpec.id} onClick={() => setVoucherSpecId(s.id)} className={`rounded-full border px-3.5 py-1.5 text-[12px] font-black ${s.id === voucherSpec.id ? "border-[#c9a227] bg-[#c9a227] text-black" : "border-white/20 text-white/70"}`}>{s.name} · {stockText(s)}</button>)}</div> : null}
@@ -448,12 +448,12 @@ export function SourcedProductsAdmin() {
           <h1 className="font-display text-[26px] font-black">选品池</h1>
           <p className="mt-1 text-[12.5px] leading-relaxed text-white/50">在这里创建独立商品（可以有多个规格），再绑定给指定合作伙伴。{isHostedShop() ? "选品池商品不在你的店铺里卖，成交后合作伙伴按设置的比例给你抽成。" : "选品池商品不上主站，成交后由合作伙伴按设置比例给平台抽成。"}</p>
         </div>
-        <button type="button" onClick={() => { setMessage(""); setMode("create"); }} className="rounded-full px-5 py-2.5 text-[13px] font-black text-black" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }}>新建选品池商品</button>
+        <button type="button" onClick={() => { setMessage(""); setMode("create"); }} className="rounded-full px-5 py-2.5 text-[13px] font-black text-black" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }} data-ic="plus">新建选品池商品</button>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[16px] border border-white/10 bg-white/[0.03] p-3">
         <div className="min-w-0 flex-1"><p className="text-[13px] font-black">手动发货：<span style={{ color: manualEnabled ? "#86efac" : undefined }} className={manualEnabled ? "" : "text-white/50"}>{manualEnabled ? "已打开" : "已关闭"}</span></p><p className="mt-0.5 text-[11.5px] text-white/45">关着时不能建手动发货商品，已有的手动发货商品不在合作伙伴店里卖。</p></div>
-        <button type="button" disabled={switchMut.isPending || productsQ.isPending} onClick={() => switchMut.mutate()} className="rounded-full border border-white/25 px-4 py-2 text-[12px] font-black text-white/80 disabled:opacity-40">{manualEnabled ? "关闭" : "打开"}</button>
+        <button type="button" disabled={switchMut.isPending || productsQ.isPending} onClick={() => switchMut.mutate()} className="rounded-full border border-white/25 px-4 py-2 text-[12px] font-black text-white/80 disabled:opacity-40" data-ic="power">{manualEnabled ? "关闭" : "打开"}</button>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2 rounded-[16px] border border-white/10 bg-white/[0.03] p-1.5" role="tablist" aria-label="选品池">
@@ -464,7 +464,7 @@ export function SourcedProductsAdmin() {
       {message ? <p role="status" className="mt-4 rounded-[14px] border border-white/15 bg-white/[0.05] p-3 text-[12.5px] font-semibold text-white/85">{message}</p> : null}
 
       {view === "manual" ? <ManualOrdersPanel /> : <>
-        {listError ? <div className="mt-4 rounded-[18px] border border-red-400/30 bg-red-500/10 p-4"><p role="alert" className="text-[12.5px] font-bold text-red-100">{listError}</p><button type="button" onClick={() => void productsQ.refetch()} className="mt-3 rounded-full border border-red-200/40 px-4 py-2 text-[12px] font-black text-red-100">重新加载</button></div> : null}
+        {listError ? <div className="mt-4 rounded-[18px] border border-red-400/30 bg-red-500/10 p-4"><p role="alert" className="text-[12.5px] font-bold text-red-100">{listError}</p><button type="button" onClick={() => void productsQ.refetch()} className="mt-3 rounded-full border border-red-200/40 px-4 py-2 text-[12px] font-black text-red-100" data-ic="refresh">重新加载</button></div> : null}
         {productsQ.isPending ? <p className="mt-5 text-[13px] font-semibold text-white/55">正在加载选品池…</p> : null}
         {!productsQ.isPending && !listError && products.length === 0 ? <div className="mt-5 rounded-[20px] border border-dashed border-white/15 bg-white/[0.03] px-5 py-10 text-center"><p className="text-[14px] font-black text-white/80">选品池还没有商品</p><p className="mt-1 text-[12px] text-white/45">点右上角按钮创建第一个商品。</p></div> : null}
 
@@ -478,7 +478,7 @@ export function SourcedProductsAdmin() {
                   <div className="mt-3 flex flex-wrap gap-2 text-[11.5px] font-bold">{product.specs.map((s) => <span key={s.id} className="rounded-full bg-white/10 px-3 py-1.5">{s.name} ¥{s.priceYuan} · {stockText(s)}</span>)}</div>
                   <div className="mt-2 flex flex-wrap gap-2 text-[11.5px] font-black"><span className="rounded-full bg-[#c9a227]/20 px-3 py-1.5" style={{ color: GOLD_HI }}>平台抽成 {product.platformCommissionRate}%</span><span className="rounded-full bg-white/10 px-3 py-1.5">已绑定 {product.agents.length} 位合作伙伴</span>{product.deliveryMode === "manual" && product.fields.length > 0 ? <span className="rounded-full bg-white/10 px-3 py-1.5">顾客填：{product.fields.map((f) => f.label).join("、")}</span> : null}</div>
                 </div>
-                <div className="flex flex-none flex-wrap gap-2"><button type="button" onClick={() => { setEditingProductId(product.id); setProductTab("details"); setVoucherSpecId(null); setMessage(""); }} className="rounded-full border border-white/20 px-4 py-2 text-[12px] font-black text-white/80">管理商品</button><button type="button" onClick={() => openBind(product)} className="rounded-full border px-4 py-2 text-[12px] font-black" style={{ borderColor: GOLD, color: GOLD_HI }}>绑定合作伙伴</button></div>
+                <div className="flex flex-none flex-wrap gap-2"><button type="button" onClick={() => { setEditingProductId(product.id); setProductTab("details"); setVoucherSpecId(null); setMessage(""); }} className="rounded-full border border-white/20 px-4 py-2 text-[12px] font-black text-white/80" data-ic="bag">管理商品</button><button type="button" onClick={() => openBind(product)} className="rounded-full border px-4 py-2 text-[12px] font-black" style={{ borderColor: GOLD, color: GOLD_HI }} data-ic="key">绑定合作伙伴</button></div>
               </div>
               <div className="mt-4 border-t border-white/10 pt-3">
                 <h3 className="text-[12px] font-black text-white/75">已绑定合作伙伴</h3>

@@ -543,6 +543,7 @@ function hasAdminSession(): boolean {
 // Desktop (1024 px and up, redesign plan 2026-10-21): one glass bar across the top with
 // the store, the sections, search and the cart, instead of the phone's bottom navigation.
 type DesktopNavKey = Section | "help";
+const TOPNAV_ICON: Partial<Record<DesktopNavKey, string>> = { shop: "home", orders: "order", card: "card", activities: "spark", help: "book", me: "user" };
 function DesktopTopNav({ storeName, logoUrl, section, helpOpen, t, search, cartCount, onSearch, onNavigate, onCart, lang, onLang }: {
   storeName: string; logoUrl: string; section: Section; helpOpen: boolean; t: (k: string, fallback: string) => string;
   search: string; cartCount: number; onSearch: (q: string) => void; onNavigate: (key: DesktopNavKey) => void; onCart: () => void;
@@ -570,13 +571,13 @@ function DesktopTopNav({ storeName, logoUrl, section, helpOpen, t, search, cartC
             const on = it.key === activeKey;
             return (
               <button key={it.key} type="button" aria-current={on ? "page" : undefined} onClick={() => onNavigate(it.key)} data-on={on}
-                className="xp-topnav-link rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold">{it.label}</button>
+                data-ic={TOPNAV_ICON[it.key]} className="xp-topnav-link rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold">{it.label}</button>
             );
           })}
         </nav>
         <span className="flex-1" />
         <label className="xp-topnav-search flex w-[240px] items-center gap-2 rounded-full px-3.5 py-2">
-          <span aria-hidden className="text-[13px]" style={{ color: "var(--xp-faint)" }}>⌕</span>
+          <span aria-hidden data-ic="search" className="xp-topnav-glass text-[13px]" style={{ color: "var(--xp-faint)" }} />
           <input aria-label={t("shop.search_placeholder", "搜索品牌、规格…")} value={search} onChange={(e) => onSearch(e.target.value)} placeholder={t("shop.search_placeholder", "搜索品牌、规格…")} className="w-full bg-transparent text-[13px] font-medium outline-none" style={{ color: "var(--xp-text)" }} />
         </label>
         <LangToggle lang={lang} onChange={onLang} />
@@ -611,7 +612,7 @@ function AgentProgramClosedCard({ onBack }: { onBack: () => void }) {
         <li>· {tz("现在：店是你自己的牌子，顾客在你的店里下单，用你自己的收款方式收钱，不用等平台结算。")}</li>
         <li>· {tz("价格你自己定，商品你自己选；网址可以用平台送的，也可以用你自己的域名。")}</li>
       </ul>
-      <a href={AGENT_PROGRAM_CONTACT} target="_blank" rel="noreferrer" className="jelly-press font-display mt-5 flex w-full items-center justify-center gap-2 rounded-full border-[3px] border-black bg-black px-5 py-3.5 text-[15px] font-black text-[#e3c766]">
+      <a href={AGENT_PROGRAM_CONTACT} target="_blank" rel="noreferrer" className="jelly-press font-display mt-5 flex w-full items-center justify-center gap-2 rounded-full border-[3px] border-black bg-black px-5 py-3.5 text-[15px] font-black text-[#e3c766]" data-ic="chat">
         <span>{tz("想开店，到项目主页提问")}</span><span aria-hidden>→</span>
       </a>
     </div>
@@ -859,7 +860,7 @@ function AdminGate() {
       <main className="flex min-h-screen items-center justify-center bg-[#0b0d12] px-6 text-white">
         <div className="w-full max-w-[360px] text-center">
           <h1 className="font-display text-[28px] font-black">{tz("无权访问")}</h1>
-          <button type="button" onClick={() => { window.location.hash = "#/"; }} className="jelly-press mt-6 rounded-full border-2 border-white bg-white px-6 py-3 text-[15px] font-black text-black">
+          <button type="button" onClick={() => { window.location.hash = "#/"; }} className="jelly-press mt-6 rounded-full border-2 border-white bg-white px-6 py-3 text-[15px] font-black text-black" data-ic="left">
             
             {tz("回到首页")}
           </button>
@@ -2972,7 +2973,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
           <p className="mt-3 text-[12px] font-bold opacity-80">{t("pay.usdt_address_label", "收款地址")}</p>
           <div className="mt-1 flex items-center gap-2 rounded-[14px] bg-white/10 p-3">
             <span className="min-w-0 flex-1 break-all text-[12px] font-semibold">{selectedCardNetwork?.address ?? ""}</span>
-            <button type="button" onClick={() => { void navigator.clipboard?.writeText(selectedCardNetwork?.address ?? ""); setCardCopied(true); setTimeout(() => setCardCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black">{cardCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
+            <button type="button" onClick={() => { void navigator.clipboard?.writeText(selectedCardNetwork?.address ?? ""); setCardCopied(true); setTimeout(() => setCardCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black" data-ic="copy">{cardCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
           </div>
           <div className="mt-3 rounded-[14px] border border-[#ecd28a] bg-[#2a2108] p-3 text-[12.5px] font-semibold leading-relaxed text-[#f3d98a]">
             <p className="font-display font-black">{t("pay.network_warn_title", "转账前请确认")}</p>
@@ -3108,7 +3109,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                   onClick={() => { setSection("me"); setShowAgent(true); setAgentView("apply"); }}
                   aria-label={settings["agent_program_closed"] === "1" ? tz("开你自己的 Q站") : settings["promo_card_text"] || tz("我要合作")}
                   className="jelly-press inline-flex max-w-[58%] flex-none items-center gap-1.5 rounded-full border border-[#cbd5e3] bg-white/80 px-2.5 py-1 text-[11px] font-bold leading-4 text-[#43536e] shadow-sm"
-                >
+                 data-ic="users">
                   <span className="truncate">{settings["agent_program_closed"] === "1" ? tz("开你自己的 Q站") : settings["promo_card_text"] || tz("我要合作")}</span>
                   <span aria-hidden className="flex-none text-[#708097]">→</span>
                 </button>
@@ -3174,7 +3175,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
 
             <div className="mt-5 flex items-baseline justify-between">
               <h2 className="font-display text-[21px] font-black">{selCategory ? selCategory.name : t("shop.categories_title", "商品分类")}</h2>
-              {(shopCategory > 0 || shopSearch.trim()) ? <button type="button" onClick={() => { setShopCategory(0); setShopSearch(""); }} className="jelly-press text-sm font-semibold" style={{ color: "var(--xp-blue-text)" }}>{t("shop.view_all", "查看全部")}</button> : <span className="text-sm font-semibold" style={{ color: "var(--xp-blue-text)" }}>{t("shop.view_all", "查看全部")}</span>}
+              {(shopCategory > 0 || shopSearch.trim()) ? <button type="button" onClick={() => { setShopCategory(0); setShopSearch(""); }} className="jelly-press text-sm font-semibold" style={{ color: "var(--xp-blue-text)" }} data-ic="eye">{t("shop.view_all", "查看全部")}</button> : <span className="text-sm font-semibold" style={{ color: "var(--xp-blue-text)" }}>{t("shop.view_all", "查看全部")}</span>}
             </div>
             <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label={t("shop.categories_title", "商品分类")}>
               <button type="button" aria-pressed={shopCategory === 0} aria-label={`${t("shop.category_all", "全部")} ${shopTotalCount}`} onClick={() => setShopCategory(0)} className="jelly-press flex flex-none items-center gap-1.5 rounded-full border-2 px-4 py-2 text-[13.5px] font-extrabold" style={shopCategory === 0 ? { background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "0 5px 0 rgba(0,0,0,0.28)" } : { background: "var(--xp-surface)", color: "var(--xp-text)", borderColor: "var(--xp-border)" }}>
@@ -3269,7 +3270,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                   <>
                     <h2 className="font-display text-[18px] font-black">{t("usdt.order_created", "订单已创建，请用 USDT 付款")}</h2>
                     <p className="mt-2 text-[13px] leading-relaxed text-[#6b7690]">{t("usdt.order_created_desc", "在付款弹窗里选网络，按精确金额转账，到账后自动办理。关掉弹窗也可以在「查订单」里重新打开。")}</p>
-                    <button type="button" onClick={() => setUsdtSheet({ kind: "order", id: submittedOrder.id, email: paymentCredentials.email, secret: paymentCredentials.lookupPassword })} className="jelly-press mt-3 w-full rounded-full border-[2.5px] py-3 text-[14.5px] font-black" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }}>{t("usdt.open_sheet", "打开 USDT 付款")}</button>
+                    <button type="button" onClick={() => setUsdtSheet({ kind: "order", id: submittedOrder.id, email: paymentCredentials.email, secret: paymentCredentials.lookupPassword })} className="jelly-press mt-3 w-full rounded-full border-[2.5px] py-3 text-[14.5px] font-black" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }} data-ic="card">{t("usdt.open_sheet", "打开 USDT 付款")}</button>
                   </>
                 ) : (
                   <>
@@ -3278,7 +3279,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                   </>
                 )}
                 <p className="font-display mt-3 text-[14px] font-black">{submittedOrder.id} · {submittedOrder.status}</p>
-                <button type="button" onClick={() => { setSection("orders"); setDetailSpecId(null); }} className="jelly-press mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d]">{t("pay.view_order", "去查订单")}</button>
+                <button type="button" onClick={() => { setSection("orders"); setDetailSpecId(null); }} className="jelly-press mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d]" data-ic="search">{t("pay.view_order", "去查订单")}</button>
               </div>
             ) : (
               <div className="mt-5 space-y-4">
@@ -3307,8 +3308,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                       <p className="flex items-center justify-between border-t border-[#dde4ef] pt-1.5"><span>{tz("实付金额")}</span><span className="font-display text-[16px] font-black text-black">¥{zpayPayableYuan.toFixed(2)}</span></p>
                     </div>
                     {zpayMsg ? <p role="alert" className="mt-3 rounded-[14px] border-2 border-[#f3c2c2] bg-[#fdf0f0] p-3 text-[12.5px] font-semibold text-[#b91c1c]">{zpayMsg}</p> : null}
-                    {payIpRetry && zpayMsg ? <button type="button" disabled={prepareOrderMut.isPending} onClick={reorderHere} className="jelly-press mt-2 w-full rounded-full border-[2.5px] border-black bg-white px-6 py-3 text-[14px] font-black text-black disabled:opacity-50">{prepareOrderMut.isPending ? tz("正在重新下单…") : tz("在这个网络下重新下单")}</button> : null}
-                    <button type="button" disabled={zpayPending} onClick={() => void startZpayPayment()} className="jelly-press mt-3 w-full rounded-full border-[2.5px] px-6 py-3 text-[14.5px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }}>{zpayPending ? tz("正在跳转…") : tz("去支付")}</button>
+                    {payIpRetry && zpayMsg ? <button type="button" disabled={prepareOrderMut.isPending} onClick={reorderHere} className="jelly-press mt-2 w-full rounded-full border-[2.5px] border-black bg-white px-6 py-3 text-[14px] font-black text-black disabled:opacity-50" data-ic="refresh">{prepareOrderMut.isPending ? tz("正在重新下单…") : tz("在这个网络下重新下单")}</button> : null}
+                    <button type="button" disabled={zpayPending} onClick={() => void startZpayPayment()} className="jelly-press mt-3 w-full rounded-full border-[2.5px] px-6 py-3 text-[14.5px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }} data-ic="card">{zpayPending ? tz("正在跳转…") : tz("去支付")}</button>
                   </div>
                 ) : null}
                 {(pendingPaymentOrder?.status === "已提交" || pendingPaymentOrder?.status === "待支付") && isAlipayWapSelected ? (
@@ -3325,8 +3326,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     </div>
                     {alipayWapQuote ? <p className="mt-2 text-[11.5px] font-semibold text-[#6b7690]">{isStripeSelected ? tz("实付金额以后端计算为准，跳转后请以 Stripe 付款页显示的金额核对。外币卡可能被发卡银行收换汇费。") : tz("实付金额以后端计算为准，跳转后请以支付宝收银台显示金额核对。")}</p> : null}
                     {alipayWapMsg ? <p role="alert" className="mt-3 rounded-[14px] border-2 border-[#f3c2c2] bg-[#fdf0f0] p-3 text-[12.5px] font-semibold text-[#b91c1c]">{alipayWapMsg}</p> : null}
-                    {payIpRetry && alipayWapMsg ? <button type="button" disabled={prepareOrderMut.isPending} onClick={reorderHere} className="jelly-press mt-2 w-full rounded-full border-[2.5px] border-black bg-white px-6 py-3 text-[14px] font-black text-black disabled:opacity-50">{prepareOrderMut.isPending ? tz("正在重新下单…") : tz("在这个网络下重新下单")}</button> : null}
-                    <button type="button" aria-label={isStripeSelected ? tz("用银行卡付款") : tz("用支付宝付款")} disabled={alipayWapPending} onClick={() => void startAlipayWapPayment()} className="jelly-press mt-3 w-full rounded-full border-[2.5px] px-6 py-3.5 text-[15px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }}>{alipayWapPending ? tz("正在跳转…") : tz("去支付")}</button>
+                    {payIpRetry && alipayWapMsg ? <button type="button" disabled={prepareOrderMut.isPending} onClick={reorderHere} className="jelly-press mt-2 w-full rounded-full border-[2.5px] border-black bg-white px-6 py-3 text-[14px] font-black text-black disabled:opacity-50" data-ic="refresh">{prepareOrderMut.isPending ? tz("正在重新下单…") : tz("在这个网络下重新下单")}</button> : null}
+                    <button type="button" aria-label={isStripeSelected ? tz("用银行卡付款") : tz("用支付宝付款")} disabled={alipayWapPending} onClick={() => void startAlipayWapPayment()} className="jelly-press mt-3 w-full rounded-full border-[2.5px] px-6 py-3.5 text-[15px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }} data-ic="card">{alipayWapPending ? tz("正在跳转…") : tz("去支付")}</button>
                   </div>
                 ) : null}
                 {(pendingPaymentOrder?.status === "已提交" || pendingPaymentOrder?.status === "待支付") && isXunhuSelected ? (
@@ -3342,8 +3343,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                       <p className="flex items-center justify-between border-t border-[#dde4ef] pt-1.5"><span>{tz("实付金额")}</span><span className="font-display text-[16px] font-black text-black">¥{xunhuPayableYuan.toFixed(2)}</span></p>
                     </div>
                     {xunhuMsg ? <p role="alert" className="mt-3 rounded-[14px] border-2 border-[#f3c2c2] bg-[#fdf0f0] p-3 text-[12.5px] font-semibold text-[#b91c1c]">{xunhuMsg}</p> : null}
-                    {payIpRetry && xunhuMsg ? <button type="button" disabled={prepareOrderMut.isPending} onClick={reorderHere} className="jelly-press mt-2 w-full rounded-full border-[2.5px] border-black bg-white px-6 py-3 text-[14px] font-black text-black disabled:opacity-50">{prepareOrderMut.isPending ? tz("正在重新下单…") : tz("在这个网络下重新下单")}</button> : null}
-                    <button type="button" aria-label={tz("用微信支付付款")} disabled={xunhuPending} onClick={() => void startXunhuPayment()} className="jelly-press mt-3 w-full rounded-full border-[2.5px] px-6 py-3.5 text-[15px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }}>{xunhuPending ? tz("正在跳转…") : tz("去支付")}</button>
+                    {payIpRetry && xunhuMsg ? <button type="button" disabled={prepareOrderMut.isPending} onClick={reorderHere} className="jelly-press mt-2 w-full rounded-full border-[2.5px] border-black bg-white px-6 py-3 text-[14px] font-black text-black disabled:opacity-50" data-ic="refresh">{prepareOrderMut.isPending ? tz("正在重新下单…") : tz("在这个网络下重新下单")}</button> : null}
+                    <button type="button" aria-label={tz("用微信支付付款")} disabled={xunhuPending} onClick={() => void startXunhuPayment()} className="jelly-press mt-3 w-full rounded-full border-[2.5px] px-6 py-3.5 text-[15px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }} data-ic="card">{xunhuPending ? tz("正在跳转…") : tz("去支付")}</button>
                   </div>
                 ) : null}
                 {hideProofForm ? null : selectedPay?.methodKey === "usdt" ? (
@@ -3352,7 +3353,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     <p className="mt-4 text-[12px] font-bold opacity-80">{t("pay.usdt_amount_label", "应付 USDT")}</p>
                     <div className="flex items-center gap-2">
                       <p className="font-display text-[26px] font-black leading-tight">{payQuote?.usdtAmount ?? ""} USDT</p>
-                      <button type="button" aria-label={t("pay.copy_amount", "复制金额")} onClick={() => { void navigator.clipboard?.writeText(payQuote?.usdtAmount ?? ""); setPayAmountCopied(true); setTimeout(() => setPayAmountCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black">{payAmountCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
+                      <button type="button" aria-label={t("pay.copy_amount", "复制金额")} onClick={() => { void navigator.clipboard?.writeText(payQuote?.usdtAmount ?? ""); setPayAmountCopied(true); setTimeout(() => setPayAmountCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black" data-ic="copy">{payAmountCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
                     </div>
                     <div className="mt-3 rounded-[14px] border border-[#ecd28a] bg-[#2a2108] p-3 text-[12.5px] font-semibold leading-relaxed text-[#f3d98a]">
                       <p>{usdtExactWarn}</p>
@@ -3360,7 +3361,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     <p className="mt-3 text-[12px] font-bold opacity-80">{t("pay.usdt_address_label", "收款地址")}</p>
                     <div className="mt-1 flex items-center gap-2 rounded-[14px] bg-white/10 p-3">
                       <span className="min-w-0 flex-1 break-all text-[12px] font-semibold">{selectedPayNetwork?.address ?? ""}</span>
-                      <button type="button" onClick={() => { void navigator.clipboard?.writeText(selectedPayNetwork?.address ?? ""); setPayCopied(true); setTimeout(() => setPayCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black">{payCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
+                      <button type="button" onClick={() => { void navigator.clipboard?.writeText(selectedPayNetwork?.address ?? ""); setPayCopied(true); setTimeout(() => setPayCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black" data-ic="copy">{payCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
                     </div>
                     <div className="mt-3 rounded-[14px] border border-[#ecd28a] bg-[#2a2108] p-3 text-[12.5px] font-semibold leading-relaxed text-[#f3d98a]">
                       <p className="font-display font-black">{t("pay.network_warn_title", "转账前请确认")}</p>
@@ -3394,7 +3395,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                 )}
                 {payMsg ? <p className="rounded-[16px] border-2 border-[#bcdcff] bg-[#e8f3ff] p-3 text-[13px] font-semibold" style={{ color: "var(--xp-blue-text)" }}>{payMsg}</p> : null}
                 {hideProofForm ? null : (
-                  <button type="button" disabled={submitPaymentProofMut.isPending} onClick={submitFromPay} className="jelly-press w-full rounded-full border-[2.5px] px-6 py-3.5 text-[15px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }}>{submitPaymentProofMut.isPending ? tz("正在提交…") : t("pay.submit_order", "提交订单")}</button>
+                  <button type="button" disabled={submitPaymentProofMut.isPending} onClick={submitFromPay} className="jelly-press w-full rounded-full border-[2.5px] px-6 py-3.5 text-[15px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }} data-ic="send">{submitPaymentProofMut.isPending ? tz("正在提交…") : t("pay.submit_order", "提交订单")}</button>
                 )}
               </div>
             )}
@@ -3439,7 +3440,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                 {richMustRead && mustReadOpen ? <ProductRichContent html={richMustRead} className="mt-1" />
                   : <p className={`mt-1 whitespace-pre-line ${mustReadOpen ? "" : "line-clamp-2"}`}>{richMustRead ? richMustText : detail.spec.mustRead}</p>}
                 {richMustRead || detail.spec.mustRead.length > 60 || detail.spec.mustRead.includes("\n") ? (
-                  <button type="button" onClick={() => setMustReadOpen(!mustReadOpen)} className="mt-1 text-[12px] font-black underline" aria-expanded={mustReadOpen}>{mustReadOpen ? t("detail.collapse", "收起") : t("detail.expand", "展开全部")}</button>
+                  <button type="button" onClick={() => setMustReadOpen(!mustReadOpen)} className="mt-1 text-[12px] font-black underline" aria-expanded={mustReadOpen} data-ic="eye">{mustReadOpen ? t("detail.collapse", "收起") : t("detail.expand", "展开全部")}</button>
                 ) : null}
                 {detail.spec.mustReadAck === 1 ? (
                   <label className="mt-3 flex items-start gap-2 text-[13px] font-black" style={{ color: "var(--xp-gold-hi)" }}>
@@ -3447,7 +3448,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     <span>{t("detail.must_read_ack", "我已阅读并同意以上购买须知")}</span>
                   </label>
                 ) : null}
-                {aiOn ? <button type="button" onClick={() => openAi()} className="mt-2 block text-[12px] font-bold underline" style={{ color: "var(--xp-dim)" }}>{tz("还有疑问？问问 AI 客服")}</button> : null}
+                {aiOn ? <button type="button" onClick={() => openAi()} className="mt-2 block text-[12px] font-bold underline" style={{ color: "var(--xp-dim)" }} data-ic="chat">{tz("还有疑问？问问 AI 客服")}</button> : null}
               </div>
             ) : null}
 
@@ -3490,7 +3491,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     </label>
                   );
                 })}
-                {validFulfillment.length === 0 ? <p className="rounded-[16px] border border-dashed border-[#cbd6e6] bg-white p-4 text-[12.5px] text-[#6b7690]">{tz("暂无可用办理方式，请联系客服后再下单。")}{aiOn ? <button type="button" onClick={() => openAi()} className="ml-1 font-black underline">{tz("联系客服")}</button> : null}</p> : null}
+                {validFulfillment.length === 0 ? <p className="rounded-[16px] border border-dashed border-[#cbd6e6] bg-white p-4 text-[12.5px] text-[#6b7690]">{tz("暂无可用办理方式，请联系客服后再下单。")}{aiOn ? <button type="button" onClick={() => openAi()} className="ml-1 font-black underline" data-ic="chat">{tz("联系客服")}</button> : null}</p> : null}
               </div>
             </fieldset>
 
@@ -3556,7 +3557,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
             ) : (
               <div className="flex gap-2">
                 <label className="flex-1"><span className="sr-only">{t("detail.coupon_title", "优惠券")}</span><input aria-label={t("detail.coupon_title", "优惠券")} value={couponInput} onChange={(e) => setCouponInput(e.target.value)} placeholder={t("detail.coupon_placeholder", "输入优惠券码，没有可不填")} className="w-full rounded-[18px] border-2 border-[#dde4ef] bg-white px-4 py-3 text-sm font-semibold placeholder:text-[#98a2b8]" /></label>
-                <button type="button" onClick={() => couponInput.trim() && previewMut.mutate()} className="jelly-press flex-none rounded-full border-[2.5px] border-[#bcdcff] bg-[#e8f3ff] px-5 text-sm font-black shadow-[0_5px_0_#c8def5]" style={{ color: "var(--xp-blue-text)" }}>{t("detail.coupon_apply", "使用")}</button>
+                <button type="button" onClick={() => couponInput.trim() && previewMut.mutate()} className="jelly-press flex-none rounded-full border-[2.5px] border-[#bcdcff] bg-[#e8f3ff] px-5 text-sm font-black shadow-[0_5px_0_#c8def5]" style={{ color: "var(--xp-blue-text)" }} data-ic="check">{t("detail.coupon_apply", "使用")}</button>
               </div>
             )}
             {couponMsg ? <p className="mt-2 text-[12.5px] font-semibold text-[#333]">{couponMsg}</p> : null}
@@ -3623,7 +3624,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     <p className="mt-4 text-[12px] font-bold opacity-80">{t("pay.usdt_amount_label", "应付 USDT")}</p>
                     <div className="flex items-center gap-2">
                       <p className="font-display text-[26px] font-black leading-tight">{detailQuote?.usdtAmount ?? ""} USDT</p>
-                      <button type="button" aria-label={t("pay.copy_amount", "复制金额")} onClick={() => { void navigator.clipboard?.writeText(detailQuote?.usdtAmount ?? ""); setDetailAmountCopied(true); setTimeout(() => setDetailAmountCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black">{detailAmountCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
+                      <button type="button" aria-label={t("pay.copy_amount", "复制金额")} onClick={() => { void navigator.clipboard?.writeText(detailQuote?.usdtAmount ?? ""); setDetailAmountCopied(true); setTimeout(() => setDetailAmountCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black" data-ic="copy">{detailAmountCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
                     </div>
                     <div className="mt-3 rounded-[14px] border border-[#ecd28a] bg-[#2a2108] p-3 text-[12.5px] font-semibold leading-relaxed text-[#f3d98a]">
                       <p>{usdtExactWarn}</p>
@@ -3632,7 +3633,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     <p className="mt-3 text-[12px] font-bold opacity-80">{t("pay.usdt_address_label", "收款地址")}</p>
                     <div className="mt-1 flex items-center gap-2 rounded-[14px] bg-white/10 p-3">
                       <span className="min-w-0 flex-1 break-all text-[12px] font-semibold">{selectedDetailNetwork?.address ?? ""}</span>
-                      <button type="button" onClick={() => { void navigator.clipboard?.writeText(selectedDetailNetwork?.address ?? ""); setDetailCopied(true); setTimeout(() => setDetailCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black">{detailCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
+                      <button type="button" onClick={() => { void navigator.clipboard?.writeText(selectedDetailNetwork?.address ?? ""); setDetailCopied(true); setTimeout(() => setDetailCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black" data-ic="copy">{detailCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
                     </div>
                     <div className="mt-3 rounded-[14px] border border-[#ecd28a] bg-[#2a2108] p-3 text-[12.5px] font-semibold leading-relaxed text-[#f3d98a]">
                       <p className="font-display font-black">{t("pay.network_warn_title", "转账前请确认")}</p>
@@ -3709,8 +3710,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                 <div><p className="text-[11px] opacity-75">{t("detail.total_label", "应付")}{qtyEff > 1 ? ` · ${qtyEff} ${t("detail.quantity_unit", "件")}` : ""}</p><p className="font-display text-[19px] font-black leading-none">¥{payable}.00{couponApplied && payable > 0 ? <span className="ml-1 text-[12px] font-semibold text-white/60 line-through">¥{subtotal * qtyEff}.00</span> : null}</p></div>
               )}
               <div className={cardAddOn ? "hidden" : "flex-1"} />
-              {maxQty > 1 && !lite ? <button type="button" disabled={soldOut} onClick={addToCart} className="jelly-press flex-none rounded-full border-[2px] border-white/40 px-3.5 py-3 text-[13px] font-black text-white disabled:opacity-50">{t("cart.add", "加入购物车")}</button> : null}
-              <button type="button" disabled={soldOut || prepareOrderMut.isPending} onClick={goToPay} aria-disabled={!legalAck && settings["legal_consent_required"] !== "0"} className={`jelly-press font-display flex-none rounded-full border-[2.5px] px-5 py-3 text-[15px] font-black disabled:opacity-50 ${!legalAck && settings["legal_consent_required"] !== "0" ? "opacity-50" : ""}`} style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }}>{soldOut ? (saleNotice ? tz(saleNotice) : t("shop.sold_out", "已售完")) : prepareOrderMut.isPending ? tz("正在创建订单…") : t("detail.go_pay", "去支付")}</button>
+              {maxQty > 1 && !lite ? <button type="button" disabled={soldOut} onClick={addToCart} className="jelly-press flex-none rounded-full border-[2px] border-white/40 px-3.5 py-3 text-[13px] font-black text-white disabled:opacity-50" data-ic="bag">{t("cart.add", "加入购物车")}</button> : null}
+              <button type="button" disabled={soldOut || prepareOrderMut.isPending} onClick={goToPay} aria-disabled={!legalAck && settings["legal_consent_required"] !== "0"} className={`jelly-press font-display flex-none rounded-full border-[2.5px] px-5 py-3 text-[15px] font-black disabled:opacity-50 ${!legalAck && settings["legal_consent_required"] !== "0" ? "opacity-50" : ""}`} style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }} data-ic="card">{soldOut ? (saleNotice ? tz(saleNotice) : t("shop.sold_out", "已售完")) : prepareOrderMut.isPending ? tz("正在创建订单…") : t("detail.go_pay", "去支付")}</button>
             </div>
             {lowStock && !soldOut && !glass ? <p className="mt-2 text-center text-[12px] font-bold" style={{ color: "var(--xp-blue-text)" }}>{t("shop.low_stock", "仅剩少量")}{tz("，想要就尽快下单。")}</p> : null}
           </aside>
@@ -3727,7 +3728,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                 <label className="block"><span className="sr-only">{t("orders.email", "邮箱")}</span><input aria-label={t("orders.email", "邮箱")} value={lkEmail} onChange={(e) => setLkEmail(e.target.value)} placeholder={t("orders.email", "邮箱")} className="w-full rounded-[18px] border-2 border-[#dde4ef] bg-white px-4 py-3.5 text-sm font-semibold placeholder:text-[#98a2b8]" /></label>
                 <label className="block"><span className="sr-only">{t("orders.password", "查单密码")}</span><input aria-label={t("orders.password", "查单密码")} type="password" value={lkPass} onChange={(e) => setLkPass(e.target.value)} placeholder={t("orders.password", "查单密码")} className="w-full rounded-[18px] border-2 border-[#dde4ef] bg-white px-4 py-3.5 text-sm font-semibold placeholder:text-[#98a2b8]" /></label>
               </div>
-              <button type="button" onClick={() => lkEmail && lkPass && lookupMut.mutate()} className="jelly-press mt-3 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d]">{t("orders.search_btn", "查询订单")}</button>
+              <button type="button" onClick={() => lkEmail && lkPass && lookupMut.mutate()} className="jelly-press mt-3 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d]" data-ic="search">{t("orders.search_btn", "查询订单")}</button>
             </div>
             {found != null && foundGpt != null && found.length === 0 && foundGpt.length === 0 ? <p className="mt-4 rounded-[18px] border-2 border-[#dde4ef] bg-white p-4 text-[13px] font-semibold text-[#43536e]">{lkLimited ? tz("查单密码错太多次，请 1 小时后再试。订单信息在下单时收到的邮件里也有。") : t("orders.empty", "没有查到订单，请核对邮箱和查单密码。")}</p> : null}
             {found != null && (found.length > 0 || (foundGpt ?? []).length > 0) ? <LotteryOrdersHint email={lkEmail} lookupPassword={lkPass} /> : null}
@@ -3756,7 +3757,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-[#f2f6fc] px-3 py-2.5">
                       <p className="text-[12px] font-bold text-[#43536e]">{tz("凭证状态：")}<span className={hasProof ? "text-[#166534]" : "text-[#9a6a00]"}>{hasProof ? tz("已提交") : tz("未提交")}</span></p>
-                      <button type="button" onClick={() => { setProofEditor(proofOpen ? null : { kind: "gpt", id: order.id }); setLookupProofMessages((current) => ({ ...current, [order.id]: "" })); }} className="jelly-press rounded-full border-2 border-black bg-white px-3 py-1.5 text-[11.5px] font-black">{hasProof ? tz("修改凭证") : tz("补交凭证")}</button>
+                      <button type="button" onClick={() => { setProofEditor(proofOpen ? null : { kind: "gpt", id: order.id }); setLookupProofMessages((current) => ({ ...current, [order.id]: "" })); }} className="jelly-press rounded-full border-2 border-black bg-white px-3 py-1.5 text-[11.5px] font-black" data-ic="up">{hasProof ? tz("修改凭证") : tz("补交凭证")}</button>
                     </div>
                     {proofOpen ? (
                       <div className="mt-3 rounded-[18px] border-2 border-[#d8c37c] bg-[#fffaf0] p-3.5">
@@ -3767,11 +3768,11 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                         ) : null}
                         <label className="block"><span className="mb-1.5 block text-[12px] font-black text-[#43536e]">{selectedMethod === "usdt" ? tz("USDT 交易哈希") : tz("支付宝订单号")}</span><input aria-label={tf("订单 {0} 付款凭证", order.id)} value={proofValue} onChange={(event) => { const value = event.target.value; setLookupProofInputs((current) => ({ ...current, [order.id]: value })); setLookupProofMessages((current) => ({ ...current, [order.id]: value.trim() ? "" : tz("请填写凭证") })); }} placeholder={selectedMethod === "usdt" ? tz("填写 USDT 交易哈希") : tz("填写支付宝订单号")} className="w-full rounded-[14px] border-2 border-[#d8c37c] bg-white px-3 py-2.5 text-[13px] font-semibold" /></label>
                         {!proofValue.trim() ? <p className="mt-2 text-[12px] font-bold text-[#9a3412]">{tz("请填写凭证")}</p> : null}
-                        <button type="button" disabled={!proofValue.trim() || lookupProofSubmittingId === order.id} onClick={() => void submitLookupProof("gpt", order)} className="jelly-press mt-3 w-full rounded-full border-2 border-black bg-black py-2.5 text-[12.5px] font-black text-white disabled:opacity-40">{lookupProofSubmittingId === order.id ? tz("正在提交…") : tz("提交凭证")}</button>
+                        <button type="button" disabled={!proofValue.trim() || lookupProofSubmittingId === order.id} onClick={() => void submitLookupProof("gpt", order)} className="jelly-press mt-3 w-full rounded-full border-2 border-black bg-black py-2.5 text-[12.5px] font-black text-white disabled:opacity-40" data-ic="send">{lookupProofSubmittingId === order.id ? tz("正在提交…") : tz("提交凭证")}</button>
                         {lookupProofMessages[order.id] ? <p role="status" className={`mt-2 text-[12.5px] font-black ${lookupProofMessages[order.id] === tz("提交成功") ? "text-[#166534]" : "text-[#991b1b]"}`}>{lookupProofMessages[order.id]}</p> : null}
                       </div>
                     ) : null}
-                    <button type="button" aria-expanded={expanded} onClick={() => setExpandedGptId(expanded ? null : order.id)} className="jelly-press mt-3 text-[11.5px] font-bold text-[#0b5fa5]">{expanded ? tz("收起进度") : tz("查看进度说明")}</button>
+                    <button type="button" aria-expanded={expanded} onClick={() => setExpandedGptId(expanded ? null : order.id)} className="jelly-press mt-3 text-[11.5px] font-bold text-[#0b5fa5]" data-ic="book">{expanded ? tz("收起进度") : tz("查看进度说明")}</button>
                     {expanded ? (
                       <div className="mt-2 rounded-[16px] border-2 border-[#bcdcff] bg-[#e8f3ff] p-3 text-[12.5px] font-semibold leading-relaxed text-[#0b5fa5]">
                         <p>{gptProgressDescription(order)}</p>
@@ -3800,14 +3801,14 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     {o.status !== "待支付" ? (
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-[#f2f6fc] px-3 py-2.5">
                       <p className="text-[12px] font-bold text-[#43536e]">{tz("凭证状态：")}<span className={o.paymentProof?.trim() ? "text-[#166534]" : "text-[#9a6a00]"}>{o.paymentProof?.trim() ? tz("已提交") : tz("未提交")}</span></p>
-                      <button type="button" onClick={() => { const isOpen = proofEditor?.kind === "standard" && proofEditor.id === o.id; setProofEditor(isOpen ? null : { kind: "standard", id: o.id }); setLookupProofMessages((current) => ({ ...current, [o.id]: "" })); }} className="jelly-press rounded-full border-2 border-black bg-white px-3 py-1.5 text-[11.5px] font-black">{o.paymentProof?.trim() ? tz("修改凭证") : tz("补交凭证")}</button>
+                      <button type="button" onClick={() => { const isOpen = proofEditor?.kind === "standard" && proofEditor.id === o.id; setProofEditor(isOpen ? null : { kind: "standard", id: o.id }); setLookupProofMessages((current) => ({ ...current, [o.id]: "" })); }} className="jelly-press rounded-full border-2 border-black bg-white px-3 py-1.5 text-[11.5px] font-black" data-ic="up">{o.paymentProof?.trim() ? tz("修改凭证") : tz("补交凭证")}</button>
                     </div>
                     ) : null}
                     {o.status !== "待支付" && proofEditor?.kind === "standard" && proofEditor.id === o.id ? (
                       <div className="mt-3 rounded-[18px] border-2 border-[#d8c37c] bg-[#fffaf0] p-3.5">
                         <label className="block"><span className="mb-1.5 block text-[12px] font-black text-[#43536e]">{o.paymentMethod === "usdt" ? tz("USDT 交易哈希") : tz("支付宝订单号")}</span><input aria-label={tf("订单 {0} 付款凭证", o.id)} value={lookupProofInputs[o.id] ?? ""} onChange={(event) => { const value = event.target.value; setLookupProofInputs((current) => ({ ...current, [o.id]: value })); setLookupProofMessages((current) => ({ ...current, [o.id]: value.trim() ? "" : tz("请填写凭证") })); }} placeholder={o.paymentMethod === "usdt" ? tz("填写 USDT 交易哈希") : tz("填写支付宝订单号")} className="w-full rounded-[14px] border-2 border-[#d8c37c] bg-white px-3 py-2.5 text-[13px] font-semibold" /></label>
                         {!(lookupProofInputs[o.id] ?? "").trim() ? <p className="mt-2 text-[12px] font-bold text-[#9a3412]">{tz("请填写凭证")}</p> : null}
-                        <button type="button" disabled={!(lookupProofInputs[o.id] ?? "").trim() || lookupProofSubmittingId === o.id} onClick={() => void submitLookupProof("standard", o)} className="jelly-press mt-3 w-full rounded-full border-2 border-black bg-black py-2.5 text-[12.5px] font-black text-white disabled:opacity-40">{lookupProofSubmittingId === o.id ? tz("正在提交…") : tz("提交凭证")}</button>
+                        <button type="button" disabled={!(lookupProofInputs[o.id] ?? "").trim() || lookupProofSubmittingId === o.id} onClick={() => void submitLookupProof("standard", o)} className="jelly-press mt-3 w-full rounded-full border-2 border-black bg-black py-2.5 text-[12.5px] font-black text-white disabled:opacity-40" data-ic="send">{lookupProofSubmittingId === o.id ? tz("正在提交…") : tz("提交凭证")}</button>
                         {lookupProofMessages[o.id] ? <p role="status" className={`mt-2 text-[12.5px] font-black ${lookupProofMessages[o.id] === tz("提交成功") ? "text-[#166534]" : "text-[#991b1b]"}`}>{lookupProofMessages[o.id]}</p> : null}
                       </div>
                     ) : null}
@@ -3845,13 +3846,13 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                         {["xunhu", "alipay_wap", "zpay", "zpay_alipay", "zpay_wxpay", "epay_alipay", "epay_wxpay", "bbpay", "stripe"].includes(o.paymentMethod) ? (
                           <>
                             {lookupPayMessages[o.id] ? <p role="alert" className="mt-2 text-[12.5px] font-bold text-[#b91c1c]">{lookupPayMessages[o.id]}</p> : null}
-                            <button type="button" aria-label={tf("订单 {0} 去支付", o.id)} disabled={lookupPayPendingId === o.id} onClick={() => void startLookupPayment(o)} className="jelly-press mt-3 w-full rounded-full border-[2.5px] border-black bg-black py-2.5 text-[13px] font-black text-white disabled:opacity-50">{lookupPayPendingId === o.id ? tz("正在跳转…") : tz("去支付")}</button>
+                            <button type="button" aria-label={tf("订单 {0} 去支付", o.id)} disabled={lookupPayPendingId === o.id} onClick={() => void startLookupPayment(o)} className="jelly-press mt-3 w-full rounded-full border-[2.5px] border-black bg-black py-2.5 text-[13px] font-black text-white disabled:opacity-50" data-ic="card">{lookupPayPendingId === o.id ? tz("正在跳转…") : tz("去支付")}</button>
                           </>
                         ) : null}
                       </div>
                     ) : null}
                     {o.status === "已提交" && usdtEngine && o.paymentMethod === "usdt" ? (
-                      <button type="button" onClick={() => setUsdtSheet({ kind: "order", id: o.id, email: lkEmail.trim(), secret: lkPass })} className="jelly-press mt-2 w-full rounded-full border-[2.5px] border-black bg-black py-2.5 text-[13px] font-black text-white">{t("usdt.open_sheet", "打开 USDT 付款")}</button>
+                      <button type="button" onClick={() => setUsdtSheet({ kind: "order", id: o.id, email: lkEmail.trim(), secret: lkPass })} className="jelly-press mt-2 w-full rounded-full border-[2.5px] border-black bg-black py-2.5 text-[13px] font-black text-white" data-ic="card">{t("usdt.open_sheet", "打开 USDT 付款")}</button>
                     ) : o.status === "已提交" && !o.paymentMethod.startsWith("agent_qr") ? <p className="mt-2 rounded-[14px] bg-[#f2f6fc] p-3 text-[12.5px] leading-relaxed text-[#43536e]">{o.paymentMethod === "usdt" ? t("orders.pay_hint_usdt", "请按订单金额完成 USDT 转账：选对网络，网络费用需要你自己承担，选错网络可能会丢失。") : t("orders.pay_hint_alipay", "请按订单金额完成支付宝付款，付款后等待确认。")}</p> : null}
                     <SelfCollectOrderExtras enabled={scOn} orderId={o.id} email={lkEmail.trim()} password={lkPass} />
                     <GptProgress order={o} />
@@ -3866,7 +3867,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     ) : null}
                     {o.canNudge && o.status !== "已交付" && o.status !== "已退款" ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <button type="button" onClick={async () => { const r = await api.customerNudgeOrder({ orderId: o.id, email: lkEmail, lookupPassword: lkPass }); if (r.ok) setNudgeMsg({ ...nudgeMsg, [o.id]: t("orders.nudge_done", "已帮你催了，正在加急处理中。") }); else if (r.reason === "cooldown") { const tpl = t("orders.nudge_cooldown", "刚刚已经催过了，请 {remain} 后再试。"); const remain = r.remainingMin >= 60 ? tf("{0} 小时 {1}", Math.floor(r.remainingMin / 60), r.remainingMin % 60 ? tf("{0} 分钟", r.remainingMin % 60) : "").trim() : tf("{0} 分钟", r.remainingMin); setNudgeMsg({ ...nudgeMsg, [o.id]: tpl.replace("{remain}", remain) }); } else setNudgeMsg({ ...nudgeMsg, [o.id]: tz("暂时不能催，请稍后再试。") }); lookupMut.mutate(); }} className="jelly-press rounded-full border-2 border-black bg-white px-4 py-2 text-[12.5px] font-black">{t("orders.nudge_btn", "催一下")}</button>
+                        <button type="button" onClick={async () => { const r = await api.customerNudgeOrder({ orderId: o.id, email: lkEmail, lookupPassword: lkPass }); if (r.ok) setNudgeMsg({ ...nudgeMsg, [o.id]: t("orders.nudge_done", "已帮你催了，正在加急处理中。") }); else if (r.reason === "cooldown") { const tpl = t("orders.nudge_cooldown", "刚刚已经催过了，请 {remain} 后再试。"); const remain = r.remainingMin >= 60 ? tf("{0} 小时 {1}", Math.floor(r.remainingMin / 60), r.remainingMin % 60 ? tf("{0} 分钟", r.remainingMin % 60) : "").trim() : tf("{0} 分钟", r.remainingMin); setNudgeMsg({ ...nudgeMsg, [o.id]: tpl.replace("{remain}", remain) }); } else setNudgeMsg({ ...nudgeMsg, [o.id]: tz("暂时不能催，请稍后再试。") }); lookupMut.mutate(); }} className="jelly-press rounded-full border-2 border-black bg-white px-4 py-2 text-[12.5px] font-black" data-ic="send">{t("orders.nudge_btn", "催一下")}</button>
                         {o.nudgeCooldownRemainingMin && o.nudgeCooldownRemainingMin > 0 ? <span className="text-[11.5px] font-semibold text-[#6b7690]">{t("orders.nudge_cooldown", "刚刚已经催过了，请 {remain} 后再试。").replace("{remain}", o.nudgeCooldownRemainingMin >= 60 ? tf("{0} 小时", Math.floor(o.nudgeCooldownRemainingMin / 60)) : tf("{0} 分钟", o.nudgeCooldownRemainingMin))}</span> : null}
                         {nudgeMsg[o.id] ? <span className="text-[12px] font-semibold text-[#43536e]">{nudgeMsg[o.id]}</span> : null}
                       </div>
@@ -3888,8 +3889,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                 <h2 className="font-display text-[18px] font-black">{t("pay.submitted_title", "订单已提交")}</h2>
                 <p className="mt-2 text-[13px] leading-relaxed text-[#6b7690]">{cardSubmitted.kind === "apply" ? t("card.apply_ok", "申请已提交，付款确认后会自动开卡。开卡成功会发邮件通知你，完整卡信息在「查看我的卡」里看。") : t("card.recharge_ok", "充值申请已提交，付款确认后会到账。")}</p>
                 <p className="font-display mt-3 text-[14px] font-black">{cardSubmitted.id} {" "}{tz("· 已提交")}</p>
-                {cardSubmitted.usdt ? <button type="button" onClick={() => setUsdtSheet(cardSubmitted.usdt!)} className="jelly-press mt-3 w-full rounded-full border-[2.5px] py-3 text-[14.5px] font-black" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }}>{t("usdt.open_sheet", "打开 USDT 付款")}</button> : null}
-                <button type="button" onClick={() => { setCardStage("form"); setCardSubmitted(null); }} className="jelly-press mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d]">{tz("完成")}</button>
+                {cardSubmitted.usdt ? <button type="button" onClick={() => setUsdtSheet(cardSubmitted.usdt!)} className="jelly-press mt-3 w-full rounded-full border-[2.5px] py-3 text-[14.5px] font-black" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }} data-ic="card">{t("usdt.open_sheet", "打开 USDT 付款")}</button> : null}
+                <button type="button" onClick={() => { setCardStage("form"); setCardSubmitted(null); }} className="jelly-press mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d]" data-ic="check">{tz("完成")}</button>
               </div>
             ) : (
               <div className="mt-5 space-y-4">
@@ -3924,7 +3925,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     <p className="mt-3 text-[12px] font-bold opacity-80">{t("pay.usdt_address_label", "收款地址")}</p>
                     <div className="mt-1 flex items-center gap-2 rounded-[14px] bg-white/10 p-3">
                       <span className="min-w-0 flex-1 break-all text-[12px] font-semibold">{selectedCardNetwork?.address ?? ""}</span>
-                      <button type="button" onClick={() => { void navigator.clipboard?.writeText(selectedCardNetwork?.address ?? ""); setCardCopied(true); setTimeout(() => setCardCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black">{cardCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
+                      <button type="button" onClick={() => { void navigator.clipboard?.writeText(selectedCardNetwork?.address ?? ""); setCardCopied(true); setTimeout(() => setCardCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black" data-ic="copy">{cardCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
                     </div>
                     <div className="mt-3 rounded-[14px] border border-[#ecd28a] bg-[#2a2108] p-3 text-[12.5px] font-semibold leading-relaxed text-[#f3d98a]">
                       <p className="font-display font-black">{t("pay.network_warn_title", "转账前请确认")}</p>
@@ -3956,7 +3957,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                   </div>
                 )}
                 {cardPayMsg ? <p className="rounded-[16px] border-2 border-[#bcdcff] bg-[#e8f3ff] p-3 text-[13px] font-semibold" style={{ color: "var(--xp-blue-text)" }}>{cardPayMsg}</p> : null}
-                <button type="button" disabled={applyCardMut.isPending || rechargeMut.isPending} onClick={submitCardPay} className="jelly-press w-full rounded-full border-[2.5px] px-6 py-3.5 text-[15px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }}>{t("pay.submit_order", "提交订单")}</button>
+                <button type="button" disabled={applyCardMut.isPending || rechargeMut.isPending} onClick={submitCardPay} className="jelly-press w-full rounded-full border-[2.5px] px-6 py-3.5 text-[15px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }} data-ic="send">{t("pay.submit_order", "提交订单")}</button>
               </div>
             )}
           </div>
@@ -3968,7 +3969,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
             <h1 className="font-display metal-title mt-1 text-[36px] font-black leading-none">{t("card.title", "虚拟卡")}</h1>
             <div className="mt-4 flex rounded-full border-2 border-[#d3dce9] bg-[#e9eef6] p-1">
               {(["apply", "recharge", "view"] as const).map((k) => (
-                <button key={k} type="button" onClick={() => { setCardTab(k); setCardMsg(""); setReMsg(""); }} className="jelly-press flex-1 rounded-full py-2.5 text-sm font-bold" style={cardTab === k ? { background: "var(--xp-surface-3)", color: "var(--xp-text)", boxShadow: "0 5px 14px rgba(0,0,0,0.45)" } : { color: "#6b7690" }}>{k === "apply" ? t("card.apply_tab", "申请开卡") : k === "recharge" ? t("card.recharge_tab", "余额充值") : t("card.view_tab", "查看我的卡")}</button>
+                <button key={k} type="button" onClick={() => { setCardTab(k); setCardMsg(""); setReMsg(""); }} className="jelly-press flex-1 rounded-full py-2.5 text-sm font-bold" style={cardTab === k ? { background: "var(--xp-surface-3)", color: "var(--xp-text)", boxShadow: "0 5px 14px rgba(0,0,0,0.45)" } : { color: "#6b7690" }} data-ic="eye">{k === "apply" ? t("card.apply_tab", "申请开卡") : k === "recharge" ? t("card.recharge_tab", "余额充值") : t("card.view_tab", "查看我的卡")}</button>
               ))}
             </div>
 
@@ -4056,7 +4057,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                   ))}
                 </div>
                 {cardProofBlock}
-                <button type="button" disabled={applyCardMut.isPending} onClick={goCardPay} className="jelly-press font-display mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d] disabled:opacity-50">{applyCardMut.isPending ? tz("正在提交…") : t("card.apply_btn", "去支付")}</button>
+                <button type="button" disabled={applyCardMut.isPending} onClick={goCardPay} className="jelly-press font-display mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d] disabled:opacity-50" data-ic="card">{applyCardMut.isPending ? tz("正在提交…") : t("card.apply_btn", "去支付")}</button>
                 {cardMsg ? <p className="mt-3 text-[13px] font-semibold" style={{ color: "var(--xp-blue-text)" }}>{cardMsg}</p> : null}
               </div>
             ) : (
@@ -4091,7 +4092,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                   ))}
                 </div>
                 {cardProofBlock}
-                <button type="button" disabled={rechargeMut.isPending} onClick={goCardPay} className="jelly-press font-display mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d] disabled:opacity-50">{rechargeMut.isPending ? tz("正在提交…") : t("card.recharge_btn", "去支付")}</button>
+                <button type="button" disabled={rechargeMut.isPending} onClick={goCardPay} className="jelly-press font-display mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d] disabled:opacity-50" data-ic="card">{rechargeMut.isPending ? tz("正在提交…") : t("card.recharge_btn", "去支付")}</button>
                 {reMsg ? <div className="mt-3 rounded-[18px] border-2 border-[#d9d9d9] bg-[#f4f4f4] p-3.5 text-[12.5px] font-semibold leading-relaxed text-[#333]">{reMsg}</div> : null}
               </div>
             )}
@@ -4207,7 +4208,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                   if (!agThreshold) { setAgMsg(tz("请选择是否接受合作门槛金额")); return; }
                   if (!agAgree) { setAgMsg(t("agent.apply_agreement_required", "请先看完上面的说明，勾选后再提交申请。")); return; }
                   agentApplyMut.mutate();
-                }} className="jelly-press mt-4 w-full rounded-full border-[2.5px] px-6 py-3.5 text-[15px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }}>{t("agent.apply_submit", "提交申请")}</button>
+                }} className="jelly-press mt-4 w-full rounded-full border-[2.5px] px-6 py-3.5 text-[15px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", borderColor: "var(--xp-btn-border)", boxShadow: "var(--xp-btn-shadow)" }} data-ic="send">{t("agent.apply_submit", "提交申请")}</button>
               </div>
             )}
 
@@ -4223,12 +4224,12 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                         {keyLogin.until ? <p className="mt-2 rounded-[14px] border border-[#e6d29a] bg-[#fdf8ea] p-3 text-[12px] font-semibold leading-relaxed text-[#6b5518]">{tf("{0} 起（北京时间）不能再用密钥登录。请趁现在到合作伙伴登录页设好密码和验证器。", keyLogin.until)}{" "}<a href="#/partner" className="font-black underline">{tz("去设密码")}</a></p> : null}
                         <label className="mt-4 block"><span className="text-[12px] font-bold text-[#43536e]">{t("agent.portal_key_label", "合作密钥")}</span><input aria-label={t("agent.portal_key_label", "合作密钥")} type="password" value={agKeyInput} onChange={(e) => setAgKeyInput(e.target.value)} placeholder={t("agent.portal_key_placeholder", "输入你的合作密钥")} className="mt-2 w-full rounded-[18px] border-2 border-[#dde4ef] bg-white px-4 py-3.5 text-sm font-semibold text-black placeholder:text-[#98a2b8]" /></label>
                         {agPortalMsg ? <p className="mt-3 rounded-[16px] border-2 border-[#fecaca] bg-[#fef2f2] p-3 text-[13px] font-semibold text-[#7f1d1d]">{agPortalMsg}</p> : null}
-                        <button type="button" disabled={agentLoginMut.isPending || agKeyInput.trim().length < 4} onClick={() => agentLoginMut.mutate(agKeyInput)} className="jelly-press mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d] disabled:opacity-50">{t("agent.portal_login", "进入合作后台")}</button>
+                        <button type="button" disabled={agentLoginMut.isPending || agKeyInput.trim().length < 4} onClick={() => agentLoginMut.mutate(agKeyInput)} className="jelly-press mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d] disabled:opacity-50" data-ic-end="right">{t("agent.portal_login", "进入合作后台")}</button>
                       </>
                     ) : (
                       <>
                         <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#6b7690]">{tz("合作密钥已经不能用来登录网页了。请用申请合作伙伴时的邮箱 + 密码 + 验证器登录。还没设过密码的，第一次登录时密码填旧密钥，按提示设新密码。")}</p>
-                        <a href="#/partner" className="jelly-press mt-4 block w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-center text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d]">{tz("去合作伙伴登录页")}</a>
+                        <a href="#/partner" className="jelly-press mt-4 block w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-center text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d]" data-ic="users">{tz("去合作伙伴登录页")}</a>
                       </>
                     )}
                   </div>
@@ -4237,7 +4238,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     <PartnerLegalPrompt keyArgs={{ secretKey: sessionStorage.getItem("sa-agent-key")?.trim() ?? "" }} lang={lang} />
                     <div className="rounded-[28px] border-2 border-black bg-black p-5 text-white">
                       <div className="flex items-start justify-between gap-3"><div><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/60">{agPortal.name}</p><h2 className="font-display mt-1 text-[20px] font-black">{t("agent.portal_link_label", "你的专属链接")}</h2></div><span className="flex-none rounded-full px-3 py-1 text-[11px] font-black" style={agPortal.linkEnabled ? { background: "#e3c766", color: "#000" } : { background: "#3f3f46", color: "#fff" }}>{agPortal.linkEnabled ? t("agent.portal_link_open", "链接已开启") : t("agent.portal_link_closed", "链接已关闭（暂停新的归因）")}</span></div>
-                      <div className="mt-3 flex items-center gap-2 rounded-[16px] bg-white/10 p-3"><span className="min-w-0 flex-1 break-all text-[12.5px] font-semibold">{agPortal.link}</span><button type="button" onClick={() => { void navigator.clipboard?.writeText(agPortal.link); setAgCopied(true); setTimeout(() => setAgCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black">{agCopied ? t("agent.portal_copied", "已复制") : t("agent.portal_copy", "复制链接")}</button></div>
+                      <div className="mt-3 flex items-center gap-2 rounded-[16px] bg-white/10 p-3"><span className="min-w-0 flex-1 break-all text-[12.5px] font-semibold">{agPortal.link}</span><button type="button" onClick={() => { void navigator.clipboard?.writeText(agPortal.link); setAgCopied(true); setTimeout(() => setAgCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-black" data-ic="copy">{agCopied ? t("agent.portal_copied", "已复制") : t("agent.portal_copy", "复制链接")}</button></div>
                       <div className="mt-3 flex flex-wrap gap-2 text-[12px] font-bold text-white/80"><span className="rounded-full bg-white/10 px-3 py-1.5">{t("agent.portal_attribution", "归因时长")}{tz("：")}{agPortal.attributionLabel}</span><span className="rounded-full bg-white/10 px-3 py-1.5">{t("agent.portal_rates_goods", "商品分成")}{tz("：")}{agPortal.rates.goodsRatePct}%</span><span className="rounded-full bg-white/10 px-3 py-1.5">{t("agent.portal_rates_open", "开卡分成")}{tz("：")}{agPortal.rates.openCardRatePct}%</span><span className="rounded-full bg-white/10 px-3 py-1.5">{t("agent.portal_rates_recharge", "充值分成")}{tz("：")}{agPortal.rates.rechargeRatePct}%</span><span className="rounded-full bg-white/10 px-3 py-1.5">{t("agent.portal_clicks", "链接点击")}{tz("：")}{agPortal.clicks}</span></div>
                     </div>
                     <div role="tablist" aria-label={tz("合作后台")} className="grid grid-cols-3 gap-1.5 rounded-[20px] border-2 border-[#dde4ef] bg-white p-1.5">
@@ -4312,15 +4313,15 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                                     </div>
                                     {(order.canCancel || order.canEditProof) && agCancelConfirmKey !== okey && agProofEditKey !== okey ? (
                                       <div className="mt-3 flex flex-wrap gap-2">
-                                        {order.canEditProof ? <button type="button" disabled={isBusy} onClick={() => { setAgProofEditKey(okey); setAgProofInput(""); setAgCancelConfirmKey(null); setAgOrderMsg((current) => ({ ...current, [okey]: { text: "", ok: true } })); }} className="jelly-press rounded-full border-2 border-black bg-white px-3.5 py-1.5 text-[12px] font-black disabled:opacity-50">{tz("修改凭证")}</button> : null}
-                                        {order.canCancel ? <button type="button" disabled={isBusy} onClick={() => { setAgCancelConfirmKey(okey); setAgProofEditKey(null); setAgOrderMsg((current) => ({ ...current, [okey]: { text: "", ok: true } })); }} className="jelly-press rounded-full border-2 border-[#dc2626] bg-white px-3.5 py-1.5 text-[12px] font-black text-[#b91c1c] disabled:opacity-50">{tz("取消订单")}</button> : null}
+                                        {order.canEditProof ? <button type="button" disabled={isBusy} onClick={() => { setAgProofEditKey(okey); setAgProofInput(""); setAgCancelConfirmKey(null); setAgOrderMsg((current) => ({ ...current, [okey]: { text: "", ok: true } })); }} className="jelly-press rounded-full border-2 border-black bg-white px-3.5 py-1.5 text-[12px] font-black disabled:opacity-50" data-ic="edit">{tz("修改凭证")}</button> : null}
+                                        {order.canCancel ? <button type="button" disabled={isBusy} onClick={() => { setAgCancelConfirmKey(okey); setAgProofEditKey(null); setAgOrderMsg((current) => ({ ...current, [okey]: { text: "", ok: true } })); }} className="jelly-press rounded-full border-2 border-[#dc2626] bg-white px-3.5 py-1.5 text-[12px] font-black text-[#b91c1c] disabled:opacity-50" data-ic="x">{tz("取消订单")}</button> : null}
                                       </div>
                                     ) : null}
                                     {agCancelConfirmKey === okey ? (
                                       <div className="mt-3 rounded-[14px] border border-[#fecaca] bg-[#fef2f2] p-3">
                                         <p className="text-[12.5px] font-bold leading-relaxed text-[#991b1b]">{tz("确认取消这笔订单吗？取消后客户就不能再付款了，这个操作不能撤销。")}</p>
                                         <div className="mt-2.5 flex flex-wrap gap-2">
-                                          <button type="button" disabled={isBusy} onClick={() => void handleAgentCancelOrder(order)} className="jelly-press rounded-full bg-[#dc2626] px-4 py-2 text-[12.5px] font-black text-white disabled:opacity-50">{isBusy ? tz("取消中") : tz("确认取消")}</button>
+                                          <button type="button" disabled={isBusy} onClick={() => void handleAgentCancelOrder(order)} className="jelly-press rounded-full bg-[#dc2626] px-4 py-2 text-[12.5px] font-black text-white disabled:opacity-50" data-ic="check">{isBusy ? tz("取消中") : tz("确认取消")}</button>
                                           <button type="button" disabled={isBusy} onClick={() => setAgCancelConfirmKey(null)} className="jelly-press rounded-full border-2 border-[#dde4ef] bg-white px-4 py-2 text-[12.5px] font-black disabled:opacity-50">{tz("再想想")}</button>
                                         </div>
                                       </div>
@@ -4332,7 +4333,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                                         </label>
                                         <p className="mt-1.5 text-[11.5px] font-semibold text-[#6b7690]">{tz("每笔订单只能改一次凭证，提交前核对好再保存。")}</p>
                                         <div className="mt-2.5 flex flex-wrap gap-2">
-                                          <button type="button" disabled={isBusy} onClick={() => void handleAgentSaveProof(order)} className="jelly-press rounded-full bg-black px-4 py-2 text-[12.5px] font-black text-white disabled:opacity-50">{isBusy ? tz("保存中") : tz("保存凭证")}</button>
+                                          <button type="button" disabled={isBusy} onClick={() => void handleAgentSaveProof(order)} className="jelly-press rounded-full bg-black px-4 py-2 text-[12.5px] font-black text-white disabled:opacity-50" data-ic="check">{isBusy ? tz("保存中") : tz("保存凭证")}</button>
                                           <button type="button" disabled={isBusy} onClick={() => { setAgProofEditKey(null); setAgProofInput(""); }} className="jelly-press rounded-full border-2 border-[#dde4ef] bg-white px-4 py-2 text-[12.5px] font-black disabled:opacity-50">{tz("不改了")}</button>
                                         </div>
                                       </div>
@@ -4363,7 +4364,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                         <div className="rounded-[28px] border-2 border-[#dde4ef] bg-white p-5">
                           <div className="flex items-start justify-between gap-3">
                             <div><h3 className="font-display text-[17px] font-black">{tz("结算确认")}</h3><p className="mt-1 text-[12.5px] leading-relaxed text-[#6b7690]">{tz("每周生成的结算单需要你确认后才会打款：选择结算方式，填写收款账户，点确认即可。")}</p></div>
-                            <button type="button" onClick={() => void loadAgentSettlements()} disabled={agSettlementLoading} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black disabled:opacity-50">{agSettlementLoading ? tz("加载中…") : tz("刷新")}</button>
+                            <button type="button" onClick={() => void loadAgentSettlements()} disabled={agSettlementLoading} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black disabled:opacity-50" data-ic="refresh">{agSettlementLoading ? tz("加载中…") : tz("刷新")}</button>
                           </div>
                           {agSettlementMsg ? <p role="alert" className={`mt-3 rounded-[14px] p-3 text-[12.5px] font-bold ${agSettlementMsg === tz("结算单已确认") ? "bg-[#ecfdf5] text-[#065f46]" : "bg-[#fef2f2] text-[#991b1b]"}`}>{agSettlementMsg}</p> : null}
                           {agSettlementLoading && !agSettlements ? <p className="mt-4 text-[13px] font-semibold text-[#6b7690]">{tz("正在加载结算单…")}</p> : null}
@@ -4398,7 +4399,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                                   <div className="mt-4">
                                     <label className="block"><span className="text-[12px] font-bold text-[#43536e]">{tz("结算方式（必选）")}</span><select aria-label={tz("选择结算方式")} value={agPayoutMethod} onChange={(e) => setAgPayoutMethod(e.target.value)} className="mt-2 w-full rounded-[16px] border-2 border-[#dde4ef] bg-white px-4 py-3 text-sm font-semibold text-black"><option value="">{tz("请选择结算方式")}</option>{activeMethods.map((m) => <option key={m.id} value={m.name}>{m.name}{m.description ? tf("（{0}）", m.description) : ""}</option>)}</select></label>
                                     <label className="mt-3 block"><span className="text-[12px] font-bold text-[#43536e]">{tz("收款账户（必填）")}</span><textarea aria-label={tz("收款账户")} rows={3} value={agPayoutAccount} onChange={(e) => setAgPayoutAccount(e.target.value)} placeholder={tz("填写收款账号或地址，比如银行卡号或支付宝账号")} className="mt-2 w-full rounded-[16px] border-2 border-[#dde4ef] bg-white px-4 py-3 text-sm font-semibold text-black placeholder:text-[#98a2b8]" /></label>
-                                    <button type="button" disabled={agConfirming} onClick={() => void confirmAgentSettlement(s)} className="jelly-press mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d] disabled:opacity-50">{agConfirming ? tz("确认中…") : tz("确认结算单")}</button>
+                                    <button type="button" disabled={agConfirming} onClick={() => void confirmAgentSettlement(s)} className="jelly-press mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d] disabled:opacity-50" data-ic="check">{agConfirming ? tz("确认中…") : tz("确认结算单")}</button>
                                     <p className="mt-2 text-[11.5px] leading-relaxed text-[#6b7690]">{tz("确认后平台会按你选择的结算方式和填写的账户打款，请仔细核对。")}</p>
                                   </div>
                                 ) : (
@@ -4423,16 +4424,16 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                           <h3 className="font-display text-[17px] font-black">{tz("商品定价")}</h3>
                           <p className="mt-2 rounded-[16px] border border-[#e6d29a] bg-[#fdf8ea] p-3 text-[12.5px] font-semibold leading-relaxed text-[#6b5518]">{tz("只能加价不能降价，不填就按页面标出的最低售价卖，开卡和充值不参与定价。")}</p>
                           {agPriceMsg[0] ? <p role="alert" className="mt-3 rounded-[14px] bg-[#fef2f2] p-3 text-[12.5px] font-bold text-[#991b1b]">{agPriceMsg[0]}</p> : null}
-                          {agPricesLoading ? <p className="mt-4 text-[13px] font-semibold text-[#6b7690]">{tz("正在加载商品选项…")}</p> : agPrices.length === 0 ? <div className="mt-4"><p className="text-[13px] font-semibold text-[#6b7690]">{tz("暂时没有可定价的商品选项。")}</p><button type="button" onClick={() => void loadAgentPrices()} className="jelly-press mt-3 rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black">{tz("重新加载")}</button></div> : (
+                          {agPricesLoading ? <p className="mt-4 text-[13px] font-semibold text-[#6b7690]">{tz("正在加载商品选项…")}</p> : agPrices.length === 0 ? <div className="mt-4"><p className="text-[13px] font-semibold text-[#6b7690]">{tz("暂时没有可定价的商品选项。")}</p><button type="button" onClick={() => void loadAgentPrices()} className="jelly-press mt-3 rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black" data-ic="refresh">{tz("重新加载")}</button></div> : (
                             <div className="mt-4 space-y-3">
                               {agPrices.map((row) => (
                                 <div key={row.specId} className="rounded-[18px] border border-[#e4e9f1] bg-[#f7f9fc] p-3.5">
                                   <div className="flex items-start justify-between gap-3"><p className="font-display min-w-0 text-[14px] font-black">{row.specName}</p><div className="flex-none text-right"><p className="text-[12px] font-black text-[#6b7690]">{tz("最低售价 ¥")}{agentPriceFloor(row)}</p>{agentPriceFloor(row) !== row.basePriceYuan ? <p className="mt-0.5 text-[10.5px] font-semibold text-[#98a2b8]">{tz("主站价 ¥")}{row.basePriceYuan}</p> : null}</div></div>
                                   <div className="mt-3 flex items-center gap-2">
                                     <label className="min-w-0 flex-1"><span className="sr-only">{row.specName}{tz("合作价")}</span><input aria-label={tf("{0}合作价", row.specName)} inputMode="decimal" type="number" min={agentPriceFloor(row)} step="0.01" value={agPriceInputs[row.specId] ?? ""} onChange={(event) => { setAgPriceInputs((current) => ({ ...current, [row.specId]: event.target.value })); setAgPriceMsg((current) => ({ ...current, [row.specId]: "" })); }} placeholder={tz("不填=按最低售价")} className="w-full rounded-[14px] border-2 border-[#ccd5e2] bg-white px-3 py-2.5 text-[13px] font-bold text-black placeholder:text-[#98a2b8]" /></label>
-                                    <button type="button" disabled={agSavingSpec != null} onClick={() => void saveAgentPrice(row)} className="jelly-press flex-none rounded-full border-2 border-black bg-black px-4 py-2.5 text-[12.5px] font-black text-white disabled:opacity-50">{agSavingSpec === row.specId ? tz("保存中") : tz("保存")}</button>
+                                    <button type="button" disabled={agSavingSpec != null} onClick={() => void saveAgentPrice(row)} className="jelly-press flex-none rounded-full border-2 border-black bg-black px-4 py-2.5 text-[12.5px] font-black text-white disabled:opacity-50" data-ic="check">{agSavingSpec === row.specId ? tz("保存中") : tz("保存")}</button>
                                   </div>
-                                  {row.customPriceYuan != null ? <button type="button" disabled={agSavingSpec != null} onClick={() => void saveAgentPrice(row, true)} className="jelly-press mt-2 text-[12px] font-black text-[#0b5fa5] disabled:opacity-50">{tz("恢复默认价")}</button> : null}
+                                  {row.customPriceYuan != null ? <button type="button" disabled={agSavingSpec != null} onClick={() => void saveAgentPrice(row, true)} className="jelly-press mt-2 text-[12px] font-black text-[#0b5fa5] disabled:opacity-50" data-ic="refresh">{tz("恢复默认价")}</button> : null}
                                   {agPriceMsg[row.specId] ? <p role="status" className={`mt-2 text-[12px] font-bold ${agPriceMsg[row.specId]?.includes("已") ? "text-[#16794b]" : "text-[#b91c1c]"}`}>{agPriceMsg[row.specId]}</p> : null}
                                 </div>
                               ))}
@@ -4448,7 +4449,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                           <p className="mt-3 rounded-[16px] border border-[#bcdcff] bg-[#e8f3ff] p-3 text-[12.5px] font-semibold leading-relaxed text-[#0b5fa5]">{tz("售价不能低于页面标出的最低售价。二级合作伙伴的最低售价按上级实际售价计算。你的 GPT 基础佣金比例不受加价影响。")}</p>
                           {agGptPriceMsg.form ? <p role="alert" className="mt-3 rounded-[14px] bg-[#fef2f2] p-3 text-[12.5px] font-bold text-[#991b1b]">{agGptPriceMsg.form}</p> : null}
                           {agGptPriceMsg.moved ? <p className="mt-4 rounded-[16px] border border-[#bcdcff] bg-[#e8f3ff] p-3 text-[12.5px] font-semibold text-[#0b5fa5]">{tz("GPT 代充已经并入商品。请在上面的商品定价里，给 ChatGPT 品牌下的规格定价。")}</p> : agGptPricesLoading ? <p className="mt-4 text-[13px] font-semibold text-[#6b7690]">{tz("正在加载 GPT 档位…")}</p> : agGptPrices.length === 0 ? (
-                            <div className="mt-4"><p className="text-[13px] font-semibold text-[#6b7690]">{tz("暂时没有可定价的 GPT 档位。")}</p><button type="button" onClick={() => void loadAgentGptPrices()} className="jelly-press mt-3 rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black">{tz("重新加载")}</button></div>
+                            <div className="mt-4"><p className="text-[13px] font-semibold text-[#6b7690]">{tz("暂时没有可定价的 GPT 档位。")}</p><button type="button" onClick={() => void loadAgentGptPrices()} className="jelly-press mt-3 rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black" data-ic="refresh">{tz("重新加载")}</button></div>
                           ) : (
                             <div className="mt-4 space-y-3">
                               {agGptPrices.map((row) => (
@@ -4456,9 +4457,9 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                                   <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-display text-[14px] font-black">{row.planName}</p></div><div className="flex-none text-right"><p className="text-[12px] font-black text-[#6b7690]">{tz("最低售价 ¥")}{agentPriceFloor(row)}</p>{agentPriceFloor(row) !== row.basePriceYuan ? <p className="mt-0.5 text-[10.5px] font-semibold text-[#98a2b8]">{tz("主站价 ¥")}{row.basePriceYuan}</p> : null}</div></div>
                                   <div className="mt-3 flex items-center gap-2">
                                     <label className="min-w-0 flex-1"><span className="sr-only">{row.planName}{tz("合作伙伴售价")}</span><input aria-label={tf("{0}合作伙伴售价", row.planName)} inputMode="numeric" type="number" min={agentPriceFloor(row)} step="1" value={agGptPriceInputs[row.planId] ?? ""} onChange={(event) => { setAgGptPriceInputs((current) => ({ ...current, [row.planId]: event.target.value })); setAgGptPriceMsg((current) => ({ ...current, [row.planId]: "" })); }} placeholder={tz("不填=按最低售价")} className="w-full rounded-[14px] border-2 border-[#ccd5e2] bg-white px-3 py-2.5 text-[13px] font-bold text-black placeholder:text-[#98a2b8]" /></label>
-                                    <button type="button" aria-label={agSavingGptPlan === row.planId ? tf("{0}正在保存", row.planName) : tf("保存{0}售价", row.planName)} aria-busy={agSavingGptPlan === row.planId} disabled={agSavingGptPlan != null} onClick={() => void saveAgentGptPrice(row)} className="jelly-press inline-flex min-w-[86px] flex-none items-center justify-center gap-2 rounded-full border-2 border-black bg-black px-4 py-2.5 text-[12.5px] font-black text-white disabled:cursor-wait disabled:opacity-65">{agSavingGptPlan === row.planId ? <><span aria-hidden="true" className="h-3.5 w-3.5 rounded-full border-2 border-white/35 border-t-white motion-safe:animate-spin" /><span>{tz("保存中…")}</span></> : tz("保存")}</button>
+                                    <button type="button" aria-label={agSavingGptPlan === row.planId ? tf("{0}正在保存", row.planName) : tf("保存{0}售价", row.planName)} aria-busy={agSavingGptPlan === row.planId} disabled={agSavingGptPlan != null} onClick={() => void saveAgentGptPrice(row)} className="jelly-press inline-flex min-w-[86px] flex-none items-center justify-center gap-2 rounded-full border-2 border-black bg-black px-4 py-2.5 text-[12.5px] font-black text-white disabled:cursor-wait disabled:opacity-65" data-ic="check">{agSavingGptPlan === row.planId ? <><span aria-hidden="true" className="h-3.5 w-3.5 rounded-full border-2 border-white/35 border-t-white motion-safe:animate-spin" /><span>{tz("保存中…")}</span></> : tz("保存")}</button>
                                   </div>
-                                  {row.customPriceYuan != null ? <button type="button" disabled={agSavingGptPlan != null} onClick={() => void saveAgentGptPrice(row, true)} className="jelly-press mt-2 text-[12px] font-black text-[#0b5fa5] disabled:opacity-50">{tz("恢复默认价")}</button> : null}
+                                  {row.customPriceYuan != null ? <button type="button" disabled={agSavingGptPlan != null} onClick={() => void saveAgentGptPrice(row, true)} className="jelly-press mt-2 text-[12px] font-black text-[#0b5fa5] disabled:opacity-50" data-ic="refresh">{tz("恢复默认价")}</button> : null}
                                   {agGptPriceMsg[row.planId] ? <p role={agGptPriceMsg[row.planId]?.startsWith("保存失败") ? "alert" : "status"} aria-live="polite" className={`mt-3 rounded-[14px] border-2 p-3 text-[13px] font-black leading-relaxed ${agGptPriceMsg[row.planId]?.startsWith("保存失败") ? "border-[#fecaca] bg-[#fef2f2] text-[#991b1b]" : "border-[#bbf7d0] bg-[#ecfdf3] text-[#166534]"}`}>{agGptPriceMsg[row.planId]}</p> : null}
                                 </div>
                               ))}
@@ -4474,8 +4475,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                           <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#6b7690]">{tz("创建后密钥只显示一次。二级合作伙伴使用你的域名路径，不能继续创建下级。")}</p>
                           <p className="mt-1 text-[12px] leading-relaxed text-[#6b7690]">{tz("登录邮箱必填：二级用它在合作伙伴登录页登录，第一次登录时密码填下面显示的密钥，再按提示设新密码。")}</p>
                           <div className="mt-3 space-y-2"><input aria-label={tz("二级合作伙伴名字")} value={agChildName} disabled={agCreatingChild} onChange={(e) => { setAgChildName(e.target.value); setAgChildMsg(""); setAgChildMessageTone(null); }} placeholder={tz("名字")} className="w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm font-semibold disabled:bg-[#eef1f6]" /><input aria-label={tz("二级合作伙伴联系方式")} value={agChildContact} disabled={agCreatingChild} onChange={(e) => { setAgChildContact(e.target.value); setAgChildMsg(""); setAgChildMessageTone(null); }} placeholder={tz("联系方式")} className="w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm font-semibold disabled:bg-[#eef1f6]" /><input aria-label={tz("二级合作伙伴登录邮箱")} type="email" autoComplete="off" value={agChildEmail} disabled={agCreatingChild} onChange={(e) => { setAgChildEmail(e.target.value); setAgChildMsg(""); setAgChildMessageTone(null); }} placeholder={tz("登录邮箱")} className="w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm font-semibold disabled:bg-[#eef1f6]" /></div>
-                          <button type="button" aria-busy={agCreatingChild} disabled={agCreatingChild} onClick={() => void createAgentChild()} className="jelly-press mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-black bg-black py-3 text-[13px] font-black text-white disabled:cursor-wait disabled:opacity-65">{agCreatingChild ? <><span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-white/35 border-t-white motion-safe:animate-spin" /><span>{tz("正在创建…")}</span></> : tz("创建二级")}</button>
-                          {agChildSecret ? <div role="status" aria-live="assertive" className="mt-3 rounded-[18px] border-[3px] border-[#8a6d1f] bg-[#fff3bf] p-4 shadow-[0_6px_0_rgba(109,85,16,.2)]"><p className="text-[13px] font-black text-[#6b5518]">{tz("请立即保存，只显示一次")}</p><p className="mt-2 break-all rounded-[12px] bg-white px-3 py-2.5 font-mono text-[13px] font-black text-black">{agChildSecret}</p><button type="button" onClick={() => void navigator.clipboard?.writeText(agChildSecret)} className="jelly-press mt-3 rounded-full border-2 border-black bg-black px-4 py-2 text-[12px] font-black text-white">{tz("复制密钥")}</button></div> : null}
+                          <button type="button" aria-busy={agCreatingChild} disabled={agCreatingChild} onClick={() => void createAgentChild()} className="jelly-press mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-black bg-black py-3 text-[13px] font-black text-white disabled:cursor-wait disabled:opacity-65" data-ic="plus">{agCreatingChild ? <><span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-white/35 border-t-white motion-safe:animate-spin" /><span>{tz("正在创建…")}</span></> : tz("创建二级")}</button>
+                          {agChildSecret ? <div role="status" aria-live="assertive" className="mt-3 rounded-[18px] border-[3px] border-[#8a6d1f] bg-[#fff3bf] p-4 shadow-[0_6px_0_rgba(109,85,16,.2)]"><p className="text-[13px] font-black text-[#6b5518]">{tz("请立即保存，只显示一次")}</p><p className="mt-2 break-all rounded-[12px] bg-white px-3 py-2.5 font-mono text-[13px] font-black text-black">{agChildSecret}</p><button type="button" onClick={() => void navigator.clipboard?.writeText(agChildSecret)} className="jelly-press mt-3 rounded-full border-2 border-black bg-black px-4 py-2 text-[12px] font-black text-white" data-ic="copy">{tz("复制密钥")}</button></div> : null}
                           {agChildMsg ? <p role={agChildMessageTone === "error" ? "alert" : "status"} aria-live="polite" className={`mt-3 rounded-[14px] border-2 p-3.5 text-[13px] font-black leading-relaxed ${agChildMessageTone === "success" ? "border-[#bbf7d0] bg-[#ecfdf3] text-[#166534]" : agChildMessageTone === "error" ? "border-[#fecaca] bg-[#fef2f2] text-[#991b1b]" : "border-[#dbe5f2] bg-[#f4f7fb] text-[#43536e]"}`}>{agChildMsg}</p> : null}
                         </div>
                         {agChildren.length === 0 ? <div className="rounded-[22px] border-2 border-[#dde4ef] bg-white p-5 text-[13px] font-semibold text-[#6b7690]">{tz("暂时没有下级合作伙伴。")}</div> : agChildren.map((child) => {
@@ -4486,7 +4487,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                               <div className="mt-3 rounded-[14px] bg-[#f4f7fb] p-3">
                                 <p className="text-[11px] font-black text-[#6b7690]">{tz("完整店铺链接")}</p>
                                 <p className="mt-1 break-all text-[12px] font-semibold text-[#0b5fa5]">{storeLink}</p>
-                                <button type="button" onClick={() => void copyAgentChildLink(child)} className="jelly-press mt-2 rounded-full border-2 border-[#ccd5e2] bg-white px-3 py-1.5 text-[11.5px] font-black text-black">{agCopiedChildId === child.id ? tz("已复制") : tz("复制链接")}</button>
+                                <button type="button" onClick={() => void copyAgentChildLink(child)} className="jelly-press mt-2 rounded-full border-2 border-[#ccd5e2] bg-white px-3 py-1.5 text-[11.5px] font-black text-black" data-ic="copy">{agCopiedChildId === child.id ? tz("已复制") : tz("复制链接")}</button>
                               </div>
                               <div className="mt-3 rounded-[14px] bg-[#f4f7fb] p-3">
                                 <p className="text-[11px] font-black text-[#6b7690]">{tz("登录邮箱")}</p>
@@ -4495,12 +4496,12 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                                 ) : (
                                   <>
                                     {!child.email ? <p className="mt-1 text-[11.5px] font-semibold text-[#9a6a00]">{tz("还没有登录邮箱，TA 现在不能用密码登录。请补上。")}</p> : null}
-                                    <div className="mt-2 flex gap-2"><input aria-label={tf("{0}登录邮箱", child.name)} type="email" autoComplete="off" value={agChildEmailDrafts[child.id] ?? child.email} disabled={agSavingChildEmailId != null} onChange={(e) => { const v = e.target.value; setAgChildEmailDrafts((current) => ({ ...current, [child.id]: v })); }} placeholder={tz("登录邮箱")} className="min-w-0 flex-1 rounded-[14px] border-2 border-[#dde4ef] bg-white px-3 py-2 text-sm disabled:bg-[#eef1f6]" /><button type="button" aria-busy={agSavingChildEmailId === child.id} disabled={agSavingChildEmailId != null || (agChildEmailDrafts[child.id] ?? child.email).trim() === child.email} onClick={() => void saveAgentChildEmail(child)} className="min-w-[72px] rounded-full border-2 border-black bg-black px-4 text-[12px] font-black text-white disabled:opacity-40">{agSavingChildEmailId === child.id ? tz("保存中") : tz("保存")}</button></div>
+                                    <div className="mt-2 flex gap-2"><input aria-label={tf("{0}登录邮箱", child.name)} type="email" autoComplete="off" value={agChildEmailDrafts[child.id] ?? child.email} disabled={agSavingChildEmailId != null} onChange={(e) => { const v = e.target.value; setAgChildEmailDrafts((current) => ({ ...current, [child.id]: v })); }} placeholder={tz("登录邮箱")} className="min-w-0 flex-1 rounded-[14px] border-2 border-[#dde4ef] bg-white px-3 py-2 text-sm disabled:bg-[#eef1f6]" /><button type="button" aria-busy={agSavingChildEmailId === child.id} disabled={agSavingChildEmailId != null || (agChildEmailDrafts[child.id] ?? child.email).trim() === child.email} onClick={() => void saveAgentChildEmail(child)} className="min-w-[72px] rounded-full border-2 border-black bg-black px-4 text-[12px] font-black text-white disabled:opacity-40" data-ic="check">{agSavingChildEmailId === child.id ? tz("保存中") : tz("保存")}</button></div>
                                   </>
                                 )}
                               </div>
                               <div className="mt-3 grid grid-cols-2 gap-2 text-[12px]"><p>{tz("累计佣金")}{" "}<b>¥{child.commissionTotal}</b></p><p>{tz("当前分成")}{" "}<b>{child.sharePct}%</b></p></div>
-                              <div className="mt-3 flex gap-2"><input aria-label={tf("{0}分成比例", child.name)} id={`share-${child.id}`} type="number" min="0" max={agChildMax} step="0.1" defaultValue={child.sharePct} disabled={child.nextChangeAt != null || agSavingChildId != null} className="min-w-0 flex-1 rounded-[14px] border-2 border-[#dde4ef] px-3 py-2 text-sm disabled:bg-[#eef1f6]" /><button type="button" aria-busy={agSavingChildId === child.id} disabled={child.nextChangeAt != null || agSavingChildId != null} onClick={() => void saveAgentChildShare(child)} className="min-w-[72px] rounded-full border-2 border-black bg-black px-4 text-[12px] font-black text-white disabled:opacity-40">{agSavingChildId === child.id ? tz("保存中") : tz("保存")}</button></div>
+                              <div className="mt-3 flex gap-2"><input aria-label={tf("{0}分成比例", child.name)} id={`share-${child.id}`} type="number" min="0" max={agChildMax} step="0.1" defaultValue={child.sharePct} disabled={child.nextChangeAt != null || agSavingChildId != null} className="min-w-0 flex-1 rounded-[14px] border-2 border-[#dde4ef] px-3 py-2 text-sm disabled:bg-[#eef1f6]" /><button type="button" aria-busy={agSavingChildId === child.id} disabled={child.nextChangeAt != null || agSavingChildId != null} onClick={() => void saveAgentChildShare(child)} className="min-w-[72px] rounded-full border-2 border-black bg-black px-4 text-[12px] font-black text-white disabled:opacity-40" data-ic="check">{agSavingChildId === child.id ? tz("保存中") : tz("保存")}</button></div>
                               {child.nextChangeAt ? <p className="mt-2 text-[11.5px] font-semibold text-[#9a6a00]">{tz("下次可改：")}{new Date(child.nextChangeAt).toLocaleString()}</p> : <p className="mt-2 text-[11.5px] text-[#6b7690]">{tz("可设置范围 0–")}{agChildMax}%</p>}
                             </div>
                           );
@@ -4512,8 +4513,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                       <div className="rounded-[28px] border-2 border-[#dde4ef] bg-white p-5">
                         <h3 className="font-display text-[17px] font-black">{tz("品牌设置")}</h3>
                         <p className="mt-1.5 text-[12.5px] text-[#6b7690]">{tz("保存后会实时用于你的店铺和下级路径。")}</p>
-                        <div className="mt-4 space-y-3"><label className="block text-[12px] font-bold text-[#43536e]">{tz("店名")}<input aria-label={tz("品牌店名")} value={agBrand.storeName} onChange={(e) => setAgBrand((current) => ({ ...current, storeName: e.target.value }))} className="mt-1.5 w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm text-black" /></label><label className="block text-[12px] font-bold text-[#43536e]">{tz("联系方式（微信 / QQ / TG）")}<input aria-label={tz("品牌联系方式")} value={agBrand.contact} onChange={(e) => setAgBrand((current) => ({ ...current, contact: e.target.value }))} className="mt-1.5 w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm text-black" /></label><label className="flex items-center justify-between gap-3 text-[12px] font-bold text-[#43536e]">{tz("主色")}<input aria-label={tz("品牌主色")} type="color" value={agBrand.color} onChange={(e) => setAgBrand((current) => ({ ...current, color: e.target.value }))} className="h-11 w-20 rounded border-0 bg-transparent" /></label><div><p className="text-[12px] font-bold text-[#43536e]">{tz("Logo（JPG / PNG / WebP，2MB 内）")}</p><input id="agent-logo-file" aria-label={tz("选择品牌 Logo 图片")} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" disabled={agLogoUploading} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void uploadAgentLogo(file); }} className="sr-only" /><button type="button" disabled={agLogoUploading} onClick={() => document.getElementById("agent-logo-file")?.click()} className="jelly-press mt-2 rounded-full border-2 border-[#ccd5e2] bg-white px-4 py-2.5 text-[12.5px] font-black text-black disabled:cursor-wait disabled:opacity-55">{agLogoUploading ? tz("上传中…") : tz("上传图片")}</button></div>{agBrand.logoUrl ? <img src={agBrand.logoUrl} alt={tz("当前品牌 Logo")} className="h-16 w-16 rounded-[16px] border object-cover" /> : null}{agLogoMsg ? <p role="alert" className={`rounded-[14px] p-3 text-[12.5px] font-bold ${agLogoMsg.includes("成功") ? "bg-[#ecfdf3] text-[#16794b]" : "bg-[#fef2f2] text-[#991b1b]"}`}>{agLogoMsg}</p> : null}<label className="block text-[12px] font-bold text-[#43536e]">{tz("推特（Twitter）")}<input aria-label={tz("品牌推特")} value={agBrand.twitter} onChange={(e) => setAgBrand((current) => ({ ...current, twitter: e.target.value }))} placeholder={tz("选填，例如 @yourname 或主页链接")} className="mt-1.5 w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm text-black placeholder:text-[#98a2b8]" /></label><label className="block text-[12px] font-bold text-[#43536e]">QQ<input aria-label={tz("品牌QQ")} value={agBrand.qq} onChange={(e) => setAgBrand((current) => ({ ...current, qq: e.target.value }))} placeholder={tz("选填，填写你的 QQ 号")} className="mt-1.5 w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm text-black placeholder:text-[#98a2b8]" /></label><label className="block text-[12px] font-bold text-[#43536e]">{tz("邮箱（Email）")}<input aria-label={tz("品牌邮箱")} type="email" value={agBrand.email} onChange={(e) => setAgBrand((current) => ({ ...current, email: e.target.value }))} placeholder={tz("选填，填写你的联系邮箱")} className="mt-1.5 w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm text-black placeholder:text-[#98a2b8]" /></label><p className="text-[11.5px] leading-relaxed text-[#6b7690]">{tz("这三项会显示在你店铺的联系我们里。留空就不显示，不会显示主站的联系方式。")}</p></div>
-                        <div className="mt-5 border-t-2 pt-4" style={{ borderColor: "var(--xp-border)" }}><p className="text-[12px] font-bold text-[#43536e]">{tz("店铺主题")}</p><p className="mt-1 text-[11.5px] leading-relaxed text-[#6b7690]">{tz("选一个主题，整页会立刻按这套配色预览。点保存后只对你的店铺生效，主站和其他合作伙伴不受影响。")}</p><div className="mt-3 grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={tz("店铺主题")}>{THEMES.map((meta) => (<ThemeOptionButton key={meta.id} meta={meta} selected={agBrand.theme === meta.id} storeName={agBrand.storeName} onSelect={() => setAgBrand((current) => ({ ...current, theme: meta.id }))} />))}</div></div><button type="button" onClick={() => void saveAgentBranding()} className="jelly-press mt-4 w-full rounded-full border-2 border-black bg-black py-3 text-[13px] font-black text-white">{tz("保存品牌")}</button>{agBrandMsg ? <p className="mt-3 text-[12.5px] font-bold text-[#43536e]">{agBrandMsg}</p> : null}
+                        <div className="mt-4 space-y-3"><label className="block text-[12px] font-bold text-[#43536e]">{tz("店名")}<input aria-label={tz("品牌店名")} value={agBrand.storeName} onChange={(e) => setAgBrand((current) => ({ ...current, storeName: e.target.value }))} className="mt-1.5 w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm text-black" /></label><label className="block text-[12px] font-bold text-[#43536e]">{tz("联系方式（微信 / QQ / TG）")}<input aria-label={tz("品牌联系方式")} value={agBrand.contact} onChange={(e) => setAgBrand((current) => ({ ...current, contact: e.target.value }))} className="mt-1.5 w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm text-black" /></label><label className="flex items-center justify-between gap-3 text-[12px] font-bold text-[#43536e]">{tz("主色")}<input aria-label={tz("品牌主色")} type="color" value={agBrand.color} onChange={(e) => setAgBrand((current) => ({ ...current, color: e.target.value }))} className="h-11 w-20 rounded border-0 bg-transparent" /></label><div><p className="text-[12px] font-bold text-[#43536e]">{tz("Logo（JPG / PNG / WebP，2MB 内）")}</p><input id="agent-logo-file" aria-label={tz("选择品牌 Logo 图片")} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" disabled={agLogoUploading} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void uploadAgentLogo(file); }} className="sr-only" /><button type="button" disabled={agLogoUploading} onClick={() => document.getElementById("agent-logo-file")?.click()} className="jelly-press mt-2 rounded-full border-2 border-[#ccd5e2] bg-white px-4 py-2.5 text-[12.5px] font-black text-black disabled:cursor-wait disabled:opacity-55" data-ic="image">{agLogoUploading ? tz("上传中…") : tz("上传图片")}</button></div>{agBrand.logoUrl ? <img src={agBrand.logoUrl} alt={tz("当前品牌 Logo")} className="h-16 w-16 rounded-[16px] border object-cover" /> : null}{agLogoMsg ? <p role="alert" className={`rounded-[14px] p-3 text-[12.5px] font-bold ${agLogoMsg.includes("成功") ? "bg-[#ecfdf3] text-[#16794b]" : "bg-[#fef2f2] text-[#991b1b]"}`}>{agLogoMsg}</p> : null}<label className="block text-[12px] font-bold text-[#43536e]">{tz("推特（Twitter）")}<input aria-label={tz("品牌推特")} value={agBrand.twitter} onChange={(e) => setAgBrand((current) => ({ ...current, twitter: e.target.value }))} placeholder={tz("选填，例如 @yourname 或主页链接")} className="mt-1.5 w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm text-black placeholder:text-[#98a2b8]" /></label><label className="block text-[12px] font-bold text-[#43536e]">QQ<input aria-label={tz("品牌QQ")} value={agBrand.qq} onChange={(e) => setAgBrand((current) => ({ ...current, qq: e.target.value }))} placeholder={tz("选填，填写你的 QQ 号")} className="mt-1.5 w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm text-black placeholder:text-[#98a2b8]" /></label><label className="block text-[12px] font-bold text-[#43536e]">{tz("邮箱（Email）")}<input aria-label={tz("品牌邮箱")} type="email" value={agBrand.email} onChange={(e) => setAgBrand((current) => ({ ...current, email: e.target.value }))} placeholder={tz("选填，填写你的联系邮箱")} className="mt-1.5 w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-sm text-black placeholder:text-[#98a2b8]" /></label><p className="text-[11.5px] leading-relaxed text-[#6b7690]">{tz("这三项会显示在你店铺的联系我们里。留空就不显示，不会显示主站的联系方式。")}</p></div>
+                        <div className="mt-5 border-t-2 pt-4" style={{ borderColor: "var(--xp-border)" }}><p className="text-[12px] font-bold text-[#43536e]">{tz("店铺主题")}</p><p className="mt-1 text-[11.5px] leading-relaxed text-[#6b7690]">{tz("选一个主题，整页会立刻按这套配色预览。点保存后只对你的店铺生效，主站和其他合作伙伴不受影响。")}</p><div className="mt-3 grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={tz("店铺主题")}>{THEMES.map((meta) => (<ThemeOptionButton key={meta.id} meta={meta} selected={agBrand.theme === meta.id} storeName={agBrand.storeName} onSelect={() => setAgBrand((current) => ({ ...current, theme: meta.id }))} />))}</div></div><button type="button" onClick={() => void saveAgentBranding()} className="jelly-press mt-4 w-full rounded-full border-2 border-black bg-black py-3 text-[13px] font-black text-white" data-ic="check">{tz("保存品牌")}</button>{agBrandMsg ? <p className="mt-3 text-[12.5px] font-bold text-[#43536e]">{agBrandMsg}</p> : null}
                       </div>
                     )}
 
@@ -4547,7 +4548,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                       </div>
                     )}
 
-                    <button type="button" onClick={() => { if (sessionStorage.getItem("sa-agent-key") === PARTNER_SESSION) void authLogout(); sessionStorage.removeItem("sa-agent-key"); setAgPortal(null); setAgKeyInput(""); setAgPortalMsg(""); setAgentTab("report"); setAgPrices([]); setAgGptPrices([]); setAgPriceInputs({}); setAgGptPriceInputs({}); setAgPriceMsg({}); setAgGptPriceMsg({}); setAgChildren([]); setAgProducts([]); setAgProductsMsg(""); setAgChildSecret(""); setAgChildEmail(""); setAgChildEmailDrafts({}); }} className="jelly-press w-full rounded-full border-2 border-[#dde4ef] bg-white py-3 text-[13px] font-black text-[#43536e]">{t("agent.portal_logout", "退出合作后台")}</button>
+                    <button type="button" onClick={() => { if (sessionStorage.getItem("sa-agent-key") === PARTNER_SESSION) void authLogout(); sessionStorage.removeItem("sa-agent-key"); setAgPortal(null); setAgKeyInput(""); setAgPortalMsg(""); setAgentTab("report"); setAgPrices([]); setAgGptPrices([]); setAgPriceInputs({}); setAgGptPriceInputs({}); setAgPriceMsg({}); setAgGptPriceMsg({}); setAgChildren([]); setAgProducts([]); setAgProductsMsg(""); setAgChildSecret(""); setAgChildEmail(""); setAgChildEmailDrafts({}); }} className="jelly-press w-full rounded-full border-2 border-[#dde4ef] bg-white py-3 text-[13px] font-black text-[#43536e]" data-ic="out">{t("agent.portal_logout", "退出合作后台")}</button>
                   </div>
                 )}
               </div>
@@ -4560,7 +4561,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     <div className="rounded-[26px] border-2 border-[#dde4ef] bg-white p-5">
                       <h2 className="font-display text-[17px] font-black">{tz("批发合作")}</h2>
                       <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#6b7690]">{wsContact ? <>{tz("批发合作请联系推特")}{" "}<span className="font-black text-black">@{wsContact}</span></> : tz("批发合作请联系推特 暂未设置")}</p>
-                      {wsContact ? <a href={`https://x.com/${wsContact}`} target="_blank" rel="noreferrer" className="jelly-press mt-3 inline-flex rounded-full border-2 border-[#bcdcff] bg-[#e8f3ff] px-4 py-2 text-[12.5px] font-black" style={{ color: "var(--xp-blue-text)" }}>{tz("去推特联系")}</a> : null}
+                      {wsContact ? <a href={`https://x.com/${wsContact}`} target="_blank" rel="noreferrer" className="jelly-press mt-3 inline-flex rounded-full border-2 border-[#bcdcff] bg-[#e8f3ff] px-4 py-2 text-[12.5px] font-black" style={{ color: "var(--xp-blue-text)" }} data-ic="chat">{tz("去推特联系")}</a> : null}
                     </div>
                     <div className="rounded-[26px] border-2 border-black bg-black p-5 text-white">
                       <h2 className="font-display text-[17px] font-black">{tz("批发商登录")}</h2>
@@ -4570,12 +4571,12 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                           {keyLogin.until ? <p className="mt-2 rounded-[14px] border border-[#e3c766]/50 bg-[#e3c766]/10 p-3 text-[12px] font-semibold leading-relaxed text-[#f5d76e]">{tf("{0} 起（北京时间）网页不能再用 API Key 登录（接口调用不受影响）。请趁现在到合作伙伴登录页设好密码和验证器。", keyLogin.until)}{" "}<a href="#/partner" className="font-black underline">{tz("去设密码")}</a></p> : null}
                           <label className="mt-4 block"><span className="text-[12px] font-bold text-white/70">API Key</span><input aria-label={tz("批发商 API Key")} type="password" value={wsKeyInput} onChange={(e) => setWsKeyInput(e.target.value)} placeholder={tz("输入 wh_ 开头的 API Key")} className="mt-2 w-full rounded-[18px] border-2 border-white/25 bg-white/10 px-4 py-3.5 text-sm font-semibold text-white placeholder:text-white/40" /></label>
                           {wsLoginMsg ? <p role="alert" className="mt-3 rounded-[16px] border-2 border-[#fecaca] bg-[#fef2f2] p-3 text-[13px] font-semibold text-[#7f1d1d]">{wsLoginMsg}</p> : null}
-                          <button type="button" disabled={wsLoggingIn || !wsKeyInput.trim()} onClick={() => void wsLoginWithKey(wsKeyInput)} className="jelly-press mt-4 w-full rounded-full border-[2.5px] border-[#e3c766] bg-[#e3c766] py-3.5 text-[15px] font-black text-black disabled:opacity-50">{wsLoggingIn ? tz("登录中…") : tz("登录")}</button>
+                          <button type="button" disabled={wsLoggingIn || !wsKeyInput.trim()} onClick={() => void wsLoginWithKey(wsKeyInput)} className="jelly-press mt-4 w-full rounded-full border-[2.5px] border-[#e3c766] bg-[#e3c766] py-3.5 text-[15px] font-black text-black disabled:opacity-50" data-ic-end="right">{wsLoggingIn ? tz("登录中…") : tz("登录")}</button>
                         </>
                       ) : (
                         <>
                           <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/70">{tz("网页已经不能用 API Key 登录了（接口调用照常）。请用申请批发时留的联系方式 + 密码 + 验证器登录。还没设过密码的，第一次登录时密码填 API Key，按提示设新密码。")}</p>
-                          <a href="#/partner" className="jelly-press mt-4 block w-full rounded-full border-[2.5px] border-[#e3c766] bg-[#e3c766] py-3.5 text-center text-[15px] font-black text-black">{tz("去合作伙伴登录页")}</a>
+                          <a href="#/partner" className="jelly-press mt-4 block w-full rounded-full border-[2.5px] border-[#e3c766] bg-[#e3c766] py-3.5 text-center text-[15px] font-black text-black" data-ic="users">{tz("去合作伙伴登录页")}</a>
                         </>
                       )}
                     </div>
@@ -4585,7 +4586,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     {wsKey ? <PartnerLegalPrompt keyArgs={{ wholesalerKey: wsKey }} lang={lang} /> : null}
                     <div className="flex items-center justify-between gap-3">
                       <p className="min-w-0 truncate text-[13px] font-black text-[#43536e]">{wsInfo.name}</p>
-                      <button type="button" onClick={() => wsLogout()} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] bg-white px-4 py-2 text-[12.5px] font-black text-[#43536e]">{tz("退出登录")}</button>
+                      <button type="button" onClick={() => wsLogout()} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] bg-white px-4 py-2 text-[12.5px] font-black text-[#43536e]" data-ic="out">{tz("退出登录")}</button>
                     </div>
                     <div role="tablist" aria-label={tz("批发商后台")} className="grid grid-cols-6 gap-1 rounded-[20px] border-2 border-[#dde4ef] bg-white p-1.5">
                       {([
@@ -4611,8 +4612,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                         </div>
                         {Number(wsInfo.balanceUsdt) <= 5 ? <p role="alert" className="mt-3 rounded-[16px] border-2 border-[#fecaca] bg-[#fef2f2] p-3 text-[13px] font-bold text-[#7f1d1d]">{tz("余额低于 5U 无法下单，请充值")}</p> : null}
                         <div className="mt-4 flex gap-2">
-                          <button type="button" onClick={() => { setWsTab("recharge"); void loadWsRechargeInfo(wsKey); }} className="jelly-press flex-1 rounded-full border-[2.5px] border-[#e3c766] bg-[#e3c766] py-3 text-[14px] font-black text-black">{tz("去充值")}</button>
-                          <button type="button" onClick={() => void refreshWsBalance(wsKey)} className="jelly-press rounded-full border-2 border-white/30 px-5 py-3 text-[14px] font-black text-white">{tz("刷新余额")}</button>
+                          <button type="button" onClick={() => { setWsTab("recharge"); void loadWsRechargeInfo(wsKey); }} className="jelly-press flex-1 rounded-full border-[2.5px] border-[#e3c766] bg-[#e3c766] py-3 text-[14px] font-black text-black" data-ic="card">{tz("去充值")}</button>
+                          <button type="button" onClick={() => void refreshWsBalance(wsKey)} className="jelly-press rounded-full border-2 border-white/30 px-5 py-3 text-[14px] font-black text-white" data-ic="refresh">{tz("刷新余额")}</button>
                         </div>
                       </div>
                     )}
@@ -4621,7 +4622,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                       <div className="rounded-[28px] border-2 border-[#dde4ef] bg-white p-5">
                         <div className="flex items-start justify-between gap-3">
                           <div><h3 className="font-display text-[17px] font-black">{tz("卡券商品")}</h3><p className="mt-1 text-[12px] leading-relaxed text-[#6b7690]">{tz("价格是按你的价格算好的批发价，下单后卡密直接显示在这里。")}</p></div>
-                          <button type="button" onClick={() => void loadWsProducts(wsKey)} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black">{tz("刷新")}</button>
+                          <button type="button" onClick={() => void loadWsProducts(wsKey)} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black" data-ic="refresh">{tz("刷新")}</button>
                         </div>
                         {wsOrderMsg ? <p role="alert" className="mt-3 rounded-[14px] bg-[#fef2f2] p-3 text-[12.5px] font-bold text-[#991b1b]">{wsOrderMsg}</p> : null}
                         {wsOrderResult ? (
@@ -4632,12 +4633,12 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                               {wsOrderResult.codes.map((code, index) => (
                                 <div key={`${code}-${index}`} className="flex items-center gap-2 rounded-[12px] bg-white p-2.5">
                                   <code className="min-w-0 flex-1 break-all text-[12.5px] font-bold text-black">{code}</code>
-                                  <button type="button" aria-label={tf("复制卡密 {0}", index + 1)} onClick={() => void copyWsText(code, `buy-${index}`)} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] px-3 py-1.5 text-[11.5px] font-black">{wsCopiedTag === `buy-${index}` ? tz("已复制") : tz("复制")}</button>
+                                  <button type="button" aria-label={tf("复制卡密 {0}", index + 1)} onClick={() => void copyWsText(code, `buy-${index}`)} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] px-3 py-1.5 text-[11.5px] font-black" data-ic="copy">{wsCopiedTag === `buy-${index}` ? tz("已复制") : tz("复制")}</button>
                                 </div>
                               ))}
                             </div>
-                            {wsOrderResult.codes.length > 1 ? <button type="button" onClick={() => void copyWsText(wsOrderResult.codes.join("\n"), "buy-all")} className="jelly-press mt-3 rounded-full bg-black px-4 py-2 text-[12.5px] font-black text-white">{wsCopiedTag === "buy-all" ? tz("已复制全部") : tz("一键复制全部")}</button> : null}
-                            <button type="button" onClick={() => setWsOrderResult(null)} className="jelly-press mt-3 ml-2 rounded-full border-2 border-[#dde4ef] bg-white px-4 py-2 text-[12.5px] font-black">{tz("关闭")}</button>
+                            {wsOrderResult.codes.length > 1 ? <button type="button" onClick={() => void copyWsText(wsOrderResult.codes.join("\n"), "buy-all")} className="jelly-press mt-3 rounded-full bg-black px-4 py-2 text-[12.5px] font-black text-white" data-ic="copy">{wsCopiedTag === "buy-all" ? tz("已复制全部") : tz("一键复制全部")}</button> : null}
+                            <button type="button" onClick={() => setWsOrderResult(null)} className="jelly-press mt-3 ml-2 rounded-full border-2 border-[#dde4ef] bg-white px-4 py-2 text-[12.5px] font-black" data-ic="x">{tz("关闭")}</button>
                           </div>
                         ) : null}
                         <div className="mt-4 space-y-2.5">
@@ -4656,7 +4657,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                                     <input aria-label={tf("{0}数量", product.specName)} type="number" min={1} max={100} value={qty} onChange={(e) => { const value = Number(e.target.value); setWsQty((current) => ({ ...current, [product.specId]: Number.isFinite(value) ? Math.min(100, Math.max(1, Math.floor(value))) : 1 })); }} className="w-14 rounded-[12px] border-2 border-[#ccd5e2] bg-white px-2 py-2 text-center text-[13px] font-bold text-black" />
                                     <button type="button" aria-label={tf("增加{0}数量", product.specName)} onClick={() => setWsQty((current) => ({ ...current, [product.specId]: Math.min(100, (current[product.specId] ?? 1) + 1) }))} className="jelly-press flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#ccd5e2] bg-white text-[15px] font-black">+</button>
                                   </div>
-                                  <button type="button" disabled={wsOrderingId != null || product.stock <= 0} onClick={() => void wsCreateOrder(product)} className="jelly-press flex-1 rounded-full border-2 border-black bg-black py-2.5 text-[13px] font-black text-white disabled:opacity-50">{wsOrderingId === product.specId ? tz("下单中…") : product.stock <= 0 ? tz("暂时缺货") : tz("下单")}</button>
+                                  <button type="button" disabled={wsOrderingId != null || product.stock <= 0} onClick={() => void wsCreateOrder(product)} className="jelly-press flex-1 rounded-full border-2 border-black bg-black py-2.5 text-[13px] font-black text-white disabled:opacity-50" data-ic="bag">{wsOrderingId === product.specId ? tz("下单中…") : product.stock <= 0 ? tz("暂时缺货") : tz("下单")}</button>
                                 </div>
                               </div>
                             );
@@ -4673,7 +4674,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                           <>
                             <div className="flex items-start justify-between gap-3">
                               <h3 className="font-display text-[17px] font-black">{tz("我的订单")}</h3>
-                              <button type="button" onClick={() => void loadWsOrders(wsKey, wsOrdersPage)} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black">{tz("刷新")}</button>
+                              <button type="button" onClick={() => void loadWsOrders(wsKey, wsOrdersPage)} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black" data-ic="refresh">{tz("刷新")}</button>
                             </div>
                             {wsOrdersMsg ? <p role="alert" className="mt-3 rounded-[14px] bg-[#fef2f2] p-3 text-[12.5px] font-bold text-[#991b1b]">{wsOrdersMsg}</p> : null}
                             <div className="mt-3 space-y-2.5">
@@ -4691,9 +4692,9 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                             </div>
                             {wsOrdersTotal > 10 ? (
                               <div className="mt-3 flex items-center justify-center gap-3">
-                                <button type="button" disabled={wsOrdersPage <= 1} onClick={() => void loadWsOrders(wsKey, wsOrdersPage - 1)} className="jelly-press rounded-full border-2 border-[#dde4ef] px-4 py-1.5 text-[12px] font-black disabled:opacity-40">{tz("上一页")}</button>
+                                <button type="button" disabled={wsOrdersPage <= 1} onClick={() => void loadWsOrders(wsKey, wsOrdersPage - 1)} className="jelly-press rounded-full border-2 border-[#dde4ef] px-4 py-1.5 text-[12px] font-black disabled:opacity-40" data-ic="left">{tz("上一页")}</button>
                                 <span className="text-[12px] font-semibold text-[#6b7690]">{tz("第")}{" "}{wsOrdersPage} {" "}{tz("页，共")}{" "}{wsOrdersTotal} {" "}{tz("条")}</span>
-                                <button type="button" disabled={wsOrders.length < 10} onClick={() => void loadWsOrders(wsKey, wsOrdersPage + 1)} className="jelly-press rounded-full border-2 border-[#dde4ef] px-4 py-1.5 text-[12px] font-black disabled:opacity-40">{tz("下一页")}</button>
+                                <button type="button" disabled={wsOrders.length < 10} onClick={() => void loadWsOrders(wsKey, wsOrdersPage + 1)} className="jelly-press rounded-full border-2 border-[#dde4ef] px-4 py-1.5 text-[12px] font-black disabled:opacity-40" data-ic-end="right">{tz("下一页")}</button>
                               </div>
                             ) : null}
                           </>
@@ -4707,12 +4708,12 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                               {wsSelectedOrder.codes.map((code, index) => (
                                 <div key={`${code}-${index}`} className="flex items-center gap-2 rounded-[12px] border border-[#e4e9f1] bg-[#f7f9fc] p-2.5">
                                   <code className="min-w-0 flex-1 break-all text-[12.5px] font-bold text-black">{code}</code>
-                                  <button type="button" aria-label={tf("复制订单卡密 {0}", index + 1)} onClick={() => void copyWsText(code, `ord-${index}`)} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] bg-white px-3 py-1.5 text-[11.5px] font-black">{wsCopiedTag === `ord-${index}` ? tz("已复制") : tz("复制")}</button>
+                                  <button type="button" aria-label={tf("复制订单卡密 {0}", index + 1)} onClick={() => void copyWsText(code, `ord-${index}`)} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] bg-white px-3 py-1.5 text-[11.5px] font-black" data-ic="copy">{wsCopiedTag === `ord-${index}` ? tz("已复制") : tz("复制")}</button>
                                 </div>
                               ))}
                               {wsSelectedOrder.codes.length === 0 ? <p className="text-[12.5px] font-semibold text-[#6b7690]">{tz("这个订单暂时没有可显示的卡密")}</p> : null}
                             </div>
-                            {wsSelectedOrder.codes.length > 1 ? <button type="button" onClick={() => void copyWsText(wsSelectedOrder.codes.join("\n"), "ord-all")} className="jelly-press mt-3 rounded-full bg-black px-4 py-2 text-[12.5px] font-black text-white">{wsCopiedTag === "ord-all" ? tz("已复制全部") : tz("一键复制全部")}</button> : null}
+                            {wsSelectedOrder.codes.length > 1 ? <button type="button" onClick={() => void copyWsText(wsSelectedOrder.codes.join("\n"), "ord-all")} className="jelly-press mt-3 rounded-full bg-black px-4 py-2 text-[12.5px] font-black text-white" data-ic="copy">{wsCopiedTag === "ord-all" ? tz("已复制全部") : tz("一键复制全部")}</button> : null}
                           </div>
                         )}
                       </div>
@@ -4722,7 +4723,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                       <div className="rounded-[28px] border-2 border-[#dde4ef] bg-white p-5">
                         <div className="flex items-start justify-between gap-3">
                           <h3 className="font-display text-[17px] font-black">{tz("账单明细")}</h3>
-                          <button type="button" onClick={() => void loadWsLedger(wsKey, wsLedgerPage)} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black">{tz("刷新")}</button>
+                          <button type="button" onClick={() => void loadWsLedger(wsKey, wsLedgerPage)} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black" data-ic="refresh">{tz("刷新")}</button>
                         </div>
                         <div className="mt-3 space-y-2">
                           {wsLedger.map((entry) => (
@@ -4741,9 +4742,9 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                         </div>
                         {wsLedgerTotal > 10 ? (
                           <div className="mt-3 flex items-center justify-center gap-3">
-                            <button type="button" disabled={wsLedgerPage <= 1} onClick={() => void loadWsLedger(wsKey, wsLedgerPage - 1)} className="jelly-press rounded-full border-2 border-[#dde4ef] px-4 py-1.5 text-[12px] font-black disabled:opacity-40">{tz("上一页")}</button>
+                            <button type="button" disabled={wsLedgerPage <= 1} onClick={() => void loadWsLedger(wsKey, wsLedgerPage - 1)} className="jelly-press rounded-full border-2 border-[#dde4ef] px-4 py-1.5 text-[12px] font-black disabled:opacity-40" data-ic="left">{tz("上一页")}</button>
                             <span className="text-[12px] font-semibold text-[#6b7690]">{tz("第")}{" "}{wsLedgerPage} {" "}{tz("页，共")}{" "}{wsLedgerTotal} {" "}{tz("条")}</span>
-                            <button type="button" disabled={wsLedger.length < 10} onClick={() => void loadWsLedger(wsKey, wsLedgerPage + 1)} className="jelly-press rounded-full border-2 border-[#dde4ef] px-4 py-1.5 text-[12px] font-black disabled:opacity-40">{tz("下一页")}</button>
+                            <button type="button" disabled={wsLedger.length < 10} onClick={() => void loadWsLedger(wsKey, wsLedgerPage + 1)} className="jelly-press rounded-full border-2 border-[#dde4ef] px-4 py-1.5 text-[12px] font-black disabled:opacity-40" data-ic-end="right">{tz("下一页")}</button>
                           </div>
                         ) : null}
                       </div>
@@ -4758,7 +4759,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                               <p className="text-[12px] font-bold text-[#43536e]">{tz("收款地址")}</p>
                               <div className="mt-1.5 flex items-center gap-2 rounded-[14px] border border-[#e4e9f1] bg-[#f7f9fc] p-2.5">
                                 <code className="min-w-0 flex-1 break-all text-[12.5px] font-bold text-black">{wsRechargeInfo.address || tz("暂未设置")}</code>
-                                {wsRechargeInfo.address ? <button type="button" aria-label={tz("复制收款地址")} onClick={() => void copyWsText(wsRechargeInfo.address, "addr")} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] bg-white px-3 py-1.5 text-[11.5px] font-black">{wsCopiedTag === "addr" ? tz("已复制") : tz("复制")}</button> : null}
+                                {wsRechargeInfo.address ? <button type="button" aria-label={tz("复制收款地址")} onClick={() => void copyWsText(wsRechargeInfo.address, "addr")} className="jelly-press flex-none rounded-full border-2 border-[#dde4ef] bg-white px-3 py-1.5 text-[11.5px] font-black" data-ic="copy">{wsCopiedTag === "addr" ? tz("已复制") : tz("复制")}</button> : null}
                               </div>
                             </div>
                             <div className="flex flex-wrap gap-2 text-[12px] font-bold text-[#43536e]">
@@ -4770,13 +4771,13 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                         ) : (
                           <div className="mt-3">
                             <p className="text-[12.5px] font-semibold text-[#6b7690]">{tz("正在读取充值信息…")}</p>
-                            <button type="button" onClick={() => void loadWsRechargeInfo(wsKey)} className="jelly-press mt-2 rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black">{tz("重新加载")}</button>
+                            <button type="button" onClick={() => void loadWsRechargeInfo(wsKey)} className="jelly-press mt-2 rounded-full border-2 border-[#dde4ef] px-4 py-2 text-[12.5px] font-black" data-ic="refresh">{tz("重新加载")}</button>
                           </div>
                         )}
                         <label className="mt-4 block"><span className="text-[12px] font-bold text-[#43536e]">{tz("交易哈希")}</span><input aria-label={tz("充值交易哈希")} value={wsTxid} onChange={(e) => setWsTxid(e.target.value)} placeholder={tz("粘贴链上交易哈希")} className="mt-2 w-full rounded-[18px] border-2 border-[#dde4ef] bg-white px-4 py-3.5 text-sm font-semibold text-black placeholder:text-[#98a2b8]" /></label>
                         <label className="mt-3 block"><span className="text-[12px] font-bold text-[#43536e]">{tz("实际到账金额（U）")}</span><input aria-label={tz("实际到账金额")} type="number" min="0" step="0.01" inputMode="decimal" value={wsTxAmount} onChange={(e) => setWsTxAmount(e.target.value)} placeholder={tz("例如 200")} className="mt-2 w-full rounded-[18px] border-2 border-[#dde4ef] bg-white px-4 py-3.5 text-sm font-semibold text-black placeholder:text-[#98a2b8]" /></label>
                         {wsRechargeMsg ? <p role="status" className={`mt-3 rounded-[14px] p-3 text-[12.5px] font-bold ${wsRechargeMsg.startsWith("充值成功") ? "bg-[#ecfdf3] text-[#166534]" : "bg-[#fef2f2] text-[#991b1b]"}`}>{wsRechargeMsg}</p> : null}
-                        <button type="button" disabled={wsRecharging || !wsTxid.trim() || !wsTxAmount.trim()} onClick={() => void wsSubmitRecharge()} className="jelly-press mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white disabled:opacity-50">{wsRecharging ? tz("提交中…") : tz("提交充值")}</button>
+                        <button type="button" disabled={wsRecharging || !wsTxid.trim() || !wsTxAmount.trim()} onClick={() => void wsSubmitRecharge()} className="jelly-press mt-4 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white disabled:opacity-50" data-ic="send">{wsRecharging ? tz("提交中…") : tz("提交充值")}</button>
                       </div>
                     )}
 
@@ -5090,7 +5091,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                 <span className="font-display block text-[15px] font-black">{t("me.contact", "联系我们")}</span>
                 <p className="mt-1 text-[12.5px] leading-relaxed text-[#6b7690]">{settings["contact_intro"] ?? tz("有问题随时联系我们，工作时间内回复。")}</p>
                 {aiOn ? (
-                  <button type="button" onClick={() => openAi()} className="jelly-press mt-3 flex w-full items-center justify-between rounded-[16px] border border-[#dbe3ef] px-3.5 py-3 text-left">
+                  <button type="button" onClick={() => openAi()} className="jelly-press mt-3 flex w-full items-center justify-between rounded-[16px] border border-[#dbe3ef] px-3.5 py-3 text-left" data-ic="chat">
                     <span><span className="block text-[13.5px] font-black">{tz("AI 客服（24 小时）")}</span><span className="block text-[11.5px] text-[#6b7690]">{tz("购买、付款、发货的问题可以先问 AI")}</span></span>
                     <span className="font-display text-[18px] font-black text-[#98a2b8]">›</span>
                   </button>
@@ -5139,7 +5140,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
             <p className="mt-2 text-[13px] leading-relaxed text-[#6b7690]">{t("detail.zero_desc", "直接提交后，优惠券会立即使用，订单会直接进入办理。「我再想想」会返回修改，不使用优惠券、不生成订单。")}</p>
             <div className="mt-4 flex gap-2.5">
               <button type="button" onClick={() => setShowZero(false)} className="jelly-press flex-1 rounded-full border-[2.5px] border-[#bcdcff] bg-[#e8f3ff] py-3 text-[15px] font-black shadow-[0_7px_0_#c8def5]" style={{ color: "var(--xp-blue-text)" }}>{t("detail.zero_cancel", "我再想想")}</button>
-              <button type="button" disabled={createMut.isPending} onClick={() => createMut.mutate({ confirmZeroPay: true })} className="jelly-press flex-1 rounded-full border-[2.5px] border-black bg-black py-3 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d] disabled:opacity-50">{t("detail.zero_confirm", "直接提交")}</button>
+              <button type="button" disabled={createMut.isPending} onClick={() => createMut.mutate({ confirmZeroPay: true })} className="jelly-press flex-1 rounded-full border-[2.5px] border-black bg-black py-3 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d] disabled:opacity-50" data-ic="send">{t("detail.zero_confirm", "直接提交")}</button>
             </div>
           </div>
         </div>
@@ -5156,7 +5157,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
       {cartCount > 0 && section === "shop" && !cartOpen && checkoutStage !== "payment" && !desktop && !productPageOpen ? (
         <button type="button" aria-label={tf("购物车 {0} 件", cartCount)} onClick={() => { setCartMsg(""); setCartOpen(true); }}
           className="jelly-press xp-cart-bar fixed inset-x-3 bottom-[86px] z-40 mx-auto flex max-w-[420px] items-center justify-between gap-3 rounded-full px-5 py-3 text-[14px] font-black"
-          style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", boxShadow: "0 10px 26px rgba(0,0,0,0.45)" }}>
+          style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", boxShadow: "0 10px 26px rgba(0,0,0,0.45)" }} data-ic="card">
           <span>{t("cart.title", "购物车")} {cartCount} {t("detail.quantity_unit", "件")} · ¥{cartTotal.toFixed(2)}</span>
           <span>{t("cart.go_checkout", "去结算")} →</span>
         </button>
@@ -5164,12 +5165,12 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
       {cartOpen ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="cart-title">
           <div className="max-h-[88vh] w-full max-w-[430px] overflow-y-auto rounded-[28px] border-2 border-[#dde4ef] p-5" style={{ background: "var(--xp-surface)" }}>
-            <div className="flex items-center justify-between"><h2 id="cart-title" className="font-display text-[20px] font-black">{t("cart.title", "购物车")}</h2><button type="button" onClick={() => setCartOpen(false)} className="text-[13px] font-bold" style={{ color: "var(--xp-blue-text)" }}>{t("cart.close", "继续购物")}</button></div>
+            <div className="flex items-center justify-between"><h2 id="cart-title" className="font-display text-[20px] font-black">{t("cart.title", "购物车")}</h2><button type="button" onClick={() => setCartOpen(false)} className="text-[13px] font-bold" style={{ color: "var(--xp-blue-text)" }} data-ic-end="right">{t("cart.close", "继续购物")}</button></div>
             {cartItems.length === 0 ? <p className="mt-4 text-[13px] text-[#6b7690]">{t("cart.empty", "购物车是空的。")}</p> : (
               <div className="mt-4 space-y-2.5">
                 {cartItems.map((l) => (
                   <div key={l.specId} className="rounded-[18px] border-2 border-[#dde4ef] p-3">
-                    <div className="flex items-start justify-between gap-2"><p className="font-display min-w-0 text-[14px] font-black">{l.brand.name} · {l.spec.name}</p><button type="button" onClick={() => setLineQty(l.specId, 0)} className="flex-none text-[12px] font-bold text-red-500">{t("cart.remove", "删除")}</button></div>
+                    <div className="flex items-start justify-between gap-2"><p className="font-display min-w-0 text-[14px] font-black">{l.brand.name} · {l.spec.name}</p><button type="button" onClick={() => setLineQty(l.specId, 0)} className="flex-none text-[12px] font-bold text-red-500" data-ic="trash">{t("cart.remove", "删除")}</button></div>
                     <div className="mt-2 flex items-center justify-between">
                       <span className="text-[12.5px] text-[#6b7690]">¥{l.unit} × {l.quantity} · {stockText(levelOf(l.spec), t)}</span>
                       <span className="flex items-center gap-2">
@@ -5190,7 +5191,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                   ) : (
                     <div className="flex gap-2">
                       <input aria-label={tz("购物车优惠券")} value={cartCouponInput} onChange={(e) => { setCartCouponInput(e.target.value); setCartCouponMsg(""); }} placeholder={t("detail.coupon_placeholder", "输入优惠券码，没有可不填")} className="min-w-0 flex-1 rounded-[16px] border-2 border-[#dde4ef] bg-white px-3.5 py-2.5 text-sm font-semibold" />
-                      <button type="button" disabled={cartCouponMut.isPending} onClick={() => cartCouponInput.trim() && cartCouponMut.mutate()} className="flex-none rounded-full border-[2.5px] border-[#bcdcff] bg-[#e8f3ff] px-4 text-sm font-black" style={{ color: "var(--xp-blue-text)" }}>{t("detail.coupon_apply", "使用")}</button>
+                      <button type="button" disabled={cartCouponMut.isPending} onClick={() => cartCouponInput.trim() && cartCouponMut.mutate()} className="flex-none rounded-full border-[2.5px] border-[#bcdcff] bg-[#e8f3ff] px-4 text-sm font-black" style={{ color: "var(--xp-blue-text)" }} data-ic="check">{t("detail.coupon_apply", "使用")}</button>
                     </div>
                   )}
                   {cartCoupon && !cartCouponLive ? <p className="mt-1.5 text-[12.5px] font-semibold text-[#8a6d1f]">{tz("购物车变了，请再点一次「使用」核对优惠券。")}</p> : null}
@@ -5213,7 +5214,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                 <LegalConsent checked={legalAck} onChange={setLegalAck} lang={lang} usdt={cartSelectedPay?.methodKey === "usdt"} />
                 {cartMsg ? <p role="alert" className="text-[12.5px] font-semibold text-red-500">{cartMsg}</p> : null}
                 <p className="rounded-[14px] bg-[#fff7e0] px-3 py-2 text-[12px] font-semibold leading-relaxed text-[#7a5b12]">{tz("请在本页下单付款。私下转账出了问题，平台查不到，也帮不了你。")}</p>
-                <button type="button" disabled={cartCheckoutMut.isPending || cartPayments.length === 0} onClick={checkoutCart} aria-disabled={!legalAck && settings["legal_consent_required"] !== "0"} className={`jelly-press mt-1 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d] disabled:opacity-50 ${!legalAck && settings["legal_consent_required"] !== "0" ? "opacity-50" : ""}`}>{cartCheckoutMut.isPending ? tz("正在创建订单…") : t("cart.checkout", "去付款")}</button>
+                <button type="button" disabled={cartCheckoutMut.isPending || cartPayments.length === 0} onClick={checkoutCart} aria-disabled={!legalAck && settings["legal_consent_required"] !== "0"} className={`jelly-press mt-1 w-full rounded-full border-[2.5px] border-black bg-black py-3.5 text-[15px] font-black text-white shadow-[0_7px_0_#3d3d3d] disabled:opacity-50 ${!legalAck && settings["legal_consent_required"] !== "0" ? "opacity-50" : ""}`} data-ic="card">{cartCheckoutMut.isPending ? tz("正在创建订单…") : t("cart.checkout", "去付款")}</button>
               </div>
             )}
           </div>

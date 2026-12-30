@@ -125,7 +125,7 @@ export function WholesalerPricesAdmin({ wholesaler, others, onClose }: { wholesa
     <section className="mt-5 rounded-[20px] border border-white/10 bg-white/[0.04] p-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-[16px] font-black" style={{ color: GOLD_HI }}>商品定价 · {wholesaler.name}</h2>
-        <button type="button" onClick={onClose} className="flex-none text-[12px] font-bold text-white/50">关闭</button>
+        <button type="button" onClick={onClose} className="flex-none text-[12px] font-bold text-white/50" data-ic="x">关闭</button>
       </div>
       <p className="mt-1 text-[11.5px] leading-relaxed text-white/50">每个商品可以：按默认折扣 {wholesaler.discountPct}% 算（不填）、定一个固定的 USDT 专属价（不跟汇率变）、或者不卖给这个批发商。改了马上生效；批发商下单时带了旧价格会被拒单，不会按新价扣钱。专属价低于成本存不了，除非勾「允许低于成本」。</p>
       {listQ.isPending ? <p className="mt-3 text-[12px] text-white/45">读取中…</p> : null}
@@ -163,7 +163,7 @@ export function WholesalerPricesAdmin({ wholesaler, others, onClose }: { wholesa
                 {copyPreview.map((c) => <li key={c.specId}>{c.specName}：{changeText(c.before)} → <b className="text-white">{changeText(c.after)}</b></li>)}
               </ul>
               <div className="mt-2 flex gap-2">
-                <button type="button" disabled={!!busy} onClick={() => void doCopy()} className="rounded-full px-4 py-1.5 text-[12px] font-black text-black disabled:opacity-40" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }}>确认复制</button>
+                <button type="button" disabled={!!busy} onClick={() => void doCopy()} className="rounded-full px-4 py-1.5 text-[12px] font-black text-black disabled:opacity-40" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }} data-ic="check">确认复制</button>
                 <button type="button" onClick={() => setCopyPreview(null)} className="rounded-full border border-white/20 px-4 py-1.5 text-[12px] font-bold text-white/70">取消</button>
               </div>
             </div>
@@ -204,7 +204,7 @@ export function WholesalerPricesAdmin({ wholesaler, others, onClose }: { wholesa
                     {cny != null ? <span>¥{cny.toFixed(2)}{margin != null ? <span className={margin < 0 ? "ml-1 font-bold text-red-300" : "ml-1 text-emerald-300"}>{margin < 0 ? "亏" : "赚"} ¥{Math.abs(margin).toFixed(2)}</span> : null}</span> : <span className="text-white/45">{p.note}</span>}
                   </div>
                   <div className={`col-span-2 md:col-span-1 ${cell}`}>
-                    <button type="button" disabled={!!busy || !changed} onClick={() => void saveOne(it)} className="w-full rounded-full border px-3.5 py-1.5 text-[11.5px] font-bold disabled:opacity-30 md:w-auto" style={{ borderColor: GOLD, color: GOLD_HI }}>{busy === `row:${it.specId}` ? "保存中…" : "保存"}</button>
+                    <button type="button" disabled={!!busy || !changed} onClick={() => void saveOne(it)} className="w-full rounded-full border px-3.5 py-1.5 text-[11.5px] font-bold disabled:opacity-30 md:w-auto" style={{ borderColor: GOLD, color: GOLD_HI }} data-ic="check">{busy === `row:${it.specId}` ? "保存中…" : "保存"}</button>
                   </div>
                 </div>
               );

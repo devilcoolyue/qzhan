@@ -232,9 +232,9 @@ export function PayCardsPage({ onGo, onOpenLegacy, guided }: { guided?: boolean;
               {c.kind === "xunhu" && c.allowed && d.hasKey ? <p className="adm-prod-muted">{d.tested ? "连接测试通过。" : ""}{d.riskOk ? "风险说明已勾选。" : "风险说明还没勾。"}</p> : null}
               {(c.kind === "bbpay" || c.kind === "alipay_official" || c.kind === "xunhu" || c.kind === "stripe") && c.allowed ? <p className="adm-prod-muted">手续费：{Number(d.feePercent ?? 0) > 0 ? `顾客多付 ${String(d.feePercent)}%` : c.kind === "xunhu" ? "不加，虎皮椒和微信收的手续费你自己承担" : c.kind === "stripe" ? "不加，Stripe 收的手续费你自己承担" : "不加，支付宝收的手续费你自己承担"}</p> : null}
               <div className="adm-pay-actions">
-                {!c.allowed ? (/版/.test(c.locked) || (c.kind !== "xunhu" && c.kind !== "stripe") ? <Button kind="text" size="sm" onClick={() => onGo("upgrade")}>看看升级</Button> : null)
-                  : c.kind === "usdt" ? <><Button kind="outline" size="sm" onClick={() => onGo("usdt")}>设置收款地址和汇率</Button><Button kind="text" size="sm" onClick={() => onGo("finance")}>阶梯汇率</Button></>
-                  : <Button kind="outline" size="sm" onClick={() => toggleOpen(c)} aria-expanded={open === c.kind}>{open === c.kind ? "收起" : "设置"}</Button>}
+                {!c.allowed ? (/版/.test(c.locked) || (c.kind !== "xunhu" && c.kind !== "stripe") ? <Button kind="text" size="sm" onClick={() => onGo("upgrade")} data-ic="eye">看看升级</Button> : null)
+                  : c.kind === "usdt" ? <><Button kind="outline" size="sm" onClick={() => onGo("usdt")} data-ic="card">设置收款地址和汇率</Button><Button kind="text" size="sm" onClick={() => onGo("finance")}>阶梯汇率</Button></>
+                  : <Button kind="outline" size="sm" onClick={() => toggleOpen(c)} aria-expanded={open === c.kind} data-ic="gear">{open === c.kind ? "收起" : "设置"}</Button>}
                 {c.kind === "usdt" && c.allowed ? <span className="adm-prod-muted">自动确认到账：{d.autoAllowed ? (d.autoConfirm ? "开着" : "关着（在「USDT 收款」里打开）") : "专业版起可用"}</span> : null}
               </div>
 
@@ -244,7 +244,7 @@ export function PayCardsPage({ onGo, onOpenLegacy, guided }: { guided?: boolean;
                   <label className="adm-field"><span>BBpay 密钥</span><input className="adm-input" type="password" autoComplete="off" value={form.bbpayKey} onChange={(e) => setForm({ ...form, bbpayKey: e.target.value })} placeholder={d.hasKey ? "已填（不显示）。要换就填新的" : "bbp_live_ 开头"} /></label>
                   <label className="adm-field"><span>回调签名密钥</span><input className="adm-input" type="password" autoComplete="off" value={form.bbpaySecret} onChange={(e) => setForm({ ...form, bbpaySecret: e.target.value })} placeholder={d.hasSecret ? "已填（不显示）。要换就填新的" : "whsec_ 开头"} /></label>
                   <p className="adm-prod-muted">两把钥匙都在 BBpay 商户后台拿。保存后马上测试连接，会显示你的 BBpay 有效期。钥匙保存后不再显示，只能换新的。</p>
-                  <div><Button kind="primary" size="sm" disabled={busy === c.kind || (!d.hasKey && !form.bbpayKey.trim())} onClick={() => void saveBbpay(c)}>{busy === c.kind ? "正在测试…" : form.bbpayKey.trim() || form.bbpaySecret.trim() ? "保存并测试连接" : "测试连接"}</Button></div>
+                  <div><Button kind="primary" size="sm" disabled={busy === c.kind || (!d.hasKey && !form.bbpayKey.trim())} onClick={() => void saveBbpay(c)} data-ic="pulse">{busy === c.kind ? "正在测试…" : form.bbpayKey.trim() || form.bbpaySecret.trim() ? "保存并测试连接" : "测试连接"}</Button></div>
                 </div>
               ) : null}
               {open === c.kind && c.kind === "xunhu" ? (
@@ -258,7 +258,7 @@ export function PayCardsPage({ onGo, onOpenLegacy, guided }: { guided?: boolean;
                   <label className="adm-field"><span>AppID</span><input className="adm-input" type="password" autoComplete="off" value={xh.appId} onChange={(e) => setXh({ ...xh, appId: e.target.value })} placeholder={d.hasKey ? "已填（不显示）。要换就填新的" : "虎皮椒后台「支付渠道管理 › 我的支付渠道」里"} /></label>
                   <label className="adm-field"><span>AppSecret</span><input className="adm-input" type="password" autoComplete="off" value={xh.appSecret} onChange={(e) => setXh({ ...xh, appSecret: e.target.value })} placeholder={d.hasSecret ? "已填（不显示）。要换就填新的" : "和 AppID 在同一个地方"} /></label>
                   <p className="adm-prod-muted">回调地址不用填，每笔订单会自动带上。保存后马上测试连接；钥匙保存后不再显示，只能换新的，不要发给任何人，包括我们。怎么签约、在哪拿钥匙：<a href={guideUrl()} target="_blank" rel="noreferrer">店主手册 › 收款</a>。</p>
-                  <div><Button kind="primary" size="sm" disabled={busy === c.kind || (!d.hasKey && (!xh.appId.trim() || !xh.appSecret.trim()))} onClick={() => void saveXunhu(c)}>{busy === c.kind ? "正在测试…" : xh.appId.trim() || xh.appSecret.trim() || xh.risk !== (d.riskOk === true) ? "保存并测试连接" : "测试连接"}</Button></div>
+                  <div><Button kind="primary" size="sm" disabled={busy === c.kind || (!d.hasKey && (!xh.appId.trim() || !xh.appSecret.trim()))} onClick={() => void saveXunhu(c)} data-ic="pulse">{busy === c.kind ? "正在测试…" : xh.appId.trim() || xh.appSecret.trim() || xh.risk !== (d.riskOk === true) ? "保存并测试连接" : "测试连接"}</Button></div>
                 </div>
               ) : null}
               {open === c.kind && c.kind === "stripe" ? (
@@ -272,7 +272,7 @@ export function PayCardsPage({ onGo, onOpenLegacy, guided }: { guided?: boolean;
                   </div>
                   <label className="adm-field"><span>Stripe 受限密钥</span><input className="adm-input" type="password" autoComplete="off" value={sk.key} onChange={(e) => setSk({ ...sk, key: e.target.value })} placeholder={d.hasKey ? `已填（${String(d.keyHint ?? "不显示")}）。要换就填新的` : "rk_live_ 开头"} /></label>
                   <p className="adm-prod-muted">只要这一把钥匙：付款通知不用自己建，测试连接时我们会在你的 Stripe 里自动建好（地址是你的店铺网址）。测试密钥（_test_）不能用。钥匙保存后不再显示，只能换新的，不要发给任何人，包括我们。怎么开 Stripe、建受限密钥要勾哪几项：<a href={stripeGuideUrl()} target="_blank" rel="noreferrer">店主手册 › Stripe 开通说明</a>。</p>
-                  <div><Button kind="primary" size="sm" disabled={busy === c.kind || (!d.hasKey && !sk.key.trim())} onClick={() => void saveStripe(c)}>{busy === c.kind ? "正在测试…" : sk.key.trim() || sk.risk !== (d.riskOk === true) ? "保存并测试连接" : "测试连接"}</Button></div>
+                  <div><Button kind="primary" size="sm" disabled={busy === c.kind || (!d.hasKey && !sk.key.trim())} onClick={() => void saveStripe(c)} data-ic="pulse">{busy === c.kind ? "正在测试…" : sk.key.trim() || sk.risk !== (d.riskOk === true) ? "保存并测试连接" : "测试连接"}</Button></div>
                 </div>
               ) : null}
               {open === c.kind && (c.kind === "bbpay" || c.kind === "xunhu" || c.kind === "stripe" ? !!d.instanceKey : c.kind === "alipay_official") ? <FeeForm c={c} onDone={(ok, text) => { say(c.kind, ok, text); if (ok) refresh(); }} /> : null}
@@ -308,7 +308,7 @@ export function PayCardsPage({ onGo, onOpenLegacy, guided }: { guided?: boolean;
           <div className="adm-moreset-body"><p className="adm-prod-muted">防代付：顾客要在下单时的同一个网络里付款（自动确认到账的收款方式：支付宝自动确认、官方支付宝、微信支付、Stripe、USDT 自动到账）。换了网络（比如手机从 Wi-Fi 换成流量）会提示重新下单，免得骗子把你的付款链接转给别人付、拿你的收款账户洗钱。收款码不受影响。{isSelfHosted() ? "不想要可以在「风控」里关掉。" : ""}</p></div>
         </details>
       ) : null}
-      <p className="adm-prod-foot"><Button kind="text" size="sm" onClick={onOpenLegacy}>全部收款方式（高级）</Button></p>
+      <p className="adm-prod-foot"><Button kind="text" size="sm" onClick={onOpenLegacy} data-ic="card">全部收款方式（高级）</Button></p>
       <ConfirmDialog open={!!confirmOff} title={`关掉「${confirmOff ? ABOUT[confirmOff.kind]!.title : ""}」？`} reversible busy={!!busy}
         consequence={"关掉以后，前台所有商品都不再显示这种付款方式。\n已经下单还没付的订单照旧处理。"} confirmLabel="关掉"
         onConfirm={() => confirmOff && void switchCard(confirmOff, false)} onCancel={() => setConfirmOff(null)} />
@@ -348,7 +348,7 @@ function FeeForm({ c, onDone }: { c: Card; onDone: (ok: boolean, text: string) =
     <div className="adm-pay-form">
       <label className="adm-field"><span>手续费率（%）</span><input className="adm-input" inputMode="decimal" aria-label="手续费率" value={v} onChange={(e) => setV(e.target.value)} /></label>
       <p className="adm-prod-muted">顾客实付 = 订单金额 ×（1 + 费率）。比如填 2，¥100 的订单顾客付 ¥102。填 0 就不加，付款页会写明。已经打开付款页的订单不变。</p>
-      <div><Button kind="primary" size="sm" disabled={busy} onClick={() => void save()}>{busy ? "正在保存…" : "保存手续费"}</Button></div>
+      <div><Button kind="primary" size="sm" disabled={busy} onClick={() => void save()} data-ic="check">{busy ? "正在保存…" : "保存手续费"}</Button></div>
     </div>
   );
 }
@@ -372,7 +372,7 @@ function QrForm({ c, form, setForm, busy, onSave, guided }: { guided?: boolean; 
       <label className="adm-field"><span>收款人（顾客付款时核对用，可以打码，比如「张*」）</span><input className="adm-input" value={form.receiver} onChange={(e) => setForm({ ...form, receiver: e.target.value })} /></label>
       {!guided && c.kind === "qr_alipay" ? <label className="adm-field"><span>支付宝收款链接（可不填，手机上点它直接打开支付宝）</span><input className="adm-input" value={form.payUrl} onChange={(e) => setForm({ ...form, payUrl: e.target.value })} placeholder="https://qr.alipay.com/…" /></label> : null}
       {guided && file && file.size > 2 * 1024 * 1024 && <p role="alert">图片超过 2 MB，请换一张小一点的。</p>}
-      <div><Button kind="primary" size={guided ? "md" : "sm"} disabled={busy || (guided && (!qr || !form.receiver.trim() || (file?.size ?? 0) > 2 * 1024 * 1024))} onClick={() => onSave(file)}>{busy ? "正在保存…" : guided ? "保存并给所有商品打开收款" : "保存"}</Button></div>
+      <div><Button kind="primary" size={guided ? "md" : "sm"} disabled={busy || (guided && (!qr || !form.receiver.trim() || (file?.size ?? 0) > 2 * 1024 * 1024))} onClick={() => onSave(file)} data-ic="check">{busy ? "正在保存…" : guided ? "保存并给所有商品打开收款" : "保存"}</Button></div>
     </div>
   );
 }

@@ -70,7 +70,7 @@ function Copy({ text, t }: { text: string; t: T }) {
   const [done, setDone] = useState(false);
   return (
     <button type="button" onClick={() => { void navigator.clipboard?.writeText(text); setDone(true); window.setTimeout(() => setDone(false), 1500); }}
-      className="jelly-press flex-none rounded-full px-3 py-1.5 text-[12px] font-black" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }}>
+      className="jelly-press flex-none rounded-full px-3 py-1.5 text-[12px] font-black" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }} data-ic="copy">
       {done ? t("usdt.copied", "已复制") : t("usdt.copy", "复制")}
     </button>
   );
@@ -183,12 +183,12 @@ export function UsdtPaySheet({ open, onClose, kind = "order", id, email, secret,
       case "seen": return box("blue", fill(t("usdt.state_seen", "已看到你的转账，确认中 {0}/{1}"), st.confirmations, st.required));
       case "paid": return box("green", t("usdt.state_paid", "已到账"), st.delivery === "已交付" ? t("usdt.state_delivered", "已发货，请查收邮件") : t("usdt.state_delivering", "正在发货"));
       case "underpaid": return box("red", fill(t("usdt.state_underpaid", "已收到 {0} USDT，还差 {1} USDT"), st.received, st.remaining), (
-        <button type="button" disabled={busy} onClick={() => void topup()} className="jelly-press mt-2 rounded-full px-4 py-2 text-[13px] font-black" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }}>{t("usdt.topup", "补付差额")}</button>
+        <button type="button" disabled={busy} onClick={() => void topup()} className="jelly-press mt-2 rounded-full px-4 py-2 text-[13px] font-black" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }} data-ic="card">{t("usdt.topup", "补付差额")}</button>
       ));
       case "expired": return box("red", t("usdt.state_expired", "金额锁定时间已过"), (
         <>
           <p>{t("usdt.expired_desc", "如果你已经按这个金额转了，2 小时内到账仍会自动确认，不用再付。还没转的话，点下面重新获取金额。")}</p>
-          <button type="button" disabled={busy} onClick={() => void pick(st.chain || chain)} className="jelly-press mt-2 rounded-full px-4 py-2 text-[13px] font-black" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }}>{t("usdt.renew", "重新获取金额")}</button>
+          <button type="button" disabled={busy} onClick={() => void pick(st.chain || chain)} className="jelly-press mt-2 rounded-full px-4 py-2 text-[13px] font-black" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }} data-ic="refresh">{t("usdt.renew", "重新获取金额")}</button>
         </>
       ));
       case "manual": return box("gold", t("usdt.state_manual", "已收到，正在人工核对"), t("usdt.manual_desc", "不用再付款，核对后会继续办理并邮件通知你。"));
@@ -226,7 +226,7 @@ export function UsdtPaySheet({ open, onClose, kind = "order", id, email, secret,
             );
           })}
         </div>
-        {hidden > 0 && !showMore ? <button type="button" onClick={() => setShowMore(true)} className="mt-2 text-[12.5px] font-bold underline opacity-80">{t("usdt.more_networks", "更多网络")}（{hidden}）</button> : null}
+        {hidden > 0 && !showMore ? <button type="button" onClick={() => setShowMore(true)} className="mt-2 text-[12.5px] font-bold underline opacity-80" data-ic="more">{t("usdt.more_networks", "更多网络")}（{hidden}）</button> : null}
         <p className="mt-2 text-[11.5px] leading-relaxed opacity-75">{t("usdt.no_trc20", "暂不支持 TRC20（波场），请在交易所提币时选 BSC（BEP20）。")}</p>
         {err ? <p role="alert" className="mt-3 rounded-[14px] border-2 p-3 text-[12.5px] font-semibold" style={{ borderColor: "#c0504d", color: "var(--xp-danger-text, #ff9b9b)" }}>{err}</p> : null}
 
@@ -257,7 +257,7 @@ export function UsdtPaySheet({ open, onClose, kind = "order", id, email, secret,
             {st.overpaidRefund || Number(st.overpaid) > 0 ? <p className="mt-2 text-[12px] leading-relaxed opacity-80">{fill(t("usdt.overpaid", "多付了 {0} USDT。多出 1 USDT 及以上的部分会人工退回付款地址，不到 1 USDT 不退。"), st.overpaid)}</p> : null}
             {st.state !== "paid" ? (
               <div className="mt-4 rounded-[16px] border p-3" style={{ borderColor: "var(--xp-border, rgba(255,255,255,0.15))" }}>
-                <button type="button" onClick={() => setHintOpen(!hintOpen)} className="flex w-full items-center justify-between text-[13px] font-black">
+                <button type="button" onClick={() => setHintOpen(!hintOpen)} className="flex w-full items-center justify-between text-[13px] font-black" data-ic="check">
                   <span>{t("usdt.paid_nochange", "我已付款但没变化")}</span><span>{hintOpen ? "−" : "+"}</span>
                 </button>
                 {hintOpen ? (
@@ -265,10 +265,10 @@ export function UsdtPaySheet({ open, onClose, kind = "order", id, email, secret,
                     <p className="text-[12px] leading-relaxed opacity-80">{t("usdt.hint_desc", "转账后一般几分钟内自动确认（Arbitrum 约 15-20 分钟）。可以填交易哈希帮我们更快找到（只是提示，照样走全部检查）；不填也可以。")}</p>
                     <div className="mt-2 flex gap-2">
                       <input value={hint} onChange={(e) => setHint(e.target.value)} placeholder={t("usdt.hint_placeholder", "交易哈希（0x 开头，可不填）")} className="min-w-0 flex-1 rounded-[12px] border bg-transparent px-3 py-2 font-mono text-[12px]" style={{ borderColor: "var(--xp-border, rgba(255,255,255,0.2))" }} />
-                      <button type="button" disabled={busy || !hint.trim()} onClick={() => void sendHint()} className="jelly-press flex-none rounded-full px-3 text-[12.5px] font-black disabled:opacity-50" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }}>{t("usdt.hint_submit", "帮我查一下")}</button>
+                      <button type="button" disabled={busy || !hint.trim()} onClick={() => void sendHint()} className="jelly-press flex-none rounded-full px-3 text-[12.5px] font-black disabled:opacity-50" style={{ background: GOLD, color: "var(--xp-on-accent, #111)" }} data-ic="search">{t("usdt.hint_submit", "帮我查一下")}</button>
                     </div>
                     {hintMsg ? <p className="mt-2 text-[12px] font-semibold">{hintMsg}</p> : null}
-                    {onSupport ? <button type="button" onClick={onSupport} className="mt-2 text-[12.5px] font-bold underline">{t("usdt.support", "联系客服")}</button> : null}
+                    {onSupport ? <button type="button" onClick={onSupport} className="mt-2 text-[12.5px] font-bold underline" data-ic="chat">{t("usdt.support", "联系客服")}</button> : null}
                   </div>
                 ) : null}
               </div>
@@ -276,7 +276,7 @@ export function UsdtPaySheet({ open, onClose, kind = "order", id, email, secret,
           </>
         ) : busy ? <p className="mt-4 text-[13px] opacity-75">…</p> : null}
 
-        <button type="button" onClick={() => setGuide(!guide)} className="mt-4 text-[12.5px] font-bold underline opacity-85">{t("usdt.tutorial", "不会用？看 3 步教程")}</button>
+        <button type="button" onClick={() => setGuide(!guide)} className="mt-4 text-[12.5px] font-bold underline opacity-85" data-ic="book">{t("usdt.tutorial", "不会用？看 3 步教程")}</button>
         {guide ? (
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-[12.5px] leading-relaxed opacity-85">
             <li>{t("usdt.tutorial_1", "在交易所（如币安、OKX）用人民币买 USDT。")}</li>
@@ -296,8 +296,8 @@ export function UsdtOnlyNotice({ thresholdYuan, t, onSupport, onGuide }: { thres
       <p className="font-black">{fill(t("usdt.only_notice", "满 ¥{0} 的订单只支持 USDT 付款"), thresholdYuan)}</p>
       <p className="mt-1 opacity-85">{fill(t("usdt.only_rule", "为了防止盗刷，一次付款满 ¥{0}，或 24 小时内同一邮箱 / 设备用支付宝、微信累计满 ¥{0}，只能用 USDT。"), thresholdYuan)}</p>
       <span className="mt-1 flex gap-3">
-        {onGuide ? <button type="button" onClick={onGuide} className="font-bold underline">{t("usdt.tutorial", "不会用？看 3 步教程")}</button> : null}
-        {onSupport ? <button type="button" onClick={onSupport} className="font-bold underline">{t("usdt.support", "联系客服")}</button> : null}
+        {onGuide ? <button type="button" onClick={onGuide} className="font-bold underline" data-ic="book">{t("usdt.tutorial", "不会用？看 3 步教程")}</button> : null}
+        {onSupport ? <button type="button" onClick={onSupport} className="font-bold underline" data-ic="chat">{t("usdt.support", "联系客服")}</button> : null}
       </span>
     </div>
   );

@@ -58,7 +58,7 @@ export function DialogHost() {
         {cur.kind === "prompt" ? <input className="adm-input" aria-label={title} autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && text.trim()) close(true); }} /> : null}
         <div className="adm-dialog-actions">
           <Button kind="outline" onClick={() => close(false)}>取消</Button>
-          <Button kind={DANGER.test(cur.message) ? "danger" : "primary"} disabled={cur.kind === "prompt" && !text.trim()} onClick={() => close(true)}>确定</Button>
+          <Button kind={DANGER.test(cur.message) ? "danger" : "primary"} disabled={cur.kind === "prompt" && !text.trim()} onClick={() => close(true)} data-ic="check">确定</Button>
         </div>
       </div>
     </div>

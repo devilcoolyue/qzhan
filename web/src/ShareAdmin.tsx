@@ -53,7 +53,7 @@ export function ShareAdmin() {
               <Field label="中文（1–30 个字）">{(id) => <input id={id} className="adm-input" aria-label="海报底部一句话（中文）" value={footer} maxLength={30} onChange={(e) => setFooter(e.target.value)} />}</Field>
               <Field label="英文（顾客用英文时显示，1–60 个字符）">{(id) => <input id={id} className="adm-input" aria-label="海报底部一句话（英文）" value={footerEn} maxLength={60} onChange={(e) => setFooterEn(e.target.value)} />}</Field>
             </div>
-            <div className="adm-pay-actions"><Button kind="primary" disabled={busy || !footer.trim() || !footerEn.trim()} onClick={() => void saveFooters()}>保存</Button></div>
+            <div className="adm-pay-actions"><Button kind="primary" disabled={busy || !footer.trim() || !footerEn.trim()} onClick={() => void saveFooters()} data-ic="check">保存</Button></div>
           </Panel>
           <MoreSettings title="分享出去的链接带谁的编号">
             <p className="adm-pay-about">合作分站上分享：用合作伙伴的域名，订单归合作伙伴，不带推广编号。</p>

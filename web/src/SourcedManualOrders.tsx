@@ -63,7 +63,7 @@ export function AgentSourcedManualOrders({ secretKey }: { secretKey: string }) {
   return (
     <section aria-labelledby="sourced-manual-title" className="space-y-3">
       <div className="rounded-[24px] border-2 border-[#dde4ef] bg-white p-5">
-        <div className="flex items-center justify-between gap-3"><h3 id="sourced-manual-title" className="font-display text-[17px] font-black text-black">{tz("待手动发货")}{pending.length > 0 ? <span className="ml-2 rounded-full bg-black px-2 py-0.5 align-middle text-[12px] text-[#e3c766]">{pending.length}</span> : null}</h3><button type="button" onClick={() => void load()} className="jelly-press rounded-full border-2 border-[#ccd5e2] bg-white px-3 py-1.5 text-[12px] font-black text-[#43536e]">{tz("刷新")}</button></div>
+        <div className="flex items-center justify-between gap-3"><h3 id="sourced-manual-title" className="font-display text-[17px] font-black text-black">{tz("待手动发货")}{pending.length > 0 ? <span className="ml-2 rounded-full bg-black px-2 py-0.5 align-middle text-[12px] text-[#e3c766]">{pending.length}</span> : null}</h3><button type="button" onClick={() => void load()} className="jelly-press rounded-full border-2 border-[#ccd5e2] bg-white px-3 py-1.5 text-[12px] font-black text-[#43536e]" data-ic="refresh">{tz("刷新")}</button></div>
         <p className="mt-1.5 text-[12.5px] font-semibold leading-relaxed text-[#6b7690]">{tz("手动发货的选品池商品付款后在这里。按顾客填的资料办好，再填交付内容点「已交付」，顾客会收到邮件。超过 24 小时没交付会标红，平台也会看到。")}</p>
       </div>
       {loadMsg ? <p role="alert" className="rounded-[18px] border-2 border-[#fecaca] bg-[#fef2f2] p-4 text-[12.5px] font-bold text-[#991b1b]">{loadMsg}</p> : null}
@@ -80,14 +80,14 @@ export function AgentSourcedManualOrders({ secretKey }: { secretKey: string }) {
             <p className="mt-1.5 text-[11.5px] font-semibold text-[#6b7690]">{tf("已等 {0}", waited(o.waitingMinutes))}{o.canDeliver ? "" : ` · ${tz("暂时不能交付（在审核中）")}`}</p>
             {o.fields.length > 0 ? (
               <dl className="mt-3 grid gap-2 rounded-[16px] border border-[#eef1f6] bg-[#f7f9fc] p-3 sm:grid-cols-2">
-                {o.fields.map((f) => <div key={f.key}><dt className="text-[11px] font-bold text-[#6b7690]">{f.label} · {tz(typeLabel[f.type] ?? f.type)}</dt><dd className="mt-0.5 select-all break-all text-[13.5px] font-black text-black">{f.secret ? (rv ? (rv[f.key] ?? "") : <span className="font-semibold text-[#6b7690]">{tz("已加密")} <button type="button" onClick={() => void reveal(o.orderId)} className="ml-1 font-black text-black underline">{tz("查看")}</button></span>) : (f.value || "—")}</dd></div>)}
+                {o.fields.map((f) => <div key={f.key}><dt className="text-[11px] font-bold text-[#6b7690]">{f.label} · {tz(typeLabel[f.type] ?? f.type)}</dt><dd className="mt-0.5 select-all break-all text-[13.5px] font-black text-black">{f.secret ? (rv ? (rv[f.key] ?? "") : <span className="font-semibold text-[#6b7690]">{tz("已加密")} <button type="button" onClick={() => void reveal(o.orderId)} className="ml-1 font-black text-black underline" data-ic="eye">{tz("查看")}</button></span>) : (f.value || "—")}</dd></div>)}
               </dl>
             ) : <p className="mt-3 text-[12px] font-semibold text-[#6b7690]">{tz("顾客没有填资料。")}</p>}
             {o.canDeliver ? (
               <div className="mt-3 space-y-2">
                 <textarea aria-label={tf("订单 {0} 交付内容", o.orderId)} rows={3} value={d.content} onChange={(e) => setDrafts((cur) => ({ ...cur, [o.orderId]: { ...d, content: e.target.value } }))} placeholder={tz("交付内容：发给顾客的账号、卡密、办理结果等")} className="w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-[13px] text-black placeholder:text-[#98a2b8]" />
                 <input aria-label={tf("订单 {0} 备注", o.orderId)} value={d.note} onChange={(e) => setDrafts((cur) => ({ ...cur, [o.orderId]: { ...d, note: e.target.value } }))} placeholder={tz("备注（选填），如 到期日")} className="w-full rounded-[16px] border-2 border-[#dde4ef] px-4 py-3 text-[13px] text-black placeholder:text-[#98a2b8]" />
-                <button type="button" disabled={busy === o.orderId} onClick={() => void deliver(o)} className="jelly-press w-full rounded-full border-2 border-black bg-black py-3 text-[13px] font-black text-white disabled:opacity-50">{busy === o.orderId ? tz("提交中…") : tz("已交付")}</button>
+                <button type="button" disabled={busy === o.orderId} onClick={() => void deliver(o)} className="jelly-press w-full rounded-full border-2 border-black bg-black py-3 text-[13px] font-black text-white disabled:opacity-50" data-ic="truck">{busy === o.orderId ? tz("提交中…") : tz("已交付")}</button>
               </div>
             ) : null}
             {msg[o.orderId] ? <p role="alert" className="mt-2 rounded-[14px] bg-[#fef2f2] p-3 text-[12.5px] font-bold text-[#991b1b]">{msg[o.orderId]}</p> : null}

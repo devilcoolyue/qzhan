@@ -74,7 +74,7 @@ export function ShopImport() {
           {plan.warnings.length ? <ul style={{ margin: "8px 0 0 18px", listStyle: "disc" }}>{plan.warnings.map((w) => <li key={w}>{w}</li>)}</ul> : null}
         </div>
       ) : null}
-      {plan && !done ? <div className="adm-pay-actions"><Button kind="primary" disabled={busy || !counts.length} onClick={() => void go()}>{busy ? "正在搬…" : "开始搬"}</Button></div> : null}
+      {plan && !done ? <div className="adm-pay-actions"><Button kind="primary" disabled={busy || !counts.length} onClick={() => void go()} data-ic="up">{busy ? "正在搬…" : "开始搬"}</Button></div> : null}
       {msg ? <p aria-live="polite" className="adm-prod-msg" data-ok={msg.startsWith("搬不了") || msg.startsWith("没有") || msg.startsWith("网络") || msg.startsWith("文件") ? "false" : "true"}>{msg}</p> : null}
     </Panel>
   );
@@ -142,7 +142,7 @@ export function FakaImport() {
           {plan.warnings.length ? <ul style={{ margin: "8px 0 0 18px", listStyle: "disc" }}>{plan.warnings.map((w) => <li key={w}>{w}</li>)}</ul> : null}
         </div>
       ) : null}
-      {plan && !done && !msg.startsWith("搬不了") ? <div className="adm-pay-actions"><Button kind="primary" disabled={busy || !counts.length} onClick={() => void go()}>{busy ? "正在搬…" : "开始搬"}</Button></div> : null}
+      {plan && !done && !msg.startsWith("搬不了") ? <div className="adm-pay-actions"><Button kind="primary" disabled={busy || !counts.length} onClick={() => void go()} data-ic="up">{busy ? "正在搬…" : "开始搬"}</Button></div> : null}
       {msg ? <p aria-live="polite" className="adm-prod-msg" data-ok={msg.startsWith("搬不了") || msg.startsWith("没有") || msg.startsWith("网络") || msg.startsWith("文件") ? "false" : "true"}>{msg}</p> : null}
     </Panel>
   );

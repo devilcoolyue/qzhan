@@ -98,7 +98,7 @@ export function ShopLookPage({ featureOn, featurePlan, onUpgrade }: { featureOn:
         <div aria-live="polite" className="mt-3 flex flex-wrap items-center gap-2">
           <p className={`text-[12.5px] font-semibold ${msg.ok ? "text-emerald-200" : "text-red-200"}`}>{msg.text}</p>
           {msg.ok ? <a href="/" target="_blank" rel="noreferrer" className="text-[12.5px] font-bold underline" style={{ color: "#e3c766" }}>打开{shopWord}看看 ↗</a> : null}
-          {!msg.ok && msg.text.includes("升级") && onUpgrade ? <Button size="sm" kind="primary" onClick={onUpgrade}>看看怎么升级</Button> : null}
+          {!msg.ok && msg.text.includes("升级") && onUpgrade ? <Button size="sm" kind="primary" onClick={onUpgrade} data-ic="eye">看看怎么升级</Button> : null}
         </div>
       ) : null}
     </>
@@ -178,7 +178,7 @@ export function ShopLookPage({ featureOn, featurePlan, onUpgrade }: { featureOn:
             <textarea id="shop-intro" rows={2} maxLength={120} value={intro ?? savedIntro} onChange={(e) => setIntro(e.target.value)} placeholder="例如：AI 会员、影音会员一站买齐，卡密付款后自动发货。"
               className="mt-2 w-full rounded-[12px] border border-white/15 bg-black/30 px-3 py-2.5 text-[13.5px] text-white outline-none placeholder:text-white/30 focus:border-[#e3c766]" />
             <div className="mt-2 flex items-center gap-3">
-              <Button size="sm" kind="primary" disabled={!!busy || intro === null || intro.trim() === savedIntro.trim()} onClick={() => { void save("shop_intro", (intro ?? "").trim(), "店铺简介已保存，顾客刷新店铺就能看到。", "colour").then((ok) => { if (ok) setIntro(null); }); }}>保存简介</Button>
+              <Button size="sm" kind="primary" disabled={!!busy || intro === null || intro.trim() === savedIntro.trim()} onClick={() => { void save("shop_intro", (intro ?? "").trim(), "店铺简介已保存，顾客刷新店铺就能看到。", "colour").then((ok) => { if (ok) setIntro(null); }); }} data-ic="check">保存简介</Button>
               <span className="text-[11.5px] text-white/40">{[...(intro ?? savedIntro)].length} / 120</span>
             </div>
           </div>

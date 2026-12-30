@@ -50,7 +50,7 @@ function Catalog({ up, onDone }: { up: Upstream; onDone: () => void }) {
           </tbody>
         </table>
       </div>
-      <div><Button kind="primary" size="sm" disabled={busy || !ids.length} onClick={() => void list()}>{busy ? "正在上架…" : `上架选中的 ${ids.length} 个`}</Button></div>
+      <div><Button kind="primary" size="sm" disabled={busy || !ids.length} onClick={() => void list()} data-ic="bag">{busy ? "正在上架…" : `上架选中的 ${ids.length} 个`}</Button></div>
       {msg ? <p role="status" className="adm-prod-msg" data-ok={msg.ok ? "true" : "false"}>{msg.text}</p> : null}
     </div>
   );
@@ -93,7 +93,7 @@ function Recharge({ up, onDone }: { up: Upstream; onDone: () => void }) {
             <label className="adm-field"><span>转了多少 U</span><input className="adm-input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
             <label className="adm-field"><span>交易哈希</span><input className="adm-input" value={txid} onChange={(e) => setTxid(e.target.value)} /></label>
           </div>
-          <div><Button kind="outline" size="sm" disabled={!txid.trim()} onClick={() => void submit()}>提交</Button></div>
+          <div><Button kind="outline" size="sm" disabled={!txid.trim()} onClick={() => void submit()} data-ic="send">提交</Button></div>
         </>
       ) : <p className="adm-prod-muted">对方还没设收款地址。私下转账以后，让对方在「批发商」里给你加余额。</p>}
       {msg ? <p role="status" className="adm-prod-msg" data-ok={msg.ok ? "true" : "false"}>{msg.text}</p> : null}
@@ -157,10 +157,10 @@ export function UpstreamPage() {
               <div className="adm-pay-top"><div className="adm-pay-title"><b>{u.name}</b>{u.reachable ? <Badge tone="ok">连得上</Badge> : <Badge tone="warn">{u.problem || "连不上"}</Badge>}</div></div>
               <p className="adm-fig">余额 <b>{u.balanceUsdt} U</b> · 上架 {u.listed} 个{u.paused ? <span className="adm-prod-muted">（{u.paused} 个因为没货或余额不够自动下架了）</span> : null}</p>
               <div className="adm-pay-actions">
-                <Button kind="outline" size="sm" aria-expanded={open?.key === u.key && open.what === "goods"} onClick={() => setOpen(open?.key === u.key && open.what === "goods" ? null : { key: u.key, what: "goods" })}>看对方的商品</Button>
-                <Button kind="outline" size="sm" aria-expanded={open?.key === u.key && open.what === "pay"} onClick={() => setOpen(open?.key === u.key && open.what === "pay" ? null : { key: u.key, what: "pay" })}>充值</Button>
+                <Button kind="outline" size="sm" aria-expanded={open?.key === u.key && open.what === "goods"} onClick={() => setOpen(open?.key === u.key && open.what === "goods" ? null : { key: u.key, what: "goods" })} data-ic="eye">看对方的商品</Button>
+                <Button kind="outline" size="sm" aria-expanded={open?.key === u.key && open.what === "pay"} onClick={() => setOpen(open?.key === u.key && open.what === "pay" ? null : { key: u.key, what: "pay" })} data-ic="card">充值</Button>
                 <Button kind="text" size="sm" disabled={busy === "sync"} onClick={() => void sync()}>{busy === "sync" ? "正在同步…" : "立刻同步"}</Button>
-                <Button kind="text" size="sm" onClick={() => void leave(u)}>断开</Button>
+                <Button kind="text" size="sm" onClick={() => void leave(u)} data-ic="unlink">断开</Button>
               </div>
               {open?.key === u.key && open.what === "goods" ? <Catalog up={u} onDone={refresh} /> : null}
               {open?.key === u.key && open.what === "pay" ? <Recharge up={u} onDone={refresh} /> : null}

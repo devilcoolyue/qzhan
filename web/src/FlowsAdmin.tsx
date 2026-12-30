@@ -61,7 +61,7 @@ export function FlowsAdmin() {
           <h1 className="font-display text-[26px] font-black">发货流程</h1>
           <p className="mt-1 text-[12.5px] text-white/50">一个流程是几步发货动作，按顺序执行。发货方式里选「按流程」就会用它。某一步结果不明时会停下来转人工，不会自动重做。</p>
         </div>
-        <button type="button" onClick={() => { setDraft({ ...BLANK, steps: [{ instanceKey: "", actionName: "" }] }); setUsedBy([]); setMsg(""); }} className="shrink-0 rounded-full px-5 py-2.5 text-[13px] font-black text-black" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }}>新建流程</button>
+        <button type="button" onClick={() => { setDraft({ ...BLANK, steps: [{ instanceKey: "", actionName: "" }] }); setUsedBy([]); setMsg(""); }} className="shrink-0 rounded-full px-5 py-2.5 text-[13px] font-black text-black" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }} data-ic="plus">新建流程</button>
       </div>
       {msg ? <p className="mt-3 rounded-[14px] border border-white/15 bg-white/[0.05] p-3 text-[12.5px] font-semibold text-white/85">{msg}</p> : null}
       <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -90,16 +90,16 @@ export function FlowsAdmin() {
                 <span className="font-display text-[15px] font-black text-white/60">{i + 1}</span>
                 <label className="block"><span className="text-[11px] font-bold text-white/55">接口实例</span><select aria-label={`第${i + 1}步实例`} value={s.instanceKey} onChange={(e) => { const a = actionsOf(e.target.value); setStep(i, { instanceKey: e.target.value, actionName: a[0]?.key ?? "" }); }} className={field}><option value="">请选择</option>{instances.map((inst) => <option key={inst.key} value={inst.key}>{inst.name}{inst.mode === "live" ? "" : "（模拟）"}</option>)}</select></label>
                 <label className="block"><span className="text-[11px] font-bold text-white/55">动作</span><select aria-label={`第${i + 1}步动作`} value={s.actionName} onChange={(e) => setStep(i, { actionName: e.target.value })} className={field} disabled={!s.instanceKey}>{acts.length === 0 ? <option value="">这个实例没有可用动作</option> : acts.map((a) => <option key={a.key} value={a.key}>{a.label}</option>)}</select></label>
-                <button type="button" onClick={() => setDraft({ ...draft, steps: draft.steps.filter((_, j) => j !== i) })} disabled={draft.steps.length <= 1} className="mb-1 rounded-full border border-red-400/50 px-3 py-1.5 text-[11.5px] font-bold text-red-300 disabled:opacity-30">删除</button>
+                <button type="button" onClick={() => setDraft({ ...draft, steps: draft.steps.filter((_, j) => j !== i) })} disabled={draft.steps.length <= 1} className="mb-1 rounded-full border border-red-400/50 px-3 py-1.5 text-[11.5px] font-bold text-red-300 disabled:opacity-30" data-ic="trash">删除</button>
               </div>
             );
           })}
           <button type="button" onClick={() => setDraft({ ...draft, steps: [...draft.steps, { instanceKey: "", actionName: "" }] })} disabled={draft.steps.length >= 10} className="mt-2 rounded-full border px-4 py-2 text-[12px] font-bold" style={{ borderColor: GOLD, color: GOLD_HI }}>+ 加一步</button>
           {usedBy.length ? <p className="mt-3 text-[11.5px] text-white/50">正在使用：{usedBy.join("；")}</p> : null}
           <div className="mt-4 flex gap-2">
-            <button type="button" onClick={save} className="rounded-full px-5 py-2.5 text-[13px] font-black text-black" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }}>保存流程</button>
-            {draft.id ? <button type="button" onClick={remove} className="rounded-full border border-red-400/50 px-5 py-2.5 text-[13px] font-bold text-red-300">删除流程</button> : null}
-            <button type="button" onClick={() => setDraft(null)} className="rounded-full border border-white/15 px-5 py-2.5 text-[13px] font-bold text-white/70">关闭</button>
+            <button type="button" onClick={save} className="rounded-full px-5 py-2.5 text-[13px] font-black text-black" style={{ background: `linear-gradient(180deg, ${GOLD_HI}, ${GOLD})` }} data-ic="check">保存流程</button>
+            {draft.id ? <button type="button" onClick={remove} className="rounded-full border border-red-400/50 px-5 py-2.5 text-[13px] font-bold text-red-300" data-ic="trash">删除流程</button> : null}
+            <button type="button" onClick={() => setDraft(null)} className="rounded-full border border-white/15 px-5 py-2.5 text-[13px] font-bold text-white/70" data-ic="x">关闭</button>
           </div>
         </div>
       ) : null}

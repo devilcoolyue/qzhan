@@ -150,7 +150,7 @@ export function HomeScreenCard({ featureOn, featurePlan, onUpgrade }: { featureO
       {locked ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <p className="text-[12.5px] font-semibold text-white/70">{plan ? `「添加到手机主屏幕」是${plan}起才有的，升级后可用` : "「添加到手机主屏幕」还没有对本店开放"}</p>
-          {plan && onUpgrade ? <Button size="sm" kind="primary" onClick={onUpgrade}>看看怎么升级</Button> : null}
+          {plan && onUpgrade ? <Button size="sm" kind="primary" onClick={onUpgrade} data-ic="eye">看看怎么升级</Button> : null}
         </div>
       ) : (
         <>
@@ -184,15 +184,15 @@ export function HomeScreenCard({ featureOn, featurePlan, onUpgrade }: { featureO
                 ) : null}
                 {draft.small ? <p className="mb-2 text-[11.5px] text-amber-200">这张图有点小（{draft.img.naturalWidth}×{draft.img.naturalHeight}），手机上可能会糊，最好用 512×512 以上的图。</p> : null}
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" kind="primary" disabled={!!busy} onClick={() => void save()}>{busy === "save" ? "正在保存…" : "保存这个图标"}</Button>
+                  <Button size="sm" kind="primary" disabled={!!busy} onClick={() => void save()} data-ic="check">{busy === "save" ? "正在保存…" : "保存这个图标"}</Button>
                   <Button size="sm" disabled={!!busy} onClick={() => setDraft(null)}>不换了</Button>
                 </div>
               </div>
             ) : (
               <div className="mt-3 flex flex-wrap gap-2">
                 {logo ? <Button size="sm" kind={own ? "outline" : "primary"} disabled={!!busy} onClick={() => void fromLogo()}>{busy === "logo" ? "正在读取…" : own && from !== "upload" ? "用店铺 Logo 重新做" : "用店铺 Logo 做图标"}</Button> : null}
-                <Button size="sm" disabled={!!busy} onClick={() => fileRef.current?.click()}>从手机或电脑选一张图</Button>
-                {own ? <Button size="sm" kind="text" disabled={!!busy} onClick={() => void reset()}>{logo ? "改回直接用 Logo" : "改回默认图标"}</Button> : null}
+                <Button size="sm" disabled={!!busy} onClick={() => fileRef.current?.click()} data-ic="image">从手机或电脑选一张图</Button>
+                {own ? <Button size="sm" kind="text" disabled={!!busy} onClick={() => void reset()} data-ic="undo">{logo ? "改回直接用 Logo" : "改回默认图标"}</Button> : null}
                 <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => { void fromFile(e.target.files?.[0]); e.target.value = ""; }} />
               </div>
             )}
@@ -201,7 +201,7 @@ export function HomeScreenCard({ featureOn, featurePlan, onUpgrade }: { featureO
           <div className="mt-3 rounded-[14px] bg-black/20 px-3 py-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[13.5px] font-bold text-white">发给顾客的说明</p>
-              <Button size="sm" onClick={copy}>{copied ? "已复制" : "复制"}</Button>
+              <Button size="sm" onClick={copy} data-ic="copy">{copied ? "已复制" : "复制"}</Button>
             </div>
             <p className="mt-1.5 whitespace-pre-line text-[12px] leading-relaxed text-white/70">{words}</p>
           </div>

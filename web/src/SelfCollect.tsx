@@ -44,7 +44,7 @@ export function SelfCollectChooser(props: { enabled: boolean; items: { specId: n
         return (
           <button key={m.method} type="button" aria-label={m.label} onClick={() => props.onChange(m.method)}
             className="jelly-press xp-opt w-full rounded-[22px] border-[2.5px] p-4 text-left" data-on={on}
-            style={on ? { borderColor: GOLD, background: "var(--xp-selected-bg)" } : { borderColor: "#dbe3ef", background: "var(--xp-surface)" }}>
+            style={on ? { borderColor: GOLD, background: "var(--xp-selected-bg)" } : { borderColor: "#dbe3ef", background: "var(--xp-surface)" }} data-ic="card">
             <span className="flex items-center justify-between"><span className="font-display text-[15px] font-black">{tz(m.label)}</span>
               <span className="text-[12px] font-bold text-[#6b7690]">{m.method.startsWith("qr_") ? tz("扫码付款 · 店主确认") : m.method === "usdt" ? tz("转账后自动确认") : tz("跳转付款 · 自动确认")}</span></span>
           </button>
@@ -96,17 +96,17 @@ export function SelfCollectPayPanel(props: { orderId: string; email: string; pas
             <label className="block text-[12.5px] font-bold text-[#43536e]">{tz("付款后填你的付款人名字或付款单号后 4 位（方便店主核对）")}
               <input className={input} value={note} onChange={(e) => setNote(e.target.value)} placeholder={info.payerNote || tz("例如：张*三 或 尾号 1234")} maxLength={100} />
             </label>
-            <button type="button" className={darkBtn} onClick={() => void saveNote()}>{tz("我已付款")}</button>
+            <button type="button" className={darkBtn} onClick={() => void saveNote()} data-ic="check">{tz("我已付款")}</button>
           </>
         ) : <p className="text-[13px] text-[#43536e]">{tz("店主已处理这笔付款，可以去查订单看进度。")}</p>
       ) : info.method === "usdt" ? (
-        <button type="button" onClick={props.onOpenUsdt} className="jelly-press w-full rounded-full border-[2.5px] py-3 text-[14.5px] font-black" style={goldBtnStyle}>{tz("打开 USDT 付款")}</button>
+        <button type="button" onClick={props.onOpenUsdt} className="jelly-press w-full rounded-full border-[2.5px] py-3 text-[14.5px] font-black" style={goldBtnStyle} data-ic="card">{tz("打开 USDT 付款")}</button>
       ) : (
-        <button type="button" disabled={busy} onClick={() => void goPay()} className="jelly-press w-full rounded-full border-[2.5px] py-3 text-[14.5px] font-black disabled:opacity-50" style={goldBtnStyle}>{busy ? tz("正在跳转…") : tz("去支付")}</button>
+        <button type="button" disabled={busy} onClick={() => void goPay()} className="jelly-press w-full rounded-full border-[2.5px] py-3 text-[14.5px] font-black disabled:opacity-50" style={goldBtnStyle} data-ic="card">{busy ? tz("正在跳转…") : tz("去支付")}</button>
       )}
       {msg ? <p role="status" className="text-[12.5px] font-semibold text-[#43536e]">{msg}</p> : null}
       <p className="text-[11.5px] leading-relaxed text-[#6b7690]">{tz("这笔订单由店主收款、平台发货。收到的货有问题、店主不处理，可以在「查订单」里投诉，平台会从店铺保证金里赔付。")}</p>
-      <button type="button" onClick={props.onViewOrder} className="jelly-press w-full rounded-full border-[2.5px] border-black bg-black py-3 text-[14px] font-black text-white">{tz("去查订单")}</button>
+      <button type="button" onClick={props.onViewOrder} className="jelly-press w-full rounded-full border-[2.5px] border-black bg-black py-3 text-[14px] font-black text-white" data-ic="search">{tz("去查订单")}</button>
     </div>
   );
 }
@@ -136,7 +136,7 @@ export function SelfCollectOrderExtras(props: { enabled: boolean; orderId: strin
       {open ? (
         <div className="space-y-2">
           <textarea className={input} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tz("说说哪里有问题（至少 4 个字）")} />
-          <div className="flex gap-2"><button type="button" className={darkBtn} disabled={reason.trim().length < 4} onClick={() => void file()}>{tz("提交投诉")}</button><button type="button" className={lightBtn} onClick={() => setOpen(false)}>{tz("取消")}</button></div>
+          <div className="flex gap-2"><button type="button" className={darkBtn} disabled={reason.trim().length < 4} onClick={() => void file()} data-ic="send">{tz("提交投诉")}</button><button type="button" className={lightBtn} onClick={() => setOpen(false)}>{tz("取消")}</button></div>
         </div>
       ) : <button type="button" className={lightBtn} onClick={() => setOpen(true)}>{tz("投诉店主")}</button>}
       {msg ? <p role="status" className="font-semibold">{msg}</p> : null}
@@ -231,7 +231,7 @@ function AgentScOrders(props: { limits: Overview["limits"]; used: Overview["used
           {o.waiting ? (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <input className={`${input} mt-0 flex-1`} placeholder={tz("付款人名字或单号后几位")} value={notes[o.orderId] ?? ""} onChange={(e) => setNotes({ ...notes, [o.orderId]: e.target.value })} />
-              <button type="button" className={darkBtn} onClick={() => void confirm(o.orderId)}>{tz("确认收到")}</button>
+              <button type="button" className={darkBtn} onClick={() => void confirm(o.orderId)} data-ic="check">{tz("确认收到")}</button>
               <button type="button" className={lightBtn} onClick={() => void cancel(o.orderId)}>{tz("没收到")}</button>
             </div>
           ) : null}
@@ -277,7 +277,7 @@ function AgentScSetup(props: { ov: Overview; onChange: () => void }) {
           <select className={input} value={qrKind} onChange={(e) => setQrKind(e.target.value as "qr_alipay" | "qr_wechat")}><option value="qr_alipay">{tz("支付宝收款码")}</option><option value="qr_wechat">{tz("微信收款码")}</option></select>
           <input className={input} placeholder={tz("收款人名字（顾客付款时看到的）")} value={payee} onChange={(e) => setPayee(e.target.value)} />
           <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-[12px]" />
-          <button type="button" className={darkBtn} disabled={!file || !payee.trim()} onClick={() => void uploadQr()}>{tz("上传（要动态码，24 小时后生效）")}</button>
+          <button type="button" className={darkBtn} disabled={!file || !payee.trim()} onClick={() => void uploadQr()} data-ic="up">{tz("上传（要动态码，24 小时后生效）")}</button>
         </div>
       </div>
       <div className={card}>
@@ -286,13 +286,13 @@ function AgentScSetup(props: { ov: Overview; onChange: () => void }) {
         <p className="mt-1 text-[11.5px] text-[#6b7690]">{tz("用自己掌控私钥的钱包地址，不要用交易所充值地址。不支持 TRC20。")}</p>
         <input className={input} placeholder="0x…" value={addr} onChange={(e) => setAddr(e.target.value.trim())} />
         <div className="mt-2 flex flex-wrap gap-2 text-[12px]">{ov.usdtChains.map((c) => <label key={c.key} className="flex items-center gap-1"><input type="checkbox" checked={chains.includes(c.key)} onChange={(e) => setChains(e.target.checked ? [...chains, c.key] : chains.filter((x) => x !== c.key))} />{c.label}</label>)}</div>
-        <button type="button" className={`${darkBtn} mt-2`} disabled={!/^0x[0-9a-fA-F]{40}$/.test(addr) || chains.length === 0} onClick={async () => done(await api.agentScRequestUsdtAddress({ secretKey: agentKey(), action: ov.usdt.length ? "replace" : "add", chains, address: addr, replaceAddress: ov.usdt[0]?.address }))}>{ov.usdt.length ? tz("替换地址") : tz("添加地址")}</button>
+        <button type="button" className={`${darkBtn} mt-2`} disabled={!/^0x[0-9a-fA-F]{40}$/.test(addr) || chains.length === 0} onClick={async () => done(await api.agentScRequestUsdtAddress({ secretKey: agentKey(), action: ov.usdt.length ? "replace" : "add", chains, address: addr, replaceAddress: ov.usdt[0]?.address }))} data-ic="plus">{ov.usdt.length ? tz("替换地址") : tz("添加地址")}</button>
       </div>
       <div className={card}>
         <h3 className="font-display text-[15px] font-black">{tz("支付宝官方 / 聚合收款账号")}</h3>
         {ov.instances.map((i) => (
           <div key={i.key} className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px]"><span>{i.name}（{i.type}）：{i.selfTestOk ? tz("自检通过") : tz("还没自检")}</span>
-            <button type="button" className={lightBtn} onClick={async () => { const r = await api.agentScSelfTest({ secretKey: agentKey(), instanceKey: i.key }); if (r.payUrl) window.open(r.payUrl, "_blank"); setMsg(msgOf(r.reason)); props.onChange(); }}>{tz("自检")}</button></div>
+            <button type="button" className={lightBtn} onClick={async () => { const r = await api.agentScSelfTest({ secretKey: agentKey(), instanceKey: i.key }); if (r.payUrl) window.open(r.payUrl, "_blank"); setMsg(msgOf(r.reason)); props.onChange(); }} data-ic="pulse">{tz("自检")}</button></div>
         ))}
         <div className="mt-2 grid gap-2">
           <select className={input} value={gw.type} onChange={(e) => setGw({ ...gw, type: e.target.value as typeof gw.type })}><option value="alipay_wap">{tz("支付宝（官方）")}</option><option value="xunhu">{tz("虎皮椒")}</option><option value="zpay">ZPay</option></select>
@@ -304,7 +304,7 @@ function AgentScSetup(props: { ov: Overview; onChange: () => void }) {
             <input className={input} placeholder={tz("商户号 / APPID")} value={gw.apiKey} onChange={(e) => setGw({ ...gw, apiKey: e.target.value })} />
             <input className={input} type="password" placeholder={tz("密钥（只写不读）")} value={gw.apiSecret} onChange={(e) => setGw({ ...gw, apiSecret: e.target.value })} />
           </>)}
-          <button type="button" className={darkBtn} onClick={async () => done(await api.agentScSaveGateway({ secretKey: agentKey(), ...gw }))}>{tz("提交（要动态码，24 小时后生效，生效后先自检）")}</button>
+          <button type="button" className={darkBtn} onClick={async () => done(await api.agentScSaveGateway({ secretKey: agentKey(), ...gw }))} data-ic="send">{tz("提交（要动态码，24 小时后生效，生效后先自检）")}</button>
         </div>
       </div>
     </div>
@@ -321,7 +321,7 @@ function AgentScBalance() {
     <div className={`${card} space-y-2`}>
       <p className="text-[12.5px]">{tz("可用")} {yuan(d.availableFen)} · {tz("冻结")} {yuan(d.frozenFen)} · {tz("保证金")} {yuan(d.depositFen)}/{yuan(d.depositRequiredFen)}</p>
       <p className="text-[11.5px] text-[#6b7690]">{tz("充值请联系平台转账，平台记账后到这里。保证金只用于赔付顾客投诉，不能用来进货。")}</p>
-      <button type="button" className={lightBtn} onClick={async () => { const r = await api.agentScTransferCommission({ secretKey: agentKey() }); setMsg(r.ok ? `${tz("转入")} ${yuan(r.movedFen)}（${r.rows} ${tz("笔")}）` : msgOf(r.reason)); void load(); }}>{tz("把可结算的分成转进余额")}</button>
+      <button type="button" className={lightBtn} onClick={async () => { const r = await api.agentScTransferCommission({ secretKey: agentKey() }); setMsg(r.ok ? `${tz("转入")} ${yuan(r.movedFen)}（${r.rows} ${tz("笔")}）` : msgOf(r.reason)); void load(); }} data-ic="card">{tz("把可结算的分成转进余额")}</button>
       {msg ? <p role="status" className="text-[12.5px] font-semibold">{msg}</p> : null}
       <div className="max-h-[360px] overflow-auto text-[12px]">
         {d.rows.map((r) => <p key={r.id} className="border-b border-[#eef1f6] py-1">{when(r.at)} · {r.account}/{r.bucket} · <b>{r.fen >= 0 ? "+" : ""}{(r.fen / 100).toFixed(2)}</b> · {r.kind} · {r.note} {r.ref}</p>)}
@@ -358,7 +358,7 @@ function AgentScComplaints() {
           {c.agentReply ? <p className="text-[#6b7690]">{tz("你的处理")}：{c.agentReply}</p> : null}
           {c.status === "open" || c.status === "escalated" ? (
             <div className="mt-2 flex gap-2"><input className={`${input} mt-0 flex-1`} placeholder={tz("怎么处理的（已补发 / 已退款 …）")} value={reply[c.id] ?? ""} onChange={(e) => setReply({ ...reply, [c.id]: e.target.value })} />
-              <button type="button" className={darkBtn} onClick={async () => { await api.agentScReplyComplaint({ secretKey: agentKey(), id: c.id, reply: reply[c.id] ?? "" }); void load(); }}>{tz("提交")}</button></div>
+              <button type="button" className={darkBtn} onClick={async () => { await api.agentScReplyComplaint({ secretKey: agentKey(), id: c.id, reply: reply[c.id] ?? "" }); void load(); }} data-ic="send">{tz("提交")}</button></div>
           ) : null}
         </div>
       ))}

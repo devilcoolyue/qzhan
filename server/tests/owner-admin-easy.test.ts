@@ -543,3 +543,25 @@ describe("开店清单按店里的真实状态打勾", () => {
     } finally { rmSync(shops, { recursive: true, force: true }); }
   });
 });
+
+// 按钮图标 (2026-12-30, web/src/icons.css): 名字写错会显示成一块实心方块，所以用到的名字都要画过
+describe("按钮图标", () => {
+  const src = join(import.meta.dir, "../../web/src");
+  const files = [src, join(src, "admin")].flatMap((d) => readdirSync(d).filter((f) => f.endsWith(".tsx")).map((f) => join(d, f)));
+  const drawn = new Set([...readFileSync(join(src, "icons.css"), "utf8").matchAll(/^\[data-ic="([a-z]+)"\]/gm)].map((m) => m[1]!));
+  test("every icon name used in a page is drawn", () => {
+    const used = new Set<string>();
+    for (const f of files) {
+      const s = readFileSync(f, "utf8");
+      for (const m of s.matchAll(/data-ic(?:-end)?="([^"]+)"/g)) used.add(m[1]!);
+      // data-ic={…}: the names in the expression, and in the maps it reads (PAGE_ICON, LOOK_ICON…)
+      for (const m of s.matchAll(/data-ic(?:-end)?=\{([^}]*)\}/g)) for (const n of m[1]!.matchAll(/[?:]\s*"([a-z]+)"/g)) used.add(n[1]!);
+      for (const m of s.matchAll(/const (?:PAGE|LOOK|TODO|TOPNAV)_ICON[^=]*=\s*\{([^}]*)\}/g)) for (const n of m[1]!.matchAll(/:\s*"([a-z]+)"/g)) used.add(n[1]!);
+    }
+    expect(used.size).toBeGreaterThan(40);
+    expect([...used].filter((n) => !drawn.has(n))).toEqual([]);
+  });
+  test("关闭 is a cross, the power sign is only for switching something off", () => {
+    for (const f of files) expect(readFileSync(f, "utf8")).not.toMatch(/data-ic="power">\s*(?:关闭|\{tz\("关闭"\)\})\s*</);
+  });
+});

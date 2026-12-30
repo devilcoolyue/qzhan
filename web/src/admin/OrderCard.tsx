@@ -12,6 +12,7 @@ export type OrderCardActions = {
   recheck: () => void;
 };
 
+const TODO_ICON: Record<string, string> = { pay: "check", paycheck: "check", risk: "unlock", confirm: "unlock", coupon: "unlock", gwcheck: "refresh", manual: "truck", unknown: "search" };
 /** 用兑换码下单又没留邮箱的，服务端会填一个 …@redeem.invalid 占位；那不是顾客的邮箱，不给店主看。 */
 export const realEmail = (email: string) => (email.endsWith("@redeem.invalid") ? "" : email);
 
@@ -44,8 +45,8 @@ export function OrderCard({ o, act, selected, onSelect }: { o: OrderCardRow; act
       </div>
       {todo ? <div className="adm-order-todo">
         <p>{todo.text}</p>
-        {opposite ? <Button kind="danger" size="sm" onClick={opposite.run}>{opposite.label}</Button> : null}
-        {main ? <Button kind="primary" size="sm" onClick={main}>{todo.button}</Button> : null}
+        {opposite ? <Button kind="danger" size="sm" onClick={opposite.run} data-ic={opposite.label === "退款" ? "undo" : "ban"}>{opposite.label}</Button> : null}
+        {main ? <Button kind="primary" size="sm" onClick={main} data-ic={TODO_ICON[o.todo ?? ""] ?? "eye"}>{todo.button}</Button> : null}
       </div> : null}
     </article>
   );

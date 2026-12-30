@@ -19,7 +19,7 @@ export function AiSupportButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-label={tz("问问 AI 客服")}
       className="jelly-press fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-black"
-      style={{ ...GLASS, color: "var(--xp-text)" }}>
+      style={{ ...GLASS, color: "var(--xp-text)" }} data-ic="chat">
       <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full" style={{ background: "var(--xp-gold)" }} />
       {tz("问问 AI")}
     </button>
@@ -147,7 +147,7 @@ export function AiSupportChat({ open, onClose, lang, agentRef, desktop, getTurns
       <input aria-label={tz("一句话说明")} value={hoNote} maxLength={300} onChange={(e) => setHoNote(e.target.value)} placeholder={tz("一句话说明问题（不要放 session 或卡密）")} className="mt-2 w-full rounded-[12px] px-3 py-2 text-[13px]" style={{ background: "var(--xp-inset)", border: "1px solid var(--xp-border)", color: "var(--xp-text)" }} />
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-[11.5px]" style={{ color: hoMsg.includes("已收到") || hoMsg.includes("received") ? "var(--xp-success-text)" : "var(--xp-danger-text)" }}>{hoMsg}</span>
-        <button type="submit" disabled={handoff.isPending || !hoEmail.trim()} className="jelly-press rounded-full px-4 py-1.5 text-[12.5px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)" }}>{handoff.isPending ? tz("提交中…") : tz("提交留言")}</button>
+        <button type="submit" disabled={handoff.isPending || !hoEmail.trim()} className="jelly-press rounded-full px-4 py-1.5 text-[12.5px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)" }} data-ic="send">{handoff.isPending ? tz("提交中…") : tz("提交留言")}</button>
       </div>
     </form>
   );
@@ -203,10 +203,10 @@ export function AiSupportChat({ open, onClose, lang, agentRef, desktop, getTurns
           <div className="flex items-center gap-2">
             <input aria-label={tz("输入问题")} value={input} maxLength={maxChars} onChange={(e) => setInput(e.target.value)} placeholder={tz("输入问题…")} disabled={ask.isPending}
               className="min-w-0 flex-1 rounded-full px-4 py-2.5 text-[13px]" style={{ background: "var(--xp-inset)", border: "1px solid var(--xp-border)", color: "var(--xp-text)" }} />
-            <button type="submit" disabled={ask.isPending || !input.trim()} className="jelly-press flex-none rounded-full px-4 py-2.5 text-[13px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)" }}>{tz("发送")}</button>
+            <button type="submit" disabled={ask.isPending || !input.trim()} className="jelly-press flex-none rounded-full px-4 py-2.5 text-[13px] font-black disabled:opacity-50" style={{ background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)" }} data-ic="send">{tz("发送")}</button>
           </div>
           <div className="mt-1.5 flex items-center justify-between px-1">
-            <button type="button" onClick={() => setHandoffOpen((v) => !v)} className="text-[12px] font-bold underline" style={{ color: "var(--xp-dim)" }}>{handoffOpen ? tz("收起人工联系方式") : tz("找人工")}</button>
+            <button type="button" onClick={() => setHandoffOpen((v) => !v)} className="text-[12px] font-bold underline" style={{ color: "var(--xp-dim)" }} data-ic="chat">{handoffOpen ? tz("收起人工联系方式") : tz("找人工")}</button>
             <span className="text-[11px]" style={{ color: "var(--xp-faint)" }}>{input.length}/{maxChars}</span>
           </div>
         </form>

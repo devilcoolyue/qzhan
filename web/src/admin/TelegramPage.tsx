@@ -67,7 +67,7 @@ export function TelegramPage() {
         {d.chats.map((c) => (
           <div key={c.ref} className="adm-pay-top" style={{ marginTop: 10 }}>
             <div><b>{c.name || "（没有名字）"}</b>{c.username ? <span className="adm-prod-muted"> @{c.username}</span> : null}<br /><span className="adm-prod-muted">{orderTime(c.boundAt)} 绑定{c.lastOkAt ? `，最近一条 ${orderTime(c.lastOkAt)}` : ""}</span></div>
-            <Button kind="text" size="sm" onClick={() => setDrop({ ref: c.ref, name: c.name || c.username || "这个账号" })}>解绑</Button>
+            <Button kind="text" size="sm" onClick={() => setDrop({ ref: c.ref, name: c.name || c.username || "这个账号" })} data-ic="unlink">解绑</Button>
           </div>
         ))}
         {d.available && d.botReady ? (
@@ -81,8 +81,8 @@ export function TelegramPage() {
               </div>
             ) : (
               <div className="actions" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <Button kind="primary" disabled={busy || full} onClick={() => void bind()}>{count ? "再绑一个账号" : "绑定 Telegram"}</Button>
-                {count ? <Button disabled={busy} onClick={() => void run(() => api.adminTgTest({}), "测试消息发了，看一下 Telegram。")}>发一条测试</Button> : null}
+                <Button kind="primary" disabled={busy || full} onClick={() => void bind()} data-ic="key">{count ? "再绑一个账号" : "绑定 Telegram"}</Button>
+                {count ? <Button disabled={busy} onClick={() => void run(() => api.adminTgTest({}), "测试消息发了，看一下 Telegram。")} data-ic="send">发一条测试</Button> : null}
               </div>
             )}
             {full ? <p className="adm-prod-muted" style={{ marginTop: 8 }}>一家店最多绑 {d.max} 个账号，要换人先解绑一个。</p> : null}
@@ -121,7 +121,7 @@ export function TelegramPage() {
                 const pay = Number(c.pay), day = Number(c.day);
                 if (!Number.isInteger(pay) || !Number.isInteger(day) || pay < 0 || day < 0 || pay > 2000 || day > 20000) { setMsg({ ok: false, text: "上限要填整数：单笔 0–2000 元，每天 0–20000 元。" }); return; }
                 void run(() => api.adminTgOpsSave({ payCapYuan: pay, dayCapYuan: day }), "上限保存了。").then(() => setCaps(null));
-              }}>保存上限</Button>
+              }} data-ic="check">保存上限</Button>
             </div>
           </div>
         </Panel>

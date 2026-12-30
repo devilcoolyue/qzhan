@@ -104,7 +104,7 @@ function CopyButton({ text, tag, copied, onCopy, label }: { text: string; tag: s
       onClick={() => onCopy(text, tag)}
       className="jelly-press flex-none rounded-full px-3.5 py-1.5 text-[13px] font-black"
       style={{ minHeight: 34, minWidth: 64, background: done ? "var(--xp-tint-green-bg)" : "var(--xp-surface-3)", color: done ? "var(--xp-success-text)" : "var(--xp-text)", border: "1.5px solid var(--xp-border-strong)" }}
-    >
+     data-ic="copy">
       {done ? tz("已复制") : tz("复制")}
     </button>
   );
@@ -149,7 +149,7 @@ export function DeliveryCard({ groups, pendingCount = 0, cart = false }: { group
             onClick={() => onCopy(all.map(itemText).join("\n"), "all")}
             className="jelly-press flex-none rounded-full px-4 py-2 text-[13px] font-black"
             style={{ minHeight: 36, background: "var(--xp-btn-bg)", color: "var(--xp-btn-text)", border: "2px solid var(--xp-btn-border)" }}
-          >
+           data-ic="copy">
             {copied === "all" ? tz("已复制全部") : tz("全部复制")}
           </button>
         ) : null}

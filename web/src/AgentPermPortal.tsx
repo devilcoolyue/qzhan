@@ -77,7 +77,7 @@ export function AgentPermPortal({ secretKey }: { secretKey: string }) {
       ) : null}
 
       <div className={box}>
-        <div className="flex items-center"><h3 className="font-display text-[16px] font-black">{tz("我的操作记录")}</h3><button type="button" onClick={() => setShowLog(!showLog)} className={`ml-auto ${pill}`}>{showLog ? tz("收起") : tz("查看")}</button></div>
+        <div className="flex items-center"><h3 className="font-display text-[16px] font-black">{tz("我的操作记录")}</h3><button type="button" onClick={() => setShowLog(!showLog)} className={`ml-auto ${pill}`} data-ic="eye">{showLog ? tz("收起") : tz("查看")}</button></div>
         {showLog ? (
           log.data?.ok ? (
             log.data.entries.length ? (
@@ -115,12 +115,12 @@ function OrderTools({ secretKey, allowed, onDone }: { secretKey: string; allowed
       <label className="mt-3 block text-[12px] font-bold text-[#43536e]">{tz("订单号")}<input value={orderId} onChange={(e) => setOrderId(e.target.value)} placeholder="SA-…" className={field} /></label>
       <label className="mt-2 block text-[12px] font-bold text-[#43536e]">{tz("原因（申请和补发要写）")}<input value={reason} onChange={(e) => setReason(e.target.value)} className={field} /></label>
       <div className="mt-3 flex flex-wrap gap-2">
-        {allowed("order.resend_email") ? <button type="button" disabled={busy} className={pill} onClick={() => void run(() => api.agentResendDeliveryEmail({ secretKey, orderId: id }), (r) => `${tz("已重发到")} ${r.emailMasked}`)}>{tz("重发交付邮件")}</button> : null}
-        {allowed("customer.email_reveal") ? <button type="button" disabled={busy} className={pill} onClick={() => void run(() => api.agentRevealEmail({ secretKey, orderId: id }), (r) => `${tz("顾客邮箱")}：${r.email}${r.left24h >= 0 ? `（24 ${tz("小时内还能看")} ${r.left24h} ${tz("次")}）` : ""}`)}>{tz("看完整邮箱")}</button> : null}
-        {allowed("order.request_refund") ? <button type="button" disabled={busy} className={pill} onClick={() => needReason() && void run(() => api.agentRequestAction({ secretKey, kind: "refund", orderId: id, reason: reason.trim() }), () => tz("已申请退款，等站长处理"))}>{tz("申请退款")}</button> : null}
-        {allowed("order.request_confirm") ? <button type="button" disabled={busy} className={pill} onClick={() => needReason() && void run(() => api.agentRequestAction({ secretKey, kind: "confirm", orderId: id, reason: reason.trim() }), () => tz("已申请确认收款，等站长核对"))}>{tz("申请确认收款")}</button> : null}
-        {allowed("order.request_resend") ? <button type="button" disabled={busy} className={pill} onClick={() => needReason() && void run(() => api.agentRequestAction({ secretKey, kind: "resend", orderId: id, reason: reason.trim() }), () => tz("已申请补发，等站长处理"))}>{tz("申请补发")}</button> : null}
-        {allowed("order.direct_resend") ? <button type="button" disabled={busy} className={`${pill} bg-black text-[#e3c766]`} onClick={() => { if (!needReason()) return; if (!window.confirm(tz("直接补发一个新卡密给顾客？这一单的金额会先从你的保证金里扣出，站长7 天内复核退回或扣除。"))) return; void run(() => api.agentDirectResend({ secretKey, orderId: id, reason: reason.trim() }), (r) => `${tz("已补发，保证金先扣")} ${yuan(r.amountFen)}`); }}>{tz("直接补发")}</button> : null}
+        {allowed("order.resend_email") ? <button type="button" disabled={busy} className={pill} onClick={() => void run(() => api.agentResendDeliveryEmail({ secretKey, orderId: id }), (r) => `${tz("已重发到")} ${r.emailMasked}`)} data-ic="send">{tz("重发交付邮件")}</button> : null}
+        {allowed("customer.email_reveal") ? <button type="button" disabled={busy} className={pill} onClick={() => void run(() => api.agentRevealEmail({ secretKey, orderId: id }), (r) => `${tz("顾客邮箱")}：${r.email}${r.left24h >= 0 ? `（24 ${tz("小时内还能看")} ${r.left24h} ${tz("次")}）` : ""}`)} data-ic="eye">{tz("看完整邮箱")}</button> : null}
+        {allowed("order.request_refund") ? <button type="button" disabled={busy} className={pill} onClick={() => needReason() && void run(() => api.agentRequestAction({ secretKey, kind: "refund", orderId: id, reason: reason.trim() }), () => tz("已申请退款，等站长处理"))} data-ic="undo">{tz("申请退款")}</button> : null}
+        {allowed("order.request_confirm") ? <button type="button" disabled={busy} className={pill} onClick={() => needReason() && void run(() => api.agentRequestAction({ secretKey, kind: "confirm", orderId: id, reason: reason.trim() }), () => tz("已申请确认收款，等站长核对"))} data-ic="card">{tz("申请确认收款")}</button> : null}
+        {allowed("order.request_resend") ? <button type="button" disabled={busy} className={pill} onClick={() => needReason() && void run(() => api.agentRequestAction({ secretKey, kind: "resend", orderId: id, reason: reason.trim() }), () => tz("已申请补发，等站长处理"))} data-ic="send">{tz("申请补发")}</button> : null}
+        {allowed("order.direct_resend") ? <button type="button" disabled={busy} className={`${pill} bg-black text-[#e3c766]`} onClick={() => { if (!needReason()) return; if (!window.confirm(tz("直接补发一个新卡密给顾客？这一单的金额会先从你的保证金里扣出，站长7 天内复核退回或扣除。"))) return; void run(() => api.agentDirectResend({ secretKey, orderId: id, reason: reason.trim() }), (r) => `${tz("已补发，保证金先扣")} ${yuan(r.amountFen)}`); }} data-ic="send">{tz("直接补发")}</button> : null}
       </div>
       {msg ? <p className={`mt-3 rounded-[14px] p-3 text-[12.5px] font-semibold ${msg.ok ? "bg-[#f0fdf4] text-[#166534]" : "bg-[#fef2f2] text-[#991b1b]"}`}>{msg.text}</p> : null}
     </div>
@@ -170,7 +170,7 @@ function Upgrade({ secretKey, tiers, current, pending, applications, onDone }: {
           <label className="block text-[12px] font-bold text-[#43536e]">{tz("资料照片（png / jpg / webp / pdf，最多 4 个，每个 3 MB 内）")}
             <input type="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf" onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 4))} className="mt-1.5 block text-[12px]" />
           </label>
-          <button type="button" disabled={busy} onClick={() => void submit()} className="jelly-press w-full rounded-full border-[2.5px] border-black bg-black py-3 text-[14px] font-black text-white disabled:opacity-50">{busy ? tz("提交中…") : tz("提交升级申请")}</button>
+          <button type="button" disabled={busy} onClick={() => void submit()} className="jelly-press w-full rounded-full border-[2.5px] border-black bg-black py-3 text-[14px] font-black text-white disabled:opacity-50" data-ic="send">{busy ? tz("提交中…") : tz("提交升级申请")}</button>
         </div>
       )}
       {msg ? <p className={`mt-3 rounded-[14px] p-3 text-[12.5px] font-semibold ${msg.ok ? "bg-[#f0fdf4] text-[#166534]" : "bg-[#fef2f2] text-[#991b1b]"}`}>{msg.text}</p> : null}
@@ -185,7 +185,7 @@ function Handoff({ secretKey, on, onDone }: { secretKey: string; on: boolean; on
     <div className={box}>
       <div className="flex items-center gap-2">
         <h3 className="font-display text-[16px] font-black">{tz("AI 客服转人工")}</h3>
-        <button type="button" onClick={() => void flip()} className={`ml-auto ${pill} ${on ? "bg-black text-[#e3c766]" : ""}`}>{on ? tz("已开（点一下关）") : tz("开启")}</button>
+        <button type="button" onClick={() => void flip()} className={`ml-auto ${pill} ${on ? "bg-black text-[#e3c766]" : ""}`} data-ic="bolt">{on ? tz("已开（点一下关）") : tz("开启")}</button>
       </div>
       <p className="mt-1 text-[12px] text-[#6b7690]">{tz("开启后，顾客在你的店里找人工时，留言和邮箱会发到你的合作伙伴邮箱。")}</p>
       {msg ? <p className="mt-2 text-[12px] text-[#991b1b]">{msg}</p> : null}

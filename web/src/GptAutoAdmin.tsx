@@ -119,7 +119,7 @@ export function GptAutoAdmin() {
           <span className={label}>{name}</span>
           <div className="flex gap-2">
             <input aria-label={name} value={drafts[key] ?? d.settings[key] ?? ""} onChange={(e) => setDrafts({ ...drafts, [key]: e.target.value })} className={input} />
-            <button type="button" disabled={busy !== "" || (drafts[key] ?? d.settings[key]) === d.settings[key]} onClick={() => void saveSetting(key, (drafts[key] ?? "").trim(), `${name} 已保存`)} className="mt-1 shrink-0 rounded-full border border-white/20 px-3 text-[12px] font-bold text-white/80 disabled:opacity-40">保存</button>
+            <button type="button" disabled={busy !== "" || (drafts[key] ?? d.settings[key]) === d.settings[key]} onClick={() => void saveSetting(key, (drafts[key] ?? "").trim(), `${name} 已保存`)} className="mt-1 shrink-0 rounded-full border border-white/20 px-3 text-[12px] font-bold text-white/80 disabled:opacity-40" data-ic="check">保存</button>
           </div>
           <span className="text-[10.5px] text-white/40">{hint}</span>
         </label>
@@ -164,7 +164,7 @@ export function GptAutoAdmin() {
             <div key={x.platform} className="mb-2">
               <p className="text-[13px] font-black text-red-200">{x.name} 已暂停：{x.label}</p>
               <p className="mt-1 text-[12px] text-white/70">从 {when(x.since)} 开始。{x.detail}</p>
-              <button type="button" disabled={busy !== ""} onClick={() => void run(`resume:${x.platform}`, () => api.adminGptAutoResume({ note: "", platform: x.platform }), `${x.name} 已恢复，排队的单会按先来先办继续`)} className={`${goldBtn} mt-2`} style={gold}>恢复 {x.name}</button>
+              <button type="button" disabled={busy !== ""} onClick={() => void run(`resume:${x.platform}`, () => api.adminGptAutoResume({ note: "", platform: x.platform }), `${x.name} 已恢复，排队的单会按先来先办继续`)} className={`${goldBtn} mt-2`} style={gold} data-ic="undo">恢复 {x.name}</button>
             </div>
           ))}
           {d.pauses.length ? <p className="mt-1 text-[11.5px] text-white/50">每个平台单独暂停，不影响别的平台。余额不够、平台停接单会自动恢复；钥匙出错和连续被拒要你处理好后点「恢复」（要动态码）。</p> : null}
@@ -188,15 +188,15 @@ export function GptAutoAdmin() {
                 {why ? <p className="mt-0.5 text-red-200">原因：{why}</p> : null}
                 {actionable ? (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {o.state === "failed" || o.state === "manual" ? <button type="button" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`重新办理 ${o.orderId}？用同一个登录信息、新的提交身份重新排队。上次是账号或登录信息的问题的话，请先「重贴登录信息」。`)) void run(`requeue:${o.orderId}`, () => api.adminGptAutoRequeue({ orderId: o.orderId }), `${o.orderId} 已重新排队，5 分钟内自动办`); }} className="rounded-full border border-white/25 px-3 py-0.5 text-[11.5px] font-bold text-white/85">重新办理</button> : null}
-                    <button type="button" disabled={busy !== ""} onClick={() => setSessionFor(sessionFor === o.orderId ? "" : o.orderId)} className="rounded-full border border-white/25 px-3 py-0.5 text-[11.5px] font-bold text-white/85">重贴登录信息</button>
+                    {o.state === "failed" || o.state === "manual" ? <button type="button" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`重新办理 ${o.orderId}？用同一个登录信息、新的提交身份重新排队。上次是账号或登录信息的问题的话，请先「重贴登录信息」。`)) void run(`requeue:${o.orderId}`, () => api.adminGptAutoRequeue({ orderId: o.orderId }), `${o.orderId} 已重新排队，5 分钟内自动办`); }} className="rounded-full border border-white/25 px-3 py-0.5 text-[11.5px] font-bold text-white/85" data-ic="refresh">重新办理</button> : null}
+                    <button type="button" disabled={busy !== ""} onClick={() => setSessionFor(sessionFor === o.orderId ? "" : o.orderId)} className="rounded-full border border-white/25 px-3 py-0.5 text-[11.5px] font-bold text-white/85" data-ic="check">重贴登录信息</button>
                     <button type="button" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`取消 ${o.orderId} 的自动代充？会从队列拿掉、清掉顾客的登录信息，并开一条「待退款」（钱不会自动退，原路退款后到交易中心标「已到账」）。`)) void run(`cancel:${o.orderId}`, () => api.adminGptAutoCancel({ orderId: o.orderId }), `${o.orderId} 已取消自动代充，已开待退款`); }} className="rounded-full border border-red-300/40 px-3 py-0.5 text-[11.5px] font-bold text-red-200">取消</button>
                   </div>
                 ) : null}
                 {sessionFor === o.orderId ? (
                   <div className="mt-2">
                     <textarea aria-label="新的登录信息" value={sessionDraft} onChange={(e) => setSessionDraft(e.target.value)} rows={4} placeholder="让顾客登录 chatgpt.com，打开 chatgpt.com/api/auth/session，全选复制整段发给你，贴在这里" className="w-full rounded-[10px] border border-white/15 bg-black/40 px-3 py-2 font-mono text-[11.5px] text-white" />
-                    <button type="button" disabled={busy !== "" || sessionDraft.trim().length < 10} onClick={() => void run(`session:${o.orderId}`, async () => { const r = await api.adminGptSetSession({ orderId: o.orderId, sessionJson: sessionDraft.trim() }); if (r.ok) { setSessionDraft(""); setSessionFor(""); } return { ok: r.ok, reason: r.reason }; }, `${o.orderId} 已换登录信息并重新排队，5 分钟内自动办`)} className={`${goldBtn} mt-1.5`} style={gold}>保存并重新办理</button>
+                    <button type="button" disabled={busy !== "" || sessionDraft.trim().length < 10} onClick={() => void run(`session:${o.orderId}`, async () => { const r = await api.adminGptSetSession({ orderId: o.orderId, sessionJson: sessionDraft.trim() }); if (r.ok) { setSessionDraft(""); setSessionFor(""); } return { ok: r.ok, reason: r.reason }; }, `${o.orderId} 已换登录信息并重新排队，5 分钟内自动办`)} className={`${goldBtn} mt-1.5`} style={gold} data-ic="check">保存并重新办理</button>
                   </div>
                 ) : null}
               </div>
@@ -214,7 +214,7 @@ export function GptAutoAdmin() {
             <h2 className={h2} style={{ color: GOLD_HI }}>商户余额</h2>
             <p className="mt-1 text-[13px] text-white/85">可用余额：<b>{d.balance ? `$${d.balance.availableUsd}` : "还没查过"}</b>{d.balance ? <span className="text-white/50">（{when(d.balance.at)}）</span> : null}</p>
             <p className="mt-1 text-[12px] text-white/60">提醒线 ${d.settings.gpt_balance_alert_usd}（低于发重要提醒） · 每单余量 ${d.settings.gpt_fee_buffer_usd}（不够本单就暂停并排队）</p>
-            <button type="button" disabled={busy !== ""} onClick={() => void run("balance", async () => { const r = await api.adminGptAutoBalance({}); return { ok: r.ok, reason: r.reason }; }, "余额已刷新")} className="mt-2 rounded-full border border-white/20 px-4 py-2 text-[12.5px] font-bold text-white/80 disabled:opacity-50">刷新余额（只读查一次）</button>
+            <button type="button" disabled={busy !== ""} onClick={() => void run("balance", async () => { const r = await api.adminGptAutoBalance({}); return { ok: r.ok, reason: r.reason }; }, "余额已刷新")} className="mt-2 rounded-full border border-white/20 px-4 py-2 text-[12.5px] font-bold text-white/80 disabled:opacity-50" data-ic="refresh">刷新余额（只读查一次）</button>
           </div>
 
           <div className={box}>
@@ -234,7 +234,7 @@ export function GptAutoAdmin() {
                     <p className="min-w-[160px] text-[12.5px] font-bold text-white">{s.name} <span className="text-white/45">{s.planType}</span></p>
                     <label className="block w-36"><span className={label}>预计扣款 $（默认 {s.defaultExpectUsd || "无"}）</span><input aria-label={`${s.name} 预计扣款`} value={cur.expectUsd} onChange={(e) => setLimits({ ...limits, [s.specId]: { ...cur, expectUsd: e.target.value } })} className={input} /></label>
                     <label className="block w-36"><span className={label}>上限 $（默认 {s.defaultMaxUsd || "无"}）</span><input aria-label={`${s.name} 上限`} value={cur.maxUsd} onChange={(e) => setLimits({ ...limits, [s.specId]: { ...cur, maxUsd: e.target.value } })} className={input} /></label>
-                    <button type="button" disabled={busy !== ""} onClick={() => void run(`lim:${s.specId}`, () => api.adminGptAutoSaveSpecLimits({ specId: s.specId, expectUsd: cur.expectUsd, maxUsd: cur.maxUsd }), `${s.name} 已保存`)} className="rounded-full border border-white/20 px-3 py-2 text-[12px] font-bold text-white/80 disabled:opacity-40">保存</button>
+                    <button type="button" disabled={busy !== ""} onClick={() => void run(`lim:${s.specId}`, () => api.adminGptAutoSaveSpecLimits({ specId: s.specId, expectUsd: cur.expectUsd, maxUsd: cur.maxUsd }), `${s.name} 已保存`)} className="rounded-full border border-white/20 px-3 py-2 text-[12px] font-bold text-white/80 disabled:opacity-40" data-ic="check">保存</button>
                     {!s.expectUsd && !s.defaultExpectUsd ? <span className="text-[11px] font-bold text-amber-200">没填，这个套餐的单会转人工</span> : null}
                   </div>
                 );
@@ -245,7 +245,7 @@ export function GptAutoAdmin() {
           <div className={box}>
             <h2 className={h2} style={{ color: GOLD_HI }}>开卡渠道</h2>
             <p className="mt-1 text-[12px] text-white/55">卡池不够时自动开哪种卡。现在用：<b className="text-white/85">{d.settings.gpt_auto_card_product_code || "没选（不自动开卡）"}</b>。点「查可开的卡」会问一次 OrbitCard（只读），然后选一个。</p>
-            <button type="button" disabled={busy !== ""} onClick={() => void run("products", async () => { const r = await api.adminGptAutoProducts({}); if (r.ok) setProducts(r.products); return { ok: r.ok, reason: r.reason }; }, "已查到 OrbitCard 现在能开的卡")} className={`${goldBtn} mt-2`} style={gold}>查可开的卡</button>
+            <button type="button" disabled={busy !== ""} onClick={() => void run("products", async () => { const r = await api.adminGptAutoProducts({}); if (r.ok) setProducts(r.products); return { ok: r.ok, reason: r.reason }; }, "已查到 OrbitCard 现在能开的卡")} className={`${goldBtn} mt-2`} style={gold} data-ic="search">查可开的卡</button>
             {products ? (
               <div className="mt-2 overflow-x-auto">
                 <table className="w-full min-w-[620px] text-left text-[12px]">
@@ -255,7 +255,7 @@ export function GptAutoAdmin() {
                     {products.map((p) => (
                       <tr key={p.productCode} className="border-t border-white/10">
                         <td className={td}>{p.productCode}</td><td className={td}>{p.bin || "-"}</td><td className={td}>{p.network || "-"}</td><td className={td}>{p.area || "-"}</td><td className={td}>${p.minInitialUsd}</td><td className={td}>{p.remaining ?? "-"}</td>
-                        <td className={td}>{d.settings.gpt_auto_card_product_code === p.productCode ? <span className="text-white/60">正在用</span> : <button type="button" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`以后自动开卡用 ${p.productCode}（BIN ${p.bin || "?"}，${p.area || "?"}）？已经开好的卡不变。`)) void saveSetting("gpt_auto_card_product_code", p.productCode, `开卡渠道已改成 ${p.productCode}`); }} className="rounded-full border border-white/25 px-3 py-1 text-[11.5px] font-bold text-white/85">选这个</button>}</td>
+                        <td className={td}>{d.settings.gpt_auto_card_product_code === p.productCode ? <span className="text-white/60">正在用</span> : <button type="button" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`以后自动开卡用 ${p.productCode}（BIN ${p.bin || "?"}，${p.area || "?"}）？已经开好的卡不变。`)) void saveSetting("gpt_auto_card_product_code", p.productCode, `开卡渠道已改成 ${p.productCode}`); }} className="rounded-full border border-white/25 px-3 py-1 text-[11.5px] font-bold text-white/85" data-ic="check">选这个</button>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -282,7 +282,7 @@ export function GptAutoAdmin() {
                       <td className={td}>{c.successCount}</td>
                       <td className={td}>{when(c.lastUsedAt)}</td>
                       <td className={`${td} text-white/55`}>{c.retiredReason}{c.refundedUsd !== "0.00" ? `（退回 $${c.refundedUsd}）` : ""}</td>
-                      <td className={td}>{c.status === "active" ? <button type="button" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`卡尾号 ${c.last4} 退出卡池？下一次卡池检查时会删卡，余额退回商户账户。`)) void run(`retire:${c.id}`, () => api.adminGptAutoRetireCard({ id: c.id }), `卡尾号 ${c.last4} 会在下一次检查时删卡`); }} className="rounded-full border border-red-400/50 px-3 py-1 text-[11.5px] font-bold text-red-200 disabled:opacity-40">退出卡池</button> : null}</td>
+                      <td className={td}>{c.status === "active" ? <button type="button" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`卡尾号 ${c.last4} 退出卡池？下一次卡池检查时会删卡，余额退回商户账户。`)) void run(`retire:${c.id}`, () => api.adminGptAutoRetireCard({ id: c.id }), `卡尾号 ${c.last4} 会在下一次检查时删卡`); }} className="rounded-full border border-red-400/50 px-3 py-1 text-[11.5px] font-bold text-red-200 disabled:opacity-40" data-ic="out">退出卡池</button> : null}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -304,7 +304,7 @@ export function GptAutoAdmin() {
                       <td className={td}>{r.region || "默认"}</td>
                       <td className={td}>{r.medianUsd ? `$${r.medianUsd}` : "—"}</td>
                       <td className={td}>{r.successPct == null ? "—" : `${r.successPct}%（${r.recent} 单）`}</td>
-                      <td className={td}>{r.region ? <button type="button" disabled={busy !== ""} onClick={() => toggleRegion(r.region)} className="rounded-full border border-white/20 px-3 py-1 text-[11.5px] font-bold text-white/80 disabled:opacity-40">{r.inAllowlist ? "移出白名单" : "加入白名单"}</button> : <span className="text-white/40">—</span>}</td>
+                      <td className={td}>{r.region ? <button type="button" disabled={busy !== ""} onClick={() => toggleRegion(r.region)} className="rounded-full border border-white/20 px-3 py-1 text-[11.5px] font-bold text-white/80 disabled:opacity-40" data-ic="plus">{r.inAllowlist ? "移出白名单" : "加入白名单"}</button> : <span className="text-white/40">—</span>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -355,9 +355,9 @@ function PlatformCard({ p, busy, run }: { p: Platform; busy: string; run: Run })
       {!p.listed ? <p className="mt-1 text-[12px] font-bold text-amber-200">这个平台暂时停用了：已经提交的单会继续办完，新单不再自动办理（进「待人工」）。</p> : null}
       {c ? <p className="mt-1 text-[12px] text-white/70">上次测试：{when(c.testAt)}{c.testNote ? ` — ${c.testNote}` : ""}{c.balanceUsd && !c.testNote.includes(c.balanceUsd) ? ` · 平台余额 $${c.balanceUsd}` : ""}</p> : null}
       <div className="mt-2 flex flex-wrap gap-1.5">
-        {p.listed ? <button type="button" disabled={busy !== ""} onClick={() => setOpen(!open)} className={lineBtn}>{open ? "收起" : c ? "换钥匙" : "接这个平台"}</button> : null}
-        {c ? <button type="button" disabled={busy !== ""} onClick={() => void run(`test:${p.key}`, async () => { const r = await api.adminGptAutoTest({ platform: p.key }); return { ok: r.ok, reason: r.reason }; }, `${p.name} 测试连接通过`)} className={lineBtn}>测试连接</button> : null}
-        {c ? <button type="button" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`断开 ${p.name}？钥匙会从店里删掉，自动代充不再用这个平台。还在用它的商品要先在第 2 步改掉；还没办完的单要先办完。`)) void run(`disconnect:${p.key}`, () => api.adminGptAutoDisconnect({ platform: p.key }), `${p.name} 已断开，钥匙已删除`); }} className="rounded-full border border-red-300/40 px-3 py-1.5 text-[12px] font-bold text-red-200 disabled:opacity-40">断开</button> : null}
+        {p.listed ? <button type="button" disabled={busy !== ""} onClick={() => setOpen(!open)} className={lineBtn} data-ic="link">{open ? "收起" : c ? "换钥匙" : "接这个平台"}</button> : null}
+        {c ? <button type="button" disabled={busy !== ""} onClick={() => void run(`test:${p.key}`, async () => { const r = await api.adminGptAutoTest({ platform: p.key }); return { ok: r.ok, reason: r.reason }; }, `${p.name} 测试连接通过`)} className={lineBtn} data-ic="pulse">测试连接</button> : null}
+        {c ? <button type="button" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`断开 ${p.name}？钥匙会从店里删掉，自动代充不再用这个平台。还在用它的商品要先在第 2 步改掉；还没办完的单要先办完。`)) void run(`disconnect:${p.key}`, () => api.adminGptAutoDisconnect({ platform: p.key }), `${p.name} 已断开，钥匙已删除`); }} className="rounded-full border border-red-300/40 px-3 py-1.5 text-[12px] font-bold text-red-200 disabled:opacity-40" data-ic="unlink">断开</button> : null}
       </div>
       {open && p.listed ? (
         <div className="mt-3 rounded-[12px] border border-white/10 p-3">
@@ -370,7 +370,7 @@ function PlatformCard({ p, busy, run }: { p: Platform; busy: string; run: Run })
             <label className="block"><span className={label}>{p.keyLabel}</span><input type="password" autoComplete="new-password" aria-label={`${p.name} ${p.keyLabel}`} value={key} onChange={(e) => setKey(e.target.value)} placeholder={c?.keySet ? "已保存（不显示）；要换就贴新的" : "贴在这里"} className={input} /></label>
             {p.secretLabel ? <label className="block"><span className={label}>{p.secretLabel}</span><input type="password" autoComplete="new-password" aria-label={`${p.name} ${p.secretLabel}`} value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={c?.secretSet ? "已保存（不显示）；要换就贴新的" : "贴在这里"} className={input} /></label> : null}
           </div>
-          <button type="button" disabled={busy !== "" || (!typed && !c?.keySet)} onClick={() => void save()} className={`${goldBtn} mt-2`} style={gold}>保存并测试连接</button>
+          <button type="button" disabled={busy !== "" || (!typed && !c?.keySet)} onClick={() => void save()} className={`${goldBtn} mt-2`} style={gold} data-ic="check">保存并测试连接</button>
           <p className="mt-1 text-[11px] text-white/45">钥匙加密保存在你的店里，保存后谁都看不到原文（包括你自己），只能换新的。</p>
         </div>
       ) : null}
@@ -424,7 +424,7 @@ function ProductBindings({ products, bound, platforms, all, busy, run }: { produ
             </select>
           </label>
         ) : null}
-        <button type="button" disabled={busy !== "" || !changed || (cur.platform !== "" && !cur.planCode)} onClick={() => void bind(s, cur.platform, cur.planCode)} className={lineBtn}>保存</button>
+        <button type="button" disabled={busy !== "" || !changed || (cur.platform !== "" && !cur.planCode)} onClick={() => void bind(s, cur.platform, cur.planCode)} className={lineBtn} data-ic="check">保存</button>
       </div>
     );
   };
@@ -455,7 +455,7 @@ function AddRegion({ onAdd, disabled }: { onAdd: (code: string) => void; disable
   return (
     <div className="mt-3 flex items-end gap-2">
       <label className="block w-40"><span className="text-[11px] font-bold text-white/55">加一个地区到白名单（两位代码）</span><input aria-label="新地区代码" value={code} onChange={(e) => setCode(e.target.value)} placeholder="如 PH" className="mt-1 w-full rounded-[12px] border border-white/15 bg-black/40 px-3 py-2 text-[13px] text-white" /></label>
-      <button type="button" disabled={disabled || !ok} onClick={() => { onAdd(code.trim().toUpperCase()); setCode(""); }} className="rounded-full border border-white/20 px-3 py-2 text-[12px] font-bold text-white/80 disabled:opacity-40">加入</button>
+      <button type="button" disabled={disabled || !ok} onClick={() => { onAdd(code.trim().toUpperCase()); setCode(""); }} className="rounded-full border border-white/20 px-3 py-2 text-[12px] font-bold text-white/80 disabled:opacity-40" data-ic="plus">加入</button>
     </div>
   );
 }

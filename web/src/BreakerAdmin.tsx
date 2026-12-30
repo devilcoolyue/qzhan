@@ -118,7 +118,7 @@ function BreakerTab({ isOwner }: { isOwner: boolean }) {
           </div>
           <input aria-label="停的原因" className={`${input} mt-3`} placeholder="一句话原因（必填，会写进记录）" value={reason} onChange={(e) => setReason(e.target.value)} />
           <input aria-label="紧急停止验证码" className={`${input} mt-2`} inputMode="numeric" placeholder={d.totpBound ? "紧急停止专用验证器的 6 位码（或一个备份码）" : "还没绑紧急停止专用验证器：这次会要你输登录用的动态码"} value={totp} onChange={(e) => setTotp(e.target.value.trim())} />
-          <button type="button" disabled={busy || !reason.trim() || level <= d.level} onClick={() => void raise()} className={`${btn} mt-3 w-full bg-red-600 text-white`}>停到 {d.levelNames[level]}</button>
+          <button type="button" disabled={busy || !reason.trim() || level <= d.level} onClick={() => void raise()} className={`${btn} mt-3 w-full bg-red-600 text-white`} data-ic="power">停到 {d.levelNames[level]}</button>
         </div>
       ) : null}
 
@@ -127,8 +127,8 @@ function BreakerTab({ isOwner }: { isOwner: boolean }) {
           <h2 className="text-[16px] font-black">恢复一档（{d.levelNames[d.level]} → {d.levelNames[d.level - 1]}）</h2>
           <p className="mt-1 text-[12px] text-white/50">每次只降一档。先生成「恢复对账」并看完，再把清单全部打勾。</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button type="button" disabled={busy || !isOwner} onClick={() => void runRecon()} className={`${btn} bg-white/10`}>生成恢复对账</button>
-            <button type="button" onClick={() => void loadRecon()} className={`${btn} bg-white/5`}>看上次的对账</button>
+            <button type="button" disabled={busy || !isOwner} onClick={() => void runRecon()} className={`${btn} bg-white/10`} data-ic="chart">生成恢复对账</button>
+            <button type="button" onClick={() => void loadRecon()} className={`${btn} bg-white/5`} data-ic="chart">看上次的对账</button>
             <span className="text-[12px] text-white/50">{d.episode?.reconAt ? `这次停已生成过对账（${fmt(d.episode.reconAt)}）` : "这次停还没生成对账"}</span>
           </div>
           <div className="mt-3 space-y-2">
@@ -138,7 +138,7 @@ function BreakerTab({ isOwner }: { isOwner: boolean }) {
           </div>
           <input aria-label="解除说明" className={`${input} mt-3`} placeholder="说明（可不填）" value={note} onChange={(e) => setNote(e.target.value)} />
           <input aria-label="解除用的紧急停止验证码" className={`${input} mt-2`} inputMode="numeric" placeholder="紧急停止专用验证器的 6 位码（或一个备份码）" value={lowerTotp} onChange={(e) => setLowerTotp(e.target.value.trim())} />
-          <button type="button" disabled={busy || !isOwner || !lowerTotp || d.checklist.some((c) => !checks[c.key])} onClick={() => void lower()} className={`${btn} mt-3 w-full bg-emerald-600 text-white`}>恢复一档</button>
+          <button type="button" disabled={busy || !isOwner || !lowerTotp || d.checklist.some((c) => !checks[c.key])} onClick={() => void lower()} className={`${btn} mt-3 w-full bg-emerald-600 text-white`} data-ic="undo">恢复一档</button>
         </div>
       ) : null}
       <Msg text={msg} />
@@ -167,7 +167,7 @@ function BreakerTab({ isOwner }: { isOwner: boolean }) {
             {isOwner ? (
               <div className="mt-2 flex gap-2">
                 <input aria-label="解除单独停的验证码" className={input} placeholder={d.totpBound ? "紧急停止验证码" : "登录动态码会弹窗要"} value={releaseTotp} onChange={(e) => setReleaseTotp(e.target.value.trim())} />
-                <button type="button" disabled={busy} className={`${btn} bg-emerald-600 text-white`} onClick={() => void run(async () => { const res = await api.adminBreakerReleaseLocal({ id: r.id, totp: releaseTotp }); if (res.ok) setReleaseTotp(""); return reasonText(res, "已解除"); })}>解除</button>
+                <button type="button" disabled={busy} className={`${btn} bg-emerald-600 text-white`} onClick={() => void run(async () => { const res = await api.adminBreakerReleaseLocal({ id: r.id, totp: releaseTotp }); if (res.ok) setReleaseTotp(""); return reasonText(res, "已解除"); })} data-ic="unlock">解除</button>
               </div>
             ) : null}
           </div>
@@ -180,7 +180,7 @@ function BreakerTab({ isOwner }: { isOwner: boolean }) {
               : <input aria-label="编号" className={input} placeholder={local.scope === "spec" ? "规格编号" : local.scope === "payment_instance" ? "通道 key（如 zpay、xunhu、alipay_wap 或实例 key）" : local.scope === "coupon" ? "券码" : "编号（* = 全部）"} value={local.id} onChange={(e) => setLocal({ ...local, id: e.target.value })} />}
             <select aria-label="怎么停" className={input} value={local.action} onChange={(e) => setLocal({ ...local, action: e.target.value })}><option value="stop">停用</option><option value="hold">扣住发货</option><option value="hide">隐藏（收款通道）</option></select>
             <input aria-label="单独停原因" className={input} placeholder="原因" value={local.reason} onChange={(e) => setLocal({ ...local, reason: e.target.value })} />
-            <button type="button" disabled={busy || !local.id || !local.reason} className={`${btn} bg-red-600 text-white sm:col-span-4`} onClick={() => void run(async () => reasonText(await api.adminBreakerTripLocal({ scope: local.scope as never, id: local.id, action: local.action as never, reason: local.reason }), "已停用"))}>单独停</button>
+            <button type="button" disabled={busy || !local.id || !local.reason} className={`${btn} bg-red-600 text-white sm:col-span-4`} onClick={() => void run(async () => reasonText(await api.adminBreakerTripLocal({ scope: local.scope as never, id: local.id, action: local.action as never, reason: local.reason }), "已停用"))} data-ic="power">单独停</button>
           </div>
         ) : null}
       </div>
@@ -199,7 +199,7 @@ function LegacyRow({ label, tripped, reason, onReset }: { label: string; tripped
   return (
     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-black/30 p-3 text-[12.5px]">
       <span>{label}：{tripped ? <b className="text-amber-200">已停（{reason || "—"}）</b> : <span className="text-emerald-300">正常</span>}</span>
-      {tripped && onReset ? <button type="button" className={`${btn} bg-amber-500 text-black`} onClick={async () => await confirmBox("确认已经查过原因，要复位吗？") && void onReset()}>复位</button> : null}
+      {tripped && onReset ? <button type="button" className={`${btn} bg-amber-500 text-black`} onClick={async () => await confirmBox("确认已经查过原因，要复位吗？") && void onReset()} data-ic="refresh">复位</button> : null}
     </div>
   );
 }
@@ -247,8 +247,8 @@ function QueueTab({ isOwner }: { isOwner: boolean }) {
         {isOwner ? (
           <div className="mt-3 flex flex-wrap gap-2">
             {d.releaseAll
-              ? <button type="button" className={`${btn} bg-white/10`} onClick={async () => { setMsg(reasonText(await api.adminBreakerReleaseAll({ cancel: true }), "已停止全部放行")); void refresh(); }}>停止全部放行</button>
-              : <button type="button" disabled={d.rows.length === 0} className={`${btn} bg-emerald-600 text-white`} onClick={async () => { if (!await confirmBox(`全部放行？每分钟放 ${d.perMinute} 单，按付款时间先后。`)) return; setMsg(reasonText(await api.adminBreakerReleaseAll({}), "已开始，每分钟放一批")); void refresh(); }}>全部放行（每分钟 {d.perMinute} 单）</button>}
+              ? <button type="button" className={`${btn} bg-white/10`} onClick={async () => { setMsg(reasonText(await api.adminBreakerReleaseAll({ cancel: true }), "已停止全部放行")); void refresh(); }} data-ic="power">停止全部放行</button>
+              : <button type="button" disabled={d.rows.length === 0} className={`${btn} bg-emerald-600 text-white`} onClick={async () => { if (!await confirmBox(`全部放行？每分钟放 ${d.perMinute} 单，按付款时间先后。`)) return; setMsg(reasonText(await api.adminBreakerReleaseAll({}), "已开始，每分钟放一批")); void refresh(); }} data-ic="unlock">全部放行（每分钟 {d.perMinute} 单）</button>}
           </div>
         ) : null}
         <Msg text={msg} />
@@ -260,7 +260,7 @@ function QueueTab({ isOwner }: { isOwner: boolean }) {
             <p className="text-white/60">{r.specName} · ¥{r.payableYuan} · {r.email} · 付款 {fmt(r.paidAt)} · 风险分 {r.riskScore}{r.riskBand === "hold" ? "（要人工看）" : ""}</p>
             {r.floorProblem ? <p className="text-red-200">{r.floorProblem}</p> : null}
           </div>
-          {isOwner ? <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={async () => { setMsg(reasonText(await api.adminBreakerReleaseHold({ kind: r.kind as never, id: r.id }), "已放行")); void refresh(); }}>放行这一单</button> : null}
+          {isOwner ? <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={async () => { setMsg(reasonText(await api.adminBreakerReleaseHold({ kind: r.kind as never, id: r.id }), "已放行")); void refresh(); }} data-ic="unlock">放行这一单</button> : null}
         </div>
       ))}
     </div>
@@ -312,7 +312,7 @@ function RulesTab({ isOwner }: { isOwner: boolean }) {
               {r.kind === "breaker" ? numField(r.key, "cancelWindowSec", r.cancelWindowSec, "取消窗口（秒）") : numField(r.key, "points", r.points, "加减分")}
               {r.kind === "breaker" ? numField(r.key, "floor", r.floor, "下限") : null}
               {r.kind === "breaker" ? numField(r.key, "multiplier", r.multiplier, "7 天最高×倍数") : null}
-              {draft[r.key] ? <button type="button" className={`${btn} col-span-2 bg-emerald-600 text-white sm:col-span-6`} onClick={() => void save(r.key, draft[r.key]!)}>保存门槛</button> : null}
+              {draft[r.key] ? <button type="button" className={`${btn} col-span-2 bg-emerald-600 text-white sm:col-span-6`} onClick={() => void save(r.key, draft[r.key]!)} data-ic="check">保存门槛</button> : null}
             </div>
           ) : null}
         </div>
@@ -356,7 +356,7 @@ function SettingsTab({ isOwner }: { isOwner: boolean }) {
         {isOwner && !setup ? (
           <div className="mt-2 flex gap-2">
             {d.totpBound ? <input aria-label="现在的紧急停止验证码" className={input} placeholder="换新的：先输现在这个的 6 位码" value={current} onChange={(e) => setCurrent(e.target.value.trim())} /> : null}
-            <button type="button" className={`${btn} bg-white/10`} onClick={async () => { const r = await api.adminBreakerTotpSetup({ currentCode: current }); if (r.ok) setSetup({ otpauthUrl: r.otpauthUrl, backupCodes: r.backupCodes }); setMsg(reasonText(r, "照下面的步骤加到手机上")); }}>{d.totpBound ? "换一个" : "开始绑定"}</button>
+            <button type="button" className={`${btn} bg-white/10`} onClick={async () => { const r = await api.adminBreakerTotpSetup({ currentCode: current }); if (r.ok) setSetup({ otpauthUrl: r.otpauthUrl, backupCodes: r.backupCodes }); setMsg(reasonText(r, "照下面的步骤加到手机上")); }} data-ic="key">{d.totpBound ? "换一个" : "开始绑定"}</button>
           </div>
         ) : null}
         {setup ? (
@@ -367,7 +367,7 @@ function SettingsTab({ isOwner }: { isOwner: boolean }) {
             <div className="grid grid-cols-2 gap-1 font-mono sm:grid-cols-5">{setup.backupCodes.map((c) => <span key={c} className="rounded bg-black/40 px-2 py-1">{c}</span>)}</div>
             <div className="flex gap-2">
               <input aria-label="新验证器的 6 位码" className={input} inputMode="numeric" placeholder={`输入手机上「${siteName()} 紧急停止」显示的 6 位码`} value={code} onChange={(e) => setCode(e.target.value.trim())} />
-              <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={async () => { const r = await api.adminBreakerTotpConfirm({ code }); setMsg(reasonText(r, "已绑定")); if (r.ok) { setSetup(null); setCode(""); setCurrent(""); void refresh(); } }}>确认绑定</button>
+              <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={async () => { const r = await api.adminBreakerTotpConfirm({ code }); setMsg(reasonText(r, "已绑定")); if (r.ok) { setSetup(null); setCode(""); setCurrent(""); void refresh(); } }} data-ic="check">确认绑定</button>
             </div>
           </div>
         ) : null}
@@ -378,7 +378,7 @@ function SettingsTab({ isOwner }: { isOwner: boolean }) {
         {isOwner ? (
           <div className="mt-2 flex gap-2">
             <input aria-label="新暗号" type="password" className={input} placeholder="新暗号" value={pass} onChange={(e) => setPass(e.target.value)} />
-            <button type="button" className={`${btn} bg-white/10`} disabled={pass.length < 8} onClick={async () => { const r = await api.adminBreakerSetPassphrase({ passphrase: pass }); setMsg(reasonText(r, "已保存")); if (r.ok) setPass(""); void refresh(); }}>保存</button>
+            <button type="button" className={`${btn} bg-white/10`} disabled={pass.length < 8} onClick={async () => { const r = await api.adminBreakerSetPassphrase({ passphrase: pass }); setMsg(reasonText(r, "已保存")); if (r.ok) setPass(""); void refresh(); }} data-ic="check">保存</button>
           </div>
         ) : null}
       </div>}
@@ -401,7 +401,7 @@ export function BreakerHomeButton({ onOpen }: { onOpen: () => void }) {
   const q = useQuery({ queryKey: ["admin-breaker"], queryFn: () => api.adminBreakerOverview({}), refetchInterval: 30_000 });
   const lv = q.data?.ok ? q.data.level : 0;
   return (
-    <button type="button" onClick={onOpen} className="mt-4 flex w-full items-center justify-between rounded-[16px] border px-4 py-3 text-left" style={{ borderColor: "#ff3b3088", background: lv > 0 ? "rgba(255,59,48,0.18)" : "rgba(255,59,48,0.08)" }}>
+    <button type="button" onClick={onOpen} className="mt-4 flex w-full items-center justify-between rounded-[16px] border px-4 py-3 text-left" style={{ borderColor: "#ff3b3088", background: lv > 0 ? "rgba(255,59,48,0.18)" : "rgba(255,59,48,0.08)" }} data-ic="power">
       <span className="text-[15px] font-black text-red-300">紧急停止</span>
       <span className="text-[12.5px] text-white/70">{lv > 0 ? `已停：${q.data?.ok ? q.data.levelName : ""}` : "出事时点这里，一键止损"}</span>
     </button>

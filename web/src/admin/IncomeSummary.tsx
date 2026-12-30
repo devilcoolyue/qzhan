@@ -52,7 +52,7 @@ export function IncomeSummary({ onReport }: { onReport?: () => void }) {
               </div>
             )) : <p className="adm-field-hint">这段时间还没有收到钱。</p>}
           </div>
-          {onReport ? <button type="button" className="adm-b" data-kind="text" data-size="sm" onClick={onReport}>按天、按商品看 → 收入报表</button> : null}
+          {onReport ? <button type="button" className="adm-b" data-kind="text" data-size="sm" onClick={onReport} data-ic="chart">按天、按商品看 → 收入报表</button> : null}
         </>
       )}
     </Panel>

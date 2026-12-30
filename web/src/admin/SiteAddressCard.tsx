@@ -75,7 +75,7 @@ export function SiteAddressCard() {
                   <div className="adm-site-prefix">
                     <input className="adm-input" aria-label="新的网址前缀" value={prefix} maxLength={d.max} onChange={(e) => setPrefix(e.target.value.replace(/[^A-Za-z0-9-]/g, ""))} placeholder={d.prefix || "例：maodie"} />
                     <span className="adm-fig">.{d.suffix}</span>
-                    <Button kind="outline" disabled={busy || !checked?.ok} onClick={() => setAsk("platform")}>换成这个</Button>
+                    <Button kind="outline" disabled={busy || !checked?.ok} onClick={() => setAsk("platform")} data-ic="check">换成这个</Button>
                   </div>
                   <p className="adm-field-hint" aria-live="polite">{!want ? `${d.min}-${d.max} 个小写字母、数字或 -。平台全自动配好，国内能直接打开；换了以后旧网址还能打开，会自动跳到新网址；30 天能换一次。` : !checked ? "正在看能不能用…" : checked.ok ? `可以用：https://${checked.domain}` : plain(checked.reason)}</p>
                 </>
@@ -90,7 +90,7 @@ export function SiteAddressCard() {
                 </dl>
                 <p className="adm-field-hint" aria-live="polite">{own.state === "issuing" ? "记录已经生效，Cloudflare 正在签证书，一般几分钟。" : "加好以后不用管，平台每两分钟自动查一次，生效后自动切过去、发邮件告诉你（一般十几分钟，慢的几个小时）。"}{own.note && own.state !== "issuing" && !own.note.startsWith("等你加记录") ? ` ${own.note}` : ""}</p>
                 <div className="adm-pay-actions">
-                  <Button kind="outline" size="sm" disabled={busy} onClick={() => void run(() => api.adminSiteAddressOwn({ check: true }), () => "查过了。")}>现在查一下</Button>
+                  <Button kind="outline" size="sm" disabled={busy} onClick={() => void run(() => api.adminSiteAddressOwn({ check: true }), () => "查过了。")} data-ic="search">现在查一下</Button>
                   <Button kind="text" size="sm" disabled={busy} onClick={() => void run(() => api.adminSiteAddressOwn({ cancel: true }), (dm) => `不用 ${dm} 了。`)}>不用这个了</Button>
                 </div>
               </div>
