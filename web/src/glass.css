@@ -65,6 +65,8 @@ html:has(.rc) { overflow-y: scroll; } /* the page grows when an order is done: w
   position: relative; height: calc(var(--ct) + var(--ch) + 34px);
 }
 .rc-word { position: absolute; left: 50%; top: var(--wt); width: var(--ww); height: auto; overflow: visible; transform: translate(calc(-50% + var(--mx) * -9px), calc(var(--my) * -6px)); transition: transform 0.5s var(--ease-smooth); }
+/* 贴纸那一套的零件（描边、硬影、亮线、步骤号、小票人）只在暖彩样式里画出来 (warm.css) */
+.rw-drop, .rw-line, .rw-shine, .lq-drop, .lq-shine, .lq-hopper, .op-steps i > b { display: none; }
 .rc-card { position: absolute; left: 50%; top: var(--ct); width: var(--cw); height: var(--ch); transform: translateX(-50%); border-radius: var(--cr); container-type: inline-size; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.05), 0 28px 60px -12px rgba(80, 30, 5, 0.28); }
 .rc-lens, .rc-frost { position: absolute; overflow: hidden; background: var(--xp-bg); }
 .rc-lens { inset: 0; border-radius: inherit; }
@@ -627,25 +629,8 @@ textarea.rc-field { min-height: 148px; resize: vertical; font-family: ui-monospa
 }
 
 /* ============================================================
-   后台：同一套灰底白卡，侧栏、顶栏、手机底栏是浮着的玻璃。颜色在 theme.css 的 --adm-*。
+   后台：旧页面写死的几处颜色（样子在 glass-admin.css，变量在 --adm-*）
    ============================================================ */
-.adm { --adm-lg-blur: blur(24px) saturate(1.7); --adm-lg-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.14); --adm-lg-drop: 0 12px 36px rgba(0, 0, 0, 0.4); --adm-knob: rgba(255, 255, 255, 0.16); }
-.adm[data-look="porcelain"] { --adm-lg-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.9), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95), 0 0 0 0.5px rgba(0, 0, 0, 0.05); --adm-lg-drop: 0 12px 36px rgba(0, 0, 0, 0.09); --adm-knob: #ffffff; }
-@media (prefers-color-scheme: light) {
-  .adm[data-look="system"] { --adm-lg-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.9), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95), 0 0 0 0.5px rgba(0, 0, 0, 0.05); --adm-lg-drop: 0 12px 36px rgba(0, 0, 0, 0.09); --adm-knob: #ffffff; }
-}
-.adm { font-family: -apple-system, "SF Pro Text", var(--adm-font); }
-.adm-glass { -webkit-backdrop-filter: var(--adm-lg-blur); backdrop-filter: var(--adm-lg-blur); }
-.adm-look, .adm-seg { border: 0; border-radius: 999px; background: var(--adm-sel); }
-.adm-look-btn, .adm-seg-btn { border-radius: 999px; }
-.adm-look-btn[data-on="true"], .adm-seg-btn[data-on="true"] { background: var(--adm-knob); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
-.adm-card, .adm-panel { border-color: transparent; border-radius: 22px; }
-.adm-btn-primary, .adm-b[data-kind="primary"] { box-shadow: none; font-weight: 600; }
-.adm-btn-primary { border-radius: 999px; }
-.adm-b[data-size="md"] { border-radius: 999px; }
-.adm input:focus-visible, .adm select:focus-visible, .adm textarea:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--adm-gold) 28%, transparent); }
-/* 选中的筛选：黑底白字，不描金边 */
-:is(.adm-prod-tabs, .adm-subtabs) button[data-on="true"], .adm-contacts-chip[data-on="true"] { background: var(--adm-btn); color: var(--adm-btn-ink); border-color: transparent; }
 /* 旧页面写死在 style 里的金色 */
 .adm [style^="color: rgb(227, 199, 102)"], .adm [style*="; color: rgb(227, 199, 102)"] { color: var(--adm-gold-text) !important; }
 .adm :is(h1, h2, h3)[style] { color: var(--adm-text) !important; }
@@ -653,24 +638,6 @@ textarea.rc-field { min-height: 148px; resize: vertical; font-family: ui-monospa
 .adm [style*="background: rgb(227, 199, 102)"], .adm [style*="background: rgb(201, 162, 39)"] { background: var(--adm-btn) !important; color: var(--adm-btn-ink) !important; }
 .adm [class*="bg-[#e3c766]/"] { background: color-mix(in srgb, var(--adm-gold) 8%, transparent) !important; }
 .adm input:is([type="checkbox"], [type="radio"]) { accent-color: var(--adm-gold-text); }
-.adm-login { background-image: none; }
-.adm-login .adm-brand { letter-spacing: 0; text-transform: none; font-size: 13px; font-weight: 600; color: var(--adm-gold-text); }
-.adm-login h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; }
-.adm-login .adm-card { border-radius: 28px; padding: 22px; }
-@media (max-width: 1023px) {
-  .adm-bottom { --adm-glass: color-mix(in srgb, var(--adm-card-solid) 80%, transparent); left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); padding: 4px; border: 0; border-radius: 31px; background: var(--adm-glass); box-shadow: var(--adm-lg-edge), var(--adm-lg-drop); }
-  .adm-bottom-item { padding: 6px 4px; border-radius: 27px; color: var(--adm-text); }
-  .adm-bottom-item[data-on="true"] { background: var(--adm-sel); font-weight: 600; color: var(--adm-gold-text); }
-  .adm-prod-tabs { scrollbar-width: none; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .adm-glass { background: var(--adm-card-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-/* 店里的「合作中心」：以前固定是深色，玻璃样式里跟着店走 */
-.ui-shell[data-theme="glass"] .adm-partner { --xp-bg: #f5f5f7; --xp-surface: #ffffff; --xp-surface-2: #f5f5f7; --xp-surface-3: #e8e8ed; --xp-inset: #f5f5f7; --xp-text: #1d1d1f; --xp-dim: #6e6e73; --xp-faint: #86868b; --xp-border: rgba(0, 0, 0, 0.08); --xp-border-strong: rgba(0, 0, 0, 0.18); --xp-card-shadow: none; --xp-body-text: #333336; --xp-matte-bg: #ffffff; }
-.ui-shell[data-theme="glass"] .adm-partner [role="tab"][class*="bg-black"] { background: var(--xp-btn-bg) !important; color: var(--xp-btn-text) !important; box-shadow: none; }
 
 /* 滚动条和拉过头露出来的底色跟着页面走（原来整页固定深色） */
-html:has(.ui-shell[data-theme="glass"]) { color-scheme: light; background: #f5f5f7; }
-html:has(.adm[data-look="porcelain"]) { color-scheme: light; background: #f5f5f7; }
-@media (prefers-color-scheme: light) { html:has(.adm[data-look="system"]) { color-scheme: light; background: #f5f5f7; } }
+html:has(.ui-shell[data-theme="glass"]) { color-scheme: light; background: #fff9f1; }

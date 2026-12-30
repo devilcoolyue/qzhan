@@ -126,7 +126,7 @@ export function GptProgress({ order }: { order: { id: string; status: string; br
     <div className="op-box xp-progress mt-2 rounded-[18px] p-4" style={{ background: "var(--xp-inset)", color: "var(--xp-text)" }}>
       <p key={stage} role="status" aria-live="polite" className="op-in text-[15px] font-bold">{head[stage]}</p>
       {start ? <p className="op-wait">{tz("付款后已等")} <Waited ms={elapsed} />{waitingForYou ? null : <span>{slow ? tz("比平时慢一些，系统还在处理") : tf("通常 {0} 分钟内完成", TYPICAL_MIN)}</span>}</p> : null}
-      <LiquidWord word={wordFor(order.brandName ?? "", true)} level={levelOf(stage, elapsed, TYPICAL_MIN)} mood={waitingForYou || stage === "queued" ? "calm" : "busy"} />
+      <LiquidWord word={wordFor(order.brandName ?? "", true)} level={levelOf(stage, elapsed, TYPICAL_MIN)} mood={waitingForYou || stage === "queued" ? "calm" : "busy"} ask={waitingForYou} />
       <OpenSteps at={stage === "processing" || stage === "captcha" ? 1 : 0} ask={waitingForYou} idle={stage === "queued"} />
       {waitingForYou ? null : <WaitLines lines={[tz("页面会自动更新，关掉也不影响办理。"), tz("等的时候，可以点一点上面的字母。"), tz("办好后会显示在这里，不用重新下单。")]} />}
     </div>

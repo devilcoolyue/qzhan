@@ -9,6 +9,7 @@ import { pageTheme, siteName } from "./brand";
 import { BuiltWith } from "./BuiltWith";
 import { GlassCard, wordFor } from "./GlassCard";
 import { useGlassEdge } from "./glassEdge";
+import { HmvBrandMark, HmvDarkToggle, useHmvDarkMode } from "./HelloSplash";
 import { currentLang, detectLang, saveLang, setCurrentLang, tf, tz, type Lang } from "./i18n";
 import { useConsentVersions } from "./Legal";
 import { LiquidWord, levelOf } from "./LiquidWord";
@@ -168,14 +169,14 @@ function Progress({ code, look, onChanged }: { code: string; look: Look; onChang
   };
   // one section from the first second to the end, so the letters fill up in front of the customer instead of the page being swapped
   return (
-    <section aria-label={done ? tz("已完成") : tz("开通进度")} className="rc-panel">
+    <section aria-label={done ? tz("已完成") : tz("开通进度")} className="rc-panel rc-run" data-done={done || undefined}>
       <h2 key={done ? "done" : look.stage} role="status" aria-live="polite" className="op-in">{done ? tz("会员已开通") : head[look.stage] ?? tz("正在办理")}</h2>
       {done && look.account ? <p className="rc-lead">{tf("账号 {0}", look.account)}</p> : null}
       {ask ? <Captcha code={code} /> : null}
       {done || look.tomorrow ? null : (
         <p className="op-wait">{tz("已等")} <Waited ms={elapsed} />{ask ? null : <span>{elapsed > 2 * TYPICAL_MIN * 60_000 ? tz("比平时慢一些，系统还在处理") : tf("通常 {0} 分钟内完成", TYPICAL_MIN)}</span>}</p>
       )}
-      <LiquidWord word={wordFor(look.product, true)} level={done ? 1 : levelOf(look.stage, elapsed, TYPICAL_MIN)} mood={done ? "full" : ask || queued ? "calm" : "busy"} />
+      <LiquidWord word={wordFor(look.product, true)} level={done ? 1 : levelOf(look.stage, elapsed, TYPICAL_MIN)} mood={done ? "full" : ask || queued ? "calm" : "busy"} ask={ask} />
       <OpenSteps at={done ? 3 : ask || look.stage === "processing" ? 1 : 0} ask={ask} idle={queued} />
       {done ? (
         <>
@@ -200,11 +201,17 @@ function cardState(look: Look): [string, "idle" | "busy" | "ask" | "done" | "sto
 /** Where the codes are sold (设置 redeem_buy_url); "" = not set. */
 export const buyLink = (settings: Record<string, string>): string => (/^https:\/\//.test(settings.redeem_buy_url ?? "") ? settings.redeem_buy_url! : "");
 
-/** The first step: the glass card a code is typed on. Also the shop's home when only codes are for sale (GlassHome.tsx). */
-export function RedeemStart({ name, buy, typed, onType, busy = false, msg = "", onGo }: { name: string; buy: string; typed: string; onType: (v: string) => void; busy?: boolean; msg?: string; onGo: () => void }) {
+/** The three steps, for the redeem page and the home of a shop that only takes codes: [name, line]. */
+export const redeemSteps = (): [string, string][] => [
+  [tz("填兑换码"), tz("GPT 开头的一串字符，整段粘贴也能认出来。")],
+  [tz("提交 ChatGPT Session"), tz("登录要开通的账号，照着提示复制一段文字。不用给密码。")],
+  [tz("自动开通"), tz("通常 5 分钟内办好，并替你取消自动续费。")],
+];
+
+/** The card a code is typed on. Also in the shop's home when only codes are for sale (GlassHome.tsx). */
+export function RedeemCard({ name, buy, typed, onType, busy = false, msg = "", onGo }: { name: string; buy: string; typed: string; onType: (v: string) => void; busy?: boolean; msg?: string; onGo: () => void }) {
   return (
-    <>
-      <div className="rc-intro"><h1>{tz("兑换会员")}</h1><p>{tz("填兑换码，提交 ChatGPT Session，几分钟内自动开通。")}</p></div>
+    <div className="rc-try">
       <form onSubmit={(e) => { e.preventDefault(); onGo(); }}>
         <GlassCard size="hero" busy={busy}>
           <div className="rc-face-row"><span className="rc-kind">{tz("会员兑换卡")}</span><span className="rc-small">{name}</span></div>
@@ -217,10 +224,17 @@ export function RedeemStart({ name, buy, typed, onType, busy = false, msg = "", 
         <p>{tz("已经提交过？填同一张码就能看进度。")}</p>
         {buy ? <p>{tz("还没有兑换码？")} <a href={buy} target="_blank" rel="noopener noreferrer" className="rc-link">{tz("去购买")}&nbsp;↗</a></p> : null}
       </div>
+    </div>
+  );
+}
+
+function RedeemStart(card: Parameters<typeof RedeemCard>[0]) {
+  return (
+    <>
+      <div className="rc-intro"><h1><span className="rc-title">{tz("兑换会员")}<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14C40 6 80 4 120 8s58 6 77 2" pathLength={1} /></svg></span></h1><p>{tz("填兑换码，提交 ChatGPT Session，几分钟内自动开通。")}</p></div>
+      <RedeemCard {...card} />
       <ol className="rc-how" aria-label={tz("怎么兑换")}>
-        {[[tz("填兑换码"), tz("GPT 开头的一串字符，整段粘贴也能认出来。")], [tz("提交 ChatGPT Session"), tz("登录要开通的账号，照着提示复制一段文字。不用给密码。")], [tz("自动开通"), tz("通常 5 分钟内办好，并替你取消自动续费。")]].map(([b, p], i) => (
-          <li key={b}><span aria-hidden>{i + 1}</span><div><b>{b}</b><p>{p}</p></div></li>
-        ))}
+        {redeemSteps().map(([b, p], i) => <li key={b}><span aria-hidden>{i + 1}</span><div><b>{b}</b><p>{p}</p></div></li>)}
       </ol>
     </>
   );
@@ -279,17 +293,31 @@ export function RedeemPage() {
   const methods = (contacts.data?.methods ?? []).filter((m) => m.content || m.link);
   const logo = (settings.site_logo_url ?? "").trim();
   const bar = useGlassEdge<HTMLDivElement>();
+  const shade = useHmvDarkMode();
   if (store.isPending) return <div className="ui-shell flex min-h-screen items-center justify-center text-sm" data-theme={pageTheme()} style={{ color: "var(--xp-dim)" }}>{tz("正在打开…")}</div>;
   const state = look ? cardState(look) : null;
 
   return (
     <div className="ui-shell rc min-h-screen" data-theme={theme} lang={lang === "en" ? "en" : "zh-CN"}>
-      <header className="rc-top">
-        <div ref={bar} className="rc-bar lg-pane">
-          <a className="rc-shop" href="#/">{logo ? <img src={logo} alt="" /> : <span className="lg-mark" aria-hidden>{[...name][0]}</span>}<span>{name}</span></a>
-          <button type="button" className="rc-lang" onClick={() => { const l: Lang = lang === "en" ? "zh" : "en"; saveLang(l); setLang(l); }}>{lang === "en" ? "中文" : "English"}</button>
-        </div>
-      </header>
+      {theme === "glass" ? (
+        <header className="xp-topnav hmv-header">
+          <div className="mx-auto flex h-full w-full items-center">
+            <a className="hmv-brand min-w-0" href="#/">{logo ? <img src={logo} alt="" className="hmv-brand-logo" /> : <HmvBrandMark name={name} />}<span className="truncate">{name}</span></a>
+            <span className="flex-1" />
+            <span className="xp-lang-toggle inline-flex flex-none items-center rounded-full p-0.5 text-[12px]" role="group" aria-label="语言 / Language">
+              {(["zh", "en"] as const).map((l) => <button key={l} type="button" aria-pressed={lang === l} data-on={lang === l} onClick={() => { saveLang(l); setLang(l); }} className="rounded-full px-2.5 py-1 font-black">{l === "zh" ? "中" : "EN"}</button>)}
+            </span>
+            <HmvDarkToggle dark={shade.dark} onToggle={shade.toggle} label={shade.label} />
+          </div>
+        </header>
+      ) : (
+        <header className="rc-top">
+          <div ref={bar} className="rc-bar lg-pane">
+            <a className="rc-shop" href="#/">{logo ? <img src={logo} alt="" /> : <span className="lg-mark" aria-hidden>{[...name][0]}</span>}<span>{name}</span></a>
+            <button type="button" className="rc-lang" onClick={() => { const l: Lang = lang === "en" ? "zh" : "en"; saveLang(l); setLang(l); }}>{lang === "en" ? "中文" : "English"}</button>
+          </div>
+        </header>
+      )}
 
       {!look || !state ? (
         <main className="rc-main">
@@ -299,7 +327,7 @@ export function RedeemPage() {
         <main className="rc-main rc-two">
           <h1 className="sr-only">{tz("兑换会员")}</h1>
           <div className="rc-side">
-            <GlassCard size="side" busy={state[1] === "busy"}>
+            <GlassCard size="side" busy={state[1] === "busy"} tone={state[1]}>
               <div className="rc-face-row"><span className="rc-kind">{look.product || tz("会员兑换卡")}</span></div>
               <span className="rc-shown">GPT-••••-••••-••••-{code.slice(-4)}</span>
               <div className="rc-face-row">

@@ -1,14 +1,13 @@
 import { taskMatches } from "./adminPages";
 // 后台外壳（后台重整第 2 步，2026-11-02，交接清单「新外壳和菜单」；样图 admin-rework/后台重整方案.html）。
 // 默认跟随系统的深浅色；店主也可以在「我的」里手动选「跟随系统 / 深色 / 浅色」（只存在这台设备上）。
-// 2026-12-30 改成液态玻璃：没有左边菜单了。电脑（1024 以上）顶上浮一条玻璃菜单，右边一小块是搜索和「我的」；一组里的页是下面一排字。
+// 2026-12-30 起没有左边菜单了（2026-12-31 换成和店铺同一套暖彩样子）。电脑（1024 以上）顶上浮一条菜单，右边一小块是搜索和「我的」；一组里的页是下面一排字。
 // 手机：底部浮一条 首页 / 商品 / 收款 / 订单 / 我的，旁边一个圆是搜索。「我的」是底栏放不下的几组 + 店铺链接 + 外观 + 退出。
 // 2026-12-09：托管店的菜单是短的：首页 · 商品 · 进货 · 收款 · 订单 · 店铺，
 // 其余都在「更多功能」一页里（adminPages.ts shortGroups / moreSections）；一组里不常用的页收在标签最后的「更多」后面。
 // aiqq.io 自己的后台照旧是全部各组（多「开卡充值」「高级」）。
 // 样式在 glass-admin.css（版式）和 theme.css 的 `.adm-*` 段（颜色和零件）；菜单和页面的说明来自页面登记表 adminPages.ts。
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useGlassEdge } from "./glassEdge";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { isHostedShop, isSelfHosted, LOOK_KEY, readLook, siteName, subscribeSiteName, type AdminLook } from "./brand";
 import { guideUrl } from "./QzhanGuide"; // 店主手册 (2026-11-05)
 // the pages and who sees them: adminPages.ts (后台重整第 1 步)
@@ -235,11 +234,9 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
     </>
   );
 
-  // 选中的那一格是一小块更亮的玻璃，换组时滑过去
+  // 选中的那一格是一块黄贴纸，换组时滑过去
   const activeKey = inMore ? "more" : meta.group.key;
   const dockRef = useRef<HTMLElement | null>(null);
-  const dockGlass = useGlassEdge<HTMLElement>(), sideGlass = useGlassEdge<HTMLDivElement>(), backGlass = useGlassEdge<HTMLButtonElement>(), barGlass = useGlassEdge<HTMLElement>(), findGlass = useGlassEdge<HTMLButtonElement>();
-  const dockIn = useCallback((el: HTMLElement | null) => { dockRef.current = el; dockGlass(el); }, [dockGlass]);
   useLayoutEffect(() => {
     const dock = dockRef.current; if (!dock) return;
     const place = () => {
@@ -250,18 +247,16 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
     const ro = new ResizeObserver(place); ro.observe(dock);
     return () => ro.disconnect();
   }, [activeKey, groups, look]);
-  // 「更多功能」里的页：左上角一颗玻璃的返回
+  // 「更多功能」里的页：左上角一颗返回
   const back = inMore && page !== "more";
   const dot = (n: number) => (n ? <span className="adm-badge" aria-label={`${n} 项要处理`}>{n}</span> : null);
 
   return (
     <div className="adm min-h-screen" data-look={look}>
-      <div className="adm-wall" aria-hidden="true" />
       <TipLayer />
-      {/* key={look}: Chrome does not repaint what sits on a frosted bar when the look changes; a fresh bar does */}
-      <header key={`hud-${look}`} className="adm-hud" data-back={back ? "true" : "false"}>
-        {back ? <button ref={backGlass} type="button" onClick={() => go("more")} className="adm-glass adm-back" data-tip="回到「更多功能」"><AdmIcon name="back" />更多功能</button> : null}
-        <nav ref={dockIn} className="adm-glass adm-dock" aria-label="后台导航">
+      <header className="adm-hud" data-back={back ? "true" : "false"}>
+        {back ? <button type="button" onClick={() => go("more")} className="adm-float adm-back" data-tip="回到「更多功能」"><AdmIcon name="back" />更多功能</button> : null}
+        <nav ref={dockRef} className="adm-float adm-dock" aria-label="后台导航">
           <span className="adm-lens" aria-hidden="true" />
           {groups.map((g) => {
             const active = !inMore && g.key === meta.group.key;
@@ -270,7 +265,7 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
           {/* 更多功能：短菜单以外的都在这一页 */}
           {short ? <button type="button" onClick={() => go("more")} data-on={inMore ? "true" : "false"} aria-current={inMore ? "page" : undefined} className="adm-dock-item" aria-label="更多功能"><AdmIcon name="grid" />更多{dot(moreBadge)}</button> : null}
         </nav>
-        <div ref={sideGlass} className="adm-glass adm-dock-side">
+        <div className="adm-float adm-dock-side">
           <button type="button" onClick={() => { setMeOpen(false); setSearchOpen(true); }} aria-label="搜索功能" data-tip="搜索功能  ⌘K"><AdmIcon name="search" /></button>
           <button type="button" onClick={() => setMeOpen((v) => !v)} aria-label="我的" aria-expanded={meOpen} aria-controls="adm-me"><span className="adm-avatar" aria-hidden="true">{initial}</span></button>
         </div>
@@ -299,8 +294,8 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
       </main>
 
       {/* 手机：底部 首页 / 商品 / 收款 / 订单 / 我的，旁边一个圆是搜索 */}
-      <div key={`phone-${look}`} className="adm-phone">
-        <nav ref={barGlass} className="adm-glass adm-bottom" aria-label="后台底部导航">
+      <div className="adm-phone">
+        <nav className="adm-float adm-bottom" aria-label="后台底部导航">
           {phoneBar.map((item) => {
             const g = groups.find((x) => x.key === item.group)!;
             const active = !meOpen && !inMore && meta.group.key === item.group;
@@ -318,7 +313,7 @@ export function AdminShell({ page, onNavigate, badges, user, onLogout, allowedPa
             {dot(moreBadge)}
           </button>
         </nav>
-        <button ref={findGlass} type="button" onClick={() => { setMeOpen(false); setSearchOpen(true); }} className="adm-glass adm-bottom-find" aria-label="搜索功能"><AdmIcon name="search" /></button>
+        <button type="button" onClick={() => { setMeOpen(false); setSearchOpen(true); }} className="adm-float adm-bottom-find" aria-label="搜索功能"><AdmIcon name="search" /></button>
       </div>
 
       {meOpen ? (

@@ -1,8 +1,8 @@
 // 后台组件（后台重整第 2 步下半，2026-11-02，交接清单「组件」）：全后台共用一套，颜色全走 theme.css 的 --adm-* 变量，
-// 曜石黑和瓷白都对。每页重做时（第 3 步起）用这些，不再写死金色、bg-white/[0.04] 这类类名。样式在 theme.css 的 `.adm-ui` 段。
+// 曜石黑和瓷白都对。每页重做时（第 3 步起）用这些，不再写死金色、bg-white/[0.04] 这类类名。样式在 theme.css 的 `.adm-ui` 段和 glass-admin.css。
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
-/** 玻璃面板 */
+/** 一张白卡 */
 export function Panel({ children, className = "", as: Tag = "section", ...rest }: { children: ReactNode; className?: string; as?: "section" | "div"; "aria-label"?: string }) {
   return <Tag className={`adm-panel ${className}`} {...rest}>{children}</Tag>;
 }
@@ -18,7 +18,7 @@ export function PanelHead({ title, aside }: { title: ReactNode; aside?: ReactNod
 }
 
 type ButtonKind = "primary" | "outline" | "text" | "danger";
-/** 按钮：每页一个主按钮（金色 / 瓷白里是黑色），其余用描边或文字按钮；危险操作用 danger */
+/** 按钮：每页一个主按钮（珊瑚红），其余用描边或文字按钮；危险操作用 danger */
 export function Button({ kind = "outline", size = "md", className = "", children, ...rest }: { kind?: ButtonKind; size?: "sm" | "md" } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" className={`adm-b jelly-press ${className}`} data-kind={kind} data-size={size} {...rest}>{children}</button>;
 }
@@ -175,7 +175,7 @@ export function ProgressBar({ value, label }: { value: number; label?: string })
 }
 
 // ── 流程图和分步──
-// 一页顶上一条：这件事分几步、现在在哪一步、哪一步要你动手。实心 = 要你动手，空心 = 系统自动做，绿色 = 做完了。
+// 一页顶上一条：这件事分几步、现在在哪一步、哪一步要你动手。黄色 = 要你动手，蓝色 = 系统自动做，绿色 = 做完了。
 // 样式在 theme.css 最后的「店主后台更简单」段。
 
 /** 去后台的另一页（Admin.tsx 听 sa-admin-goto；不是后台页的名字会被忽略） */
@@ -209,12 +209,12 @@ export function FlowSteps({ name, steps, legend = false, className = "" }: { nam
   );
 }
 
-/** 实心、空心的圆各是什么意思 */
+/** 黄色、蓝色各是什么意思 */
 export function FlowLegend() {
   return (
     <p className="adm-flow-legend" aria-hidden="true">
-      <span data-state="you"><i />实心 = 要你动手</span>
-      <span data-state="auto"><i />空心 = 系统自动做</span>
+      <span data-state="you"><i />黄色 = 要你动手</span>
+      <span data-state="auto"><i />蓝色 = 系统自动做</span>
     </p>
   );
 }
@@ -233,7 +233,7 @@ export function MiniFlow({ steps }: { steps: { text: string; state?: "you" | "au
   );
 }
 
-/** 大一点的单选卡片：上面一条小流程（实心 = 要你动手，空心 = 系统自动做），下面名字和一句话。上架商品「东西怎么给他」用 */
+/** 大一点的单选卡片：上面一条小流程（黄色 = 要你动手，蓝色 = 系统自动做），下面名字和一句话。上架商品「东西怎么给他」用 */
 export function ChoiceCards<T extends string>({ options, value, onChange, name }: {
   options: { value: T; label: string; hint?: string; tag?: string; flow?: { text: string; state?: "you" | "auto" }[]; disabled?: boolean }[];
   value: T; onChange: (v: T) => void; name: string;

@@ -1,4 +1,5 @@
-// Hello My VIP style product detail page (3D VIP card, staggered facts, animated +/× accordions,
+// 商品页，暖彩会员卡样式：左边 3D 会员卡和折叠说明，右边一步步选、付款。说明只写这个项目真会做的事，不替店主许诺质保、发票。
+// (staggered facts, animated +/× accordions,
 // sliding jelly segmented pills, live rolling odometer price, and tactile neo-brutalist checkout).
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { RollingNumber, VipCard } from "./HelloSplash";
@@ -78,6 +79,7 @@ function parseTierParts(spec: HmvSpecItem, brandName: string): { title: string; 
   if (/^pro\s*500\b/i.test(short) || /25[×x]/i.test(short)) {
     return { title: "Pro 500", sub: "Pro 25×", ref: ref || (spec.isGpt ? tz("官网 $500/月") : "") };
   }
+  if (/^\d+\s*(个?月|年|天|周|months?|years?|days?|weeks?)$/i.test(short)) return { title: short, sub: `¥${spec.priceYuan}`, ref }; // 「1 个月」是一个词
   const tokens = short.split(/\s+/);
   if (tokens.length >= 2 && tokens[0]!.length <= 10) {
     return { title: tokens[0]!, sub: tokens.slice(1).join(" "), ref };
@@ -104,7 +106,7 @@ function HmvRollingPrice({ amount, unit }: { amount: number; unit?: string }) {
   );
 }
 
-/** Popover `?` info tip matching hellomy.vip `.info-tip` + `.info-tip-popup`. */
+/** A small `?` that opens an explanation. */
 function HmvInfoTip({
   ariaLabel,
   title,
@@ -166,7 +168,7 @@ function HmvInfoTip({
   );
 }
 
-/** Sliding jelly-stretch segmented control replicated from hellomy.vip `.vip-seg`. */
+/** Segmented choice; the pill slides and stretches a little on the way. */
 function HmvSegControl<T extends string | number>({
   name,
   legend,
@@ -424,11 +426,10 @@ export function HmvProductDetail({
             tz("仅限无有效订阅的账号：免费版，或订阅已到期。"),
             tz("付款后返回本订单，按指引核对充值账号并提交所需资料。"),
             tz("自助充值；下单邮箱仅用于联系和查单，不代表充值账号。"),
-            tz("质保 30 天订阅，掉订阅按剩余天数处理；不质保账号封禁。"),
           ]
         : [
-            tz("付款确认后系统自动发货至收货邮箱，请务必核对邮箱填写准确。"),
-            tz("可随时使用下单邮箱与自设查单密码在「查订单」页面找回卡密与凭证。"),
+            tz("付款确认后系统自动发货，请先核对邮箱和查单密码，查订单时要用。"),
+            tz("用下单邮箱和查单密码，在「查订单」里就能看到订单内容。"),
           ];
     }
     return raw
@@ -465,11 +466,7 @@ export function HmvProductDetail({
     return spec.description || brand.subtitle;
   }, [ful, spec.name, spec.description, brand.subtitle]);
 
-  const payCaption = selectedPayment?.methodKey === "usdt"
-    ? tz("链上收款 · 到账自动确认")
-    : selectedPayment?.methodKey === "xunhu"
-      ? tz("微信扫码收银台 · 自动确认")
-      : tz("官方收银台 · 到账自动确认");
+  const payCaption = tz("付款后回到订单页看进度");
 
   const ctaLabel = soldOut
     ? (saleNotice ? tz(saleNotice) : t("shop.sold_out", "已售完"))
@@ -533,12 +530,12 @@ export function HmvProductDetail({
                 {isGpt ? (
                   <>
                     {tz("自动充值开始后")}
-                    <strong>{tz("最快 3–5 分钟到账")}</strong>
+                    <strong>{tz("通常 5 分钟左右")}</strong>
                   </>
                 ) : (
                   <>
                     {tz("付款确认后")}
-                    <strong>{tz("系统自动极速发货")}</strong>
+                    <strong>{tz("系统自动发货")}</strong>
                   </>
                 )}
               </span>
@@ -604,8 +601,8 @@ export function HmvProductDetail({
                       ariaLabel={tz("自动充值说明")}
                       title={tz("关于自动充值")}
                       items={[
-                        { term: tz("需要密码吗？"), desc: tz("原号自动直充按页面指引提交账号/资料，全程自动化办理，无需提供银行卡。") },
-                        { term: tz("会自动续费吗？"), desc: tz("不会。所有代充会员到期后自动停止，不会产生任何二次扣款。") },
+                        { term: tz("需要密码吗？"), desc: tz("不用。付款后在订单页提交登录 Session，不用给密码和银行卡。") },
+                        { term: tz("会自动续费吗？"), desc: tz("开好以后，替你把自动续费关掉。") },
                       ]}
                     />
                   ) : null}
@@ -877,35 +874,21 @@ export function HmvProductDetail({
           </div>
         </section>
 
-        {/* LEFT MIDDLE: 3-Column Feature Facts with Staggered Entrance */}
-        <ul className="hmv-pdp-facts" aria-label={tz("服务保障")}>
-          <li className="hmv-m2-rise" style={{ "--m2-delay": "180ms", "--i": 0 } as CSSProperties}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 6v6h4" />
-            </svg>
-            <b>{isGpt ? tz("自动充值") : tz("自动发货")}</b>
-            <span>{tz("进度在订单页")}</span>
-          </li>
-          <li className="hmv-m2-rise" style={{ "--m2-delay": "180ms", "--i": 1 } as CSSProperties}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-              <path d="m9 12 2 2 4-4" />
-            </svg>
-            <b>{isGpt ? tz("质保 30 天") : tz("全程质保")}</b>
-            <span>{isGpt ? tz("封号不保") : tz("售后响应及时")}</span>
-          </li>
-          <li className="hmv-m2-rise" style={{ "--m2-delay": "180ms", "--i": 2 } as CSSProperties}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
-              <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
-            </svg>
-            <b>{isGpt ? tz("付款后交 Session") : tz("邮箱自助查单")}</b>
-            <span>{isGpt ? tz("在订单页提交") : tz("随时查看卡密")}</span>
-          </li>
+        {/* 三件说得清楚的事 */}
+        <ul className="hmv-pdp-facts" aria-label={tz("购买说明")}>
+          {(isGpt
+            ? [["bolt", tz("自动充值"), tz("进度在订单页")], ["key", tz("付款后交 Session"), tz("不用给密码")], ["refresh", tz("不会自动续费"), tz("开好后替你关掉")]]
+            : [["box", tz("自动发货"), tz("进度在订单页")], ["search", tz("自助查单"), tz("邮箱加查单密码")], ["chat", tz("有人帮忙"), tz("遇到问题找客服")]]
+          ).map(([icon, title, note], i) => (
+            <li key={title} className="hmv-m2-rise" style={{ "--m2-delay": "180ms", "--i": i } as CSSProperties}>
+              <i data-ic={icon} aria-hidden="true" />
+              <b>{title}</b>
+              <span>{note}</span>
+            </li>
+          ))}
         </ul>
 
-        {/* LEFT BOTTOM: Animated Accordions (购买须知 / 代充流程 / 常见问题) + Invoice Card */}
+        {/* 购买须知 / 代充流程 / 常见问题 */}
         <div className="hmv-pdp-folds">
           <HmvFold
             id="hmv-fold-notes"
@@ -923,19 +906,9 @@ export function HmvProductDetail({
                   ))}
                 </ul>
               )}
-              {isGpt ? (
-                <>
-                  <h3>{tz("售后 · 质保 30 天")}</h3>
-                  <ul>
-                    <li style={{ "--fi": 4 } as CSSProperties}>{tz("质保 30 天订阅：30 天内出现掉订阅，在原订单联系客服核对后，按剩余订阅天数处理。")}</li>
-                    <li style={{ "--fi": 5 } as CSSProperties}>{tz("不质保账号封禁，封号风险由使用者自行承担。")}</li>
-                    <li style={{ "--fi": 6 } as CSSProperties}>{tz("未交付的订单可在原订单申请全额退款，由工作人员核对处理。")}</li>
-                  </ul>
-                </>
-              ) : null}
               <p className="hmv-fold-links">
                 <button type="button" onClick={onOpenHelp}>{tz("图文教程")}</button>
-                <a href="#/legal/refund">{tz("所有商品的售后规则")}</a>
+                <a href="#/legal/refund">{tz("退款政策")}</a>
               </p>
             </div>
           </HmvFold>
@@ -961,7 +934,7 @@ export function HmvProductDetail({
                       <span className="hmv-flow-badge" aria-hidden="true">2</span>
                       <div className="hmv-flow-copy">
                         <b>{tz("自动充值")}</b>
-                        <p className="hmv-flow-desc">{tz("系统自动办理，最快 3–5 分钟到账，可在原订单实时查看进度；请勿重复充值。")}</p>
+                        <p className="hmv-flow-desc">{tz("系统自动办理，通常 5 分钟左右，办到哪一步订单页上实时写着；请不要重复下单。")}</p>
                       </div>
                     </li>
                     <li style={{ "--fi": 2 } as CSSProperties}>
@@ -978,21 +951,21 @@ export function HmvProductDetail({
                       <span className="hmv-flow-badge" aria-hidden="true">1</span>
                       <div className="hmv-flow-copy">
                         <b>{tz("选择规格并填写邮箱")}</b>
-                        <p className="hmv-flow-desc">{tz("挑好适合的套餐，填写常用收货邮箱并设置查单密码。")}</p>
+                        <p className="hmv-flow-desc">{tz("挑好套餐，填写邮箱并设一个查单密码。")}</p>
                       </div>
                     </li>
                     <li style={{ "--fi": 1 } as CSSProperties}>
                       <span className="hmv-flow-badge" aria-hidden="true">2</span>
                       <div className="hmv-flow-copy">
-                        <b>{tz("完成付款 · 自动确认")}</b>
-                        <p className="hmv-flow-desc">{tz("通过页面收银台付款，系统自动核验到账并立即开始交付。")}</p>
+                        <b>{tz("完成付款")}</b>
+                        <p className="hmv-flow-desc">{tz("付款确认后，系统就开始发货。")}</p>
                       </div>
                     </li>
                     <li style={{ "--fi": 2 } as CSSProperties}>
                       <span className="hmv-flow-badge" aria-hidden="true">3</span>
                       <div className="hmv-flow-copy">
-                        <b>{tz("查收邮件或查单页领取")}</b>
-                        <p className="hmv-flow-desc">{tz("交付内容会发送到您的邮箱，也可随时在「查订单」页面一键复制。")}</p>
+                        <b>{tz("在「查订单」里领取")}</b>
+                        <p className="hmv-flow-desc">{tz("用邮箱和查单密码打开订单，内容可以直接复制。")}</p>
                       </div>
                     </li>
                   </>
@@ -1013,7 +986,7 @@ export function HmvProductDetail({
                   <>
                     <div style={{ "--fi": 0 } as CSSProperties}>
                       <dt>{tz("自动充值需要多久？")}</dt>
-                      <dd>{tz("从系统开始自动办理算起，最快 3–5 分钟到账。如遇网络拥堵或需二次核对时可能会稍久，请查看原订单进度，不要重复下单。")}</dd>
+                      <dd>{tz("从系统开始办理算起，通常 5 分钟左右，偶尔会久一些。请看原订单的进度，不要重复下单。")}</dd>
                     </div>
                     <div style={{ "--fi": 1 } as CSSProperties}>
                       <dt>{tz("如何完成自助充值？")}</dt>
@@ -1024,47 +997,25 @@ export function HmvProductDetail({
                       <dd>{tz("不一定。下单邮箱用于接收通知和找回订单；实际充值账号以您填写的办理账号/提交的资料为准，提交前请单独核对。")}</dd>
                     </div>
                     <div style={{ "--fi": 3 } as CSSProperties}>
-                      <dt>{tz("售后与退款如何处理？")}</dt>
-                      <dd>{tz("未交付的订单可在原订单申请全额退款，由工作人员核对处理。\n\n已交付的 ChatGPT 订阅质保 30 天：30 天内出现掉订阅，请在原订单联系客服核对，按剩余订阅天数进行售后处理。不质保账号封禁。")}</dd>
+                      <dt>{tz("退款怎么处理？")}</dt>
+                      <dd>{tz("按本站的退款政策处理。先在原订单里看进度，再联系客服核对。")}</dd>
                     </div>
                   </>
                 ) : (
                   <>
                     <div style={{ "--fi": 0 } as CSSProperties}>
                       <dt>{tz("付款后多久可以收到？")}</dt>
-                      <dd>{tz("支付确认后系统自动发货，通常几秒到几分钟内即可在收货邮箱与查订单页查收。")}</dd>
+                      <dd>{tz("付款确认后系统自动发货，在「查订单」里就能看到。")}</dd>
                     </div>
                     <div style={{ "--fi": 1 } as CSSProperties}>
-                      <dt>{tz("没收到邮件怎么找回订单？")}</dt>
-                      <dd>{tz("点击顶部「查订单」，输入您下单时填写的收货邮箱和自设查单密码，即可随时查看完整发货记录。")}</dd>
+                      <dt>{tz("怎么找回订单？")}</dt>
+                      <dd>{tz("打开「查订单」，填下单时的邮箱和查单密码，就能看到订单内容。")}</dd>
                     </div>
                   </>
                 )}
               </dl>
             </div>
           </HmvFold>
-
-          <button type="button" className="hmv-invoice-notice" onClick={onContact}>
-            <span className="hmv-invoice-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M13 16H8" />
-                <path d="M14 8H8" />
-                <path d="M16 12H8" />
-                <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" />
-              </svg>
-            </span>
-            <span className="hmv-invoice-copy">
-              <strong>{tz("可开发票")}</strong>
-              <span>{tz("需要发票可联系客服确认开票信息，付款后凭订单号申请。")}</span>
-            </span>
-            <span className="hmv-invoice-action">
-              {tz("咨询开票")}
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M7 7h10v10" />
-                <path d="M7 17 17 7" />
-              </svg>
-            </span>
-          </button>
         </div>
       </div>
 

@@ -1,0 +1,326 @@
+/* ============================================================
+   暖彩会员卡：兑换页、等待动画和其余店铺页面。首页、商品页、开场动画在 hellomy.css，颜色也在那里 (--hmv-*)。
+   规矩：重要的东西一圈 2px 墨紫描边加一道往下的硬影，按下去往下陷；底下的小块用奶油色，不描边；
+   数字和英文用圆体；动作带一点弹，系统设了「减少动态效果」就全停。只管 data-theme="glass"。
+   ============================================================ */
+.ui-shell[data-theme="glass"] {
+  --w-line: 2px solid var(--hmv-edge);
+  --w-drop: 0 5px 0 var(--hmv-edge-shadow);
+  --w-sun: #ffc93e; --w-coral: #ff6a4d; --w-mint: #6fd3a0; --w-sky: #7dbcff; --w-lilac: #b3a5ff;
+  --lq-party: #ffc93e, #ff6a4d, #6fd3a0, #7dbcff, #b3a5ff;
+  --rc-w0: #ffd0c4; --rc-w1: #ff8468; --rc-w2: #ff6a4d; --rc-w3: #f4512f;
+}
+.ui-shell[data-theme="glass"] :is(.font-black, .font-extrabold) { font-weight: 800; }
+.ui-shell[data-theme="glass"] .font-bold { font-weight: 700; }
+.ui-shell[data-theme="glass"] .font-semibold { font-weight: 600; }
+
+/* ---------- 兑换页：标题 ---------- */
+.rc[data-theme="glass"] { overflow-x: clip; }
+.rc[data-theme="glass"] .rc-intro { padding: 40px 0 22px; }
+.rc[data-theme="glass"] h1 { font-weight: 900; letter-spacing: -0.04em; }
+.rc-title { position: relative; display: inline-block; isolation: isolate; }
+.rc-title svg { display: none; }
+[data-theme="glass"] .rc-title svg { position: absolute; left: 0; bottom: -0.12em; z-index: -1; display: block; width: 100%; height: 0.24em; overflow: visible; }
+.rc-title path { fill: none; stroke: var(--hmv-sun); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; animation: hmv-draw 0.7s 0.25s var(--m2-ease) both; }
+.rc[data-theme="glass"] .rc-intro p { margin-top: 16px; font-weight: 600; }
+.rc[data-theme="glass"] :is(a, button, input, textarea):focus-visible { outline-color: var(--hmv-ring); }
+
+/* ---------- 贴纸大字 ---------- */
+[data-theme="glass"] .rw-glass { display: none; }
+[data-theme="glass"] .rw-shine { display: block; stroke: #fff; opacity: 0.75; }
+[data-theme="glass"] .rw-line { display: block; stroke: var(--hmv-edge); }
+[data-theme="glass"] .rw-drop { display: block; stroke: var(--hmv-edge-shadow); }
+[data-theme="glass"] .rc-word { overflow: visible; }
+[data-theme="glass"] .rw-fill { stroke: var(--w-sun); }
+[data-theme="glass"] .rc-word > g > g:nth-child(4n + 2) .rw-fill { stroke: var(--w-coral); }
+[data-theme="glass"] .rc-word > g > g:nth-child(4n + 3) .rw-fill { stroke: var(--w-mint); }
+[data-theme="glass"] .rc-word > g > g:nth-child(4n + 4) .rw-fill { stroke: var(--w-sky); }
+[data-theme="glass"] .rw-letter { transform-box: fill-box; transform-origin: 50% 80%; animation: w-land 0.6s var(--m2-spring) calc(var(--i) * 90ms) backwards, w-sway 5.2s ease-in-out calc(0.8s + var(--i) * 0.5s) infinite alternate; }
+@keyframes w-land { from { opacity: 0; transform: translateY(60px) scale(0.6) rotate(-14deg); } }
+@keyframes w-sway { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg) translateY(-7px); } }
+
+/* ---------- 兑换卡：一张硬卡，颜色跟着进度走 ---------- */
+[data-theme="glass"] .rc-stage { perspective: 1100px; }
+[data-theme="glass"] :is(.rc-lens, .rc-frost) { display: none; }
+[data-theme="glass"] .rc-card {
+  --face: var(--hmv-mint);
+  border: 2.5px solid var(--hmv-edge); background: var(--face); box-shadow: 0 9px 0 var(--hmv-edge-shadow), 0 34px 44px -26px rgba(32, 28, 48, 0.4);
+  transform: translateX(-50%) rotateY(calc(var(--mx) * 5deg)) rotateX(calc(var(--my) * -4deg)); transition: transform 0.5s var(--ease-smooth), background-color 0.5s ease;
+  animation: w-card 0.7s 0.18s var(--m2-spring) backwards;
+}
+@keyframes w-card { from { opacity: 0; transform: translateX(-50%) translateY(46px) rotate(-5deg); } }
+[data-theme="glass"] .rc-card::after { display: none; }
+[data-theme="glass"] .rc-tint { background: linear-gradient(118deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 46%); box-shadow: none; }
+html.hmv-dark [data-theme="glass"] .rc-tint { background: linear-gradient(118deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 46%); }
+[data-theme="glass"] .rc-card[data-tone="busy"] { --face: var(--hmv-butter); }
+[data-theme="glass"] .rc-card[data-tone="ask"] { --face: var(--hmv-coral-soft); }
+[data-theme="glass"] .rc-card[data-tone="idle"] { --face: var(--hmv-sky); }
+[data-theme="glass"] .rc-card[data-tone="stop"] { --face: var(--hmv-slate); }
+[data-theme="glass"] .rc-kind { font-weight: 800; }
+[data-theme="glass"] .rc-small { font-weight: 600; }
+[data-theme="glass"] .rc-code { border: var(--w-line); background: var(--hmv-card); box-shadow: none; font-weight: 800; }
+[data-theme="glass"] .rc-code::placeholder { font-weight: 700; color: var(--xp-faint); }
+.ui-shell[data-theme="glass"] .rc-code:focus-visible { outline: 0 !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--hmv-coral) 26%, transparent) !important; }
+[data-theme="glass"] .rc-shown { font-family: var(--hmv-font-round); font-weight: 900; font-variant-numeric: tabular-nums; }
+[data-theme="glass"] .rc-state { border: var(--w-line); background: var(--hmv-card); font-weight: 800; }
+[data-theme="glass"] .rc-state[data-on="done"] { background: var(--hmv-card); color: var(--hmv-fg); }
+[data-theme="glass"] .rc-state[data-on="busy"] i { background: var(--hmv-coral); animation: w-blink 1.1s ease-in-out infinite alternate; }
+[data-theme="glass"] .rc-state[data-on="ask"] i { background: var(--hmv-coral); }
+[data-theme="glass"] .rc-state[data-on="idle"] i { background: #1668d8; }
+@keyframes w-blink { to { opacity: 0.25; transform: scale(0.7); } }
+[data-theme="glass"] .rc-link { font-weight: 700; }
+[data-theme="glass"] .rc-under { padding-top: 14px; font-weight: 600; }
+
+/* 三步：斜着的号码块，中间一条虚线 */
+[data-theme="glass"] .rc-how { position: relative; }
+[data-theme="glass"] .rc-how li { position: relative; grid-template-columns: 58px minmax(0, 1fr); gap: 0 14px; align-items: start; border: 0; }
+[data-theme="glass"] .rc-how li > span { display: grid; place-items: center; width: 52px; height: 52px; border: var(--w-line); border-radius: 18px; background: var(--w-sun); box-shadow: 0 4px 0 var(--hmv-edge-shadow); font-family: var(--hmv-font-round); font-size: 22px; font-weight: 900; color: #201c30; transform: rotate(-4deg); transition: transform 0.28s var(--vip-spring); }
+[data-theme="glass"] .rc-how li:nth-child(2) > span { background: #dcefff; transform: rotate(4deg); }
+[data-theme="glass"] .rc-how li:nth-child(3) > span { background: #d8f3e5; transform: rotate(-3deg); }
+[data-theme="glass"] .rc-how li:hover > span { transform: translateY(-4px) scale(1.06); }
+[data-theme="glass"] .rc-how b { font-weight: 800; }
+
+/* ---------- 第二步以后 ---------- */
+[data-theme="glass"] .rc-panel { border: var(--w-line); border-radius: 30px; box-shadow: 0 7px 0 var(--hmv-edge-shadow); animation: hmv-rise 0.6s var(--m2-ease) backwards; }
+.rc[data-theme="glass"] h2 { font-weight: 900; letter-spacing: -0.03em; }
+[data-theme="glass"] .rc-swap { color: var(--hmv-fg); }
+[data-theme="glass"] .rc-demo { border: 2px dashed var(--hmv-edge); background: transparent; color: var(--hmv-fg); font-weight: 700; }
+[data-theme="glass"] .rc-steps li { grid-template-columns: 40px minmax(0, 1fr); align-items: center; padding: 6px 0; }
+[data-theme="glass"] .rc-steps li > span:first-child { display: grid; place-items: center; width: 28px; height: 28px; border: var(--w-line); border-radius: 10px; background: var(--w-sun); font-family: var(--hmv-font-round); font-size: 14px; font-weight: 900; color: #201c30; transform: rotate(-4deg); }
+[data-theme="glass"] .rc-steps li:nth-child(2) > span:first-child { background: #dcefff; transform: rotate(4deg); }
+[data-theme="glass"] .rc-steps li:nth-child(3) > span:first-child { background: #d8f3e5; }
+[data-theme="glass"] .rc-field { border: 2px solid var(--hmv-input); border-radius: 18px; background: var(--hmv-bg); }
+[data-theme="glass"] .rc-label { font-weight: 800; }
+[data-theme="glass"] .rc-note { border-radius: 16px; font-weight: 600; }
+[data-theme="glass"] .rc-must { border-top: 2px dashed var(--hmv-dash); }
+[data-theme="glass"] .rc-must b { font-weight: 800; }
+[data-theme="glass"] .rc-agree input { accent-color: var(--hmv-coral-strong); }
+[data-theme="glass"] .rc-end { border-top: 2px dashed var(--hmv-dash); }
+[data-theme="glass"] .rc-end a { font-weight: 700; color: var(--hmv-fg); }
+[data-theme="glass"] .rc-end b { font-weight: 800; }
+
+/* ---------- 等待动画：描边的空心字母，珊瑚色的水 ---------- */
+[data-theme="glass"] .op-wait { font-weight: 600; }
+[data-theme="glass"] .op-time { font-family: var(--hmv-font-round); font-size: 1.15em; font-weight: 900; }
+[data-theme="glass"] .lq { margin: 92px auto 34px; }
+[data-theme="glass"] .lq-wall { stroke: var(--hmv-edge); }
+[data-theme="glass"] .lq-void { stroke: color-mix(in srgb, var(--hmv-coral-soft) 45%, var(--hmv-card)); }
+[data-theme="glass"] .lq-drop { display: block; stroke: var(--hmv-edge-shadow); }
+[data-theme="glass"] .lq-soft { display: none; }
+[data-theme="glass"] .lq-shine { display: block; opacity: 0.85; }
+html.hmv-dark [data-theme="glass"] .lq-shine { opacity: 0.4; }
+[data-theme="glass"] .lq[data-mood="full"] { animation: w-cheer 0.9s 0.9s var(--m2-ease); }
+@keyframes w-cheer { 30% { transform: translateY(-10px) scale(1.03, 1.06); } 55% { transform: translateY(2px) scale(1.03, 0.95); } 78% { transform: translateY(-3px); } }
+
+/* 小票人 */
+[data-theme="glass"] .lq-hopper { display: block; bottom: calc(100% - 1.6%); width: 12.5%; min-width: 40px; margin-left: 0; translate: -50% 0; pointer-events: none; transition: left 0.52s cubic-bezier(0.4, 0, 0.5, 1); }
+.lq-hopper svg { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 50% 92%; }
+.lq-hopper :is(path, circle) { stroke-linecap: round; stroke-linejoin: round; }
+.lq-body { fill: var(--w-sun); stroke: var(--hmv-edge); stroke-width: 2.6; }
+.lq-legs path, .lq-arm { fill: none; stroke: var(--hmv-edge); stroke-width: 3; }
+.lq-face { fill: #201c30; }
+.lq-face path { fill: none; stroke: #201c30; stroke-width: 2.4; }
+.lq-cheek { fill: none; stroke: var(--w-coral); stroke-width: 4.5; }
+.lq-crown { fill: var(--w-coral); stroke: var(--hmv-edge); stroke-width: 2; }
+.lq-zzz path { fill: none; stroke: var(--hmv-muted-fg); stroke-width: 2.4; }
+.lq-face circle { transform-box: fill-box; transform-origin: 50%; animation: w-wink 3.4s linear infinite; }
+@keyframes w-wink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+.lq-hopper[data-pose="hop"] svg { animation: w-hop 1.5s cubic-bezier(0.3, 0, 0.4, 1); }
+@keyframes w-hop {
+  0% { transform: scale(1.08, 0.86); } 8% { transform: translateY(-20%) scale(0.94, 1.08); } 20% { transform: translateY(-62%) rotate(-7deg); }
+  34% { transform: translateY(0) scale(1.18, 0.76); } 44% { transform: translateY(-9%) scale(0.96, 1.05); } 54%, 100% { transform: none; }
+}
+.lq-hopper[data-pose="nap"] svg { animation: w-nap 2.8s ease-in-out infinite alternate; }
+@keyframes w-nap { from { transform: scale(1.03, 0.96); } to { transform: scale(0.99, 1.02) rotate(3deg); } }
+.lq-zzz path { animation: w-zzz 2.8s ease-in-out infinite; }
+.lq-zzz path:last-child { animation-delay: 0.7s; }
+@keyframes w-zzz { 0% { opacity: 0; transform: translate(-5px, 6px); } 45% { opacity: 1; } 100% { opacity: 0; transform: translate(5px, -7px); } }
+.lq-hopper[data-pose="wave"] .lq-arm-r { transform-origin: 52px 38px; animation: w-wave 0.5s ease-in-out infinite alternate; }
+@keyframes w-wave { from { transform: rotate(-50deg); } to { transform: rotate(-108deg); } }
+.lq-hopper[data-pose="party"] svg { animation: w-party 0.85s cubic-bezier(0.3, 0, 0.5, 1) infinite; }
+.lq-hopper[data-pose="party"] .lq-arm { transform-origin: 12px 38px; transform: rotate(72deg); }
+.lq-hopper[data-pose="party"] .lq-arm-r { transform-origin: 52px 38px; transform: rotate(-72deg); }
+@keyframes w-party { 0%, 100% { transform: scale(1.14, 0.82); } 35% { transform: translateY(-46%) scale(0.95, 1.07) rotate(5deg); } 70% { transform: translateY(0) scale(1.1, 0.86); } }
+
+/* 三步：斜着的方块，正在办的那块在跳，后面的虚线往前跑 */
+[data-theme="glass"] .op-steps li { gap: 12px; font-weight: 700; }
+[data-theme="glass"] .op-steps li[data-at="now"] { font-weight: 800; }
+[data-theme="glass"] .op-steps i { width: 46px; height: 46px; border: 2px solid var(--hmv-dash); border-radius: 16px; background: var(--hmv-card); font-style: normal; transform: rotate(-4deg); }
+[data-theme="glass"] .op-steps li:nth-child(2) > i { transform: rotate(4deg); }
+[data-theme="glass"] .op-steps i > b { display: block; font-family: var(--hmv-font-round); font-size: 19px; font-weight: 900; color: var(--xp-faint); }
+[data-theme="glass"] .op-steps li[data-at] > i { border-color: var(--hmv-edge); box-shadow: 0 4px 0 var(--hmv-edge-shadow); }
+[data-theme="glass"] .op-steps li[data-at="done"] > i { background: var(--w-mint); }
+[data-theme="glass"] .op-steps li[data-at="now"] > i { background: var(--w-sun); animation: w-step 1.3s var(--m2-ease) infinite; }
+[data-theme="glass"] .op-steps li[data-at="now"] > i > b { color: #201c30; }
+[data-theme="glass"] .op-steps li[data-at="now"] > i:is(::before, ::after), [data-theme="glass"] .op-steps li[data-at="now"] > i::before { content: none; }
+[data-theme="glass"] .op-steps li[data-at="now"] > i::after { content: none; }
+@keyframes w-step { 0%, 60%, 100% { transform: rotate(4deg); } 18% { transform: translateY(-9px) rotate(-5deg) scale(1.05); } 34% { transform: translateY(1px) rotate(3deg) scale(1.08, 0.92); } 46% { transform: translateY(-2px) rotate(4deg); } }
+[data-theme="glass"] .op-steps svg { width: 24px; height: 24px; }
+[data-theme="glass"] .op-steps path { stroke: #201c30; stroke-width: 1.6; }
+[data-theme="glass"] .op-steps li:not(:last-child)::before, [data-theme="glass"] .op-steps li[data-at="now"]:not(:last-child)::after { top: 22px; left: calc(50% + 34px); width: calc(100% - 68px); height: 4px; border-radius: 0; background: linear-gradient(90deg, var(--hmv-dash) 60%, transparent 0) 0 0 / 14px 100%; animation: none; }
+[data-theme="glass"] .op-steps li[data-at="done"]:not(:last-child)::before { background: linear-gradient(90deg, var(--hmv-edge) 60%, transparent 0) 0 0 / 14px 100%; }
+[data-theme="glass"] .op-steps li[data-at="now"]:not(:last-child)::after { background: linear-gradient(90deg, var(--hmv-coral) 60%, transparent 0) 0 0 / 14px 100%; animation: w-dash 0.6s linear infinite; }
+@keyframes w-dash { to { background-position: 14px 0; } }
+[data-theme="glass"] .op-steps[data-still] li[data-at="now"] > i { animation: none; }
+/* 轮换的一句话：小票人说的 */
+[data-theme="glass"] .op-steps li[data-at="now"]:not(:last-child)::before { content: none; }
+[data-theme="glass"] .op-lines { position: relative; align-items: center; width: fit-content; max-width: 100%; margin: 26px auto 0; padding: 10px 20px; border-radius: 22px; background: var(--hmv-secondary); font-size: 14px; font-weight: 600; color: var(--hmv-fg); }
+
+/* 订单页里的小号 */
+[data-theme="glass"] .op-box { border: var(--w-line); border-radius: 22px !important; background: var(--hmv-card) !important; }
+[data-theme="glass"] .op-box .lq { max-width: 280px; margin: 62px auto 24px; }
+[data-theme="glass"] .op-box .op-steps i { width: 38px; height: 38px; border-radius: 13px; }
+[data-theme="glass"] .op-box .op-steps i > b { font-size: 16px; }
+[data-theme="glass"] .op-box .op-steps li:not(:last-child)::before, [data-theme="glass"] .op-box .op-steps li[data-at="now"]:not(:last-child)::after { top: 18px; left: calc(50% + 26px); width: calc(100% - 52px); }
+
+/* ---------- 首页：只发兑换码的店 ---------- */
+.hmv-hero-say { margin-top: 18px; max-width: 30em; font-size: 16.5px; font-weight: 600; line-height: 1.7; color: var(--hmv-muted-fg); }
+.hmv-hero-say p:first-child { color: var(--hmv-fg); }
+.hmv-auto-head h2 > span { display: inline-block; margin-left: 0.3em; vertical-align: 0.05em; }
+.hmv-auto-head h2 > span svg { width: 0.72em; height: 0.72em; fill: var(--hmv-sun); stroke: var(--hmv-edge); stroke-width: 2; stroke-linejoin: round; overflow: visible; }
+.hmv-support-icon[data-ic]::before { margin: 0; width: 22px; height: 22px; }
+
+@media (min-width: 900px) {
+  .rc[data-theme="glass"] .rc-intro { padding: 30px 0 18px; }
+  [data-theme="glass"] .rc-how { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 26px; }
+  [data-theme="glass"] .rc-panel { border-radius: 34px; }
+  .hmv-hero[data-redeem] { align-items: center; }
+  .hmv-hero[data-redeem] .rc-stage { --ww: 500px; --cw: 410px; --ch: 230px; --ct: 74px; height: calc(var(--ct) + var(--ch) + 26px); }
+  .hmv-hero[data-redeem] .rc-under > p:first-of-type { display: none; } /* 左边已经写了 */
+}
+@media (min-width: 900px) and (max-height: 860px) {
+  .rc[data-theme="glass"] .rc-intro { padding: 14px 0 12px; }
+  .rc[data-theme="glass"] .rc-intro h1 { font-size: 46px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="glass"] :is(.rw-letter, .rc-card, .rc-panel, .rc-title path, .rc-state i, .lq, .lq-hopper svg, .lq-hopper :is(path, circle), .op-steps i, .op-steps li::after) { animation: none !important; }
+  [data-theme="glass"] :is(.lq-hopper, .rc-card) { transition: none; }
+}
+
+@media (max-width: 899px) {
+  .hmv-hero-say p + p { display: none; } /* 卡下面有同一句 */
+  .rc[data-theme="glass"] .xp-topnav.hmv-header { height: 64px; }
+  .rc[data-theme="glass"] .xp-topnav.hmv-header > div { width: calc(100% - 32px); gap: 12px; }
+}
+[data-ic-end="right"].rc-btn::after { margin-inline-start: 0.4em; }
+
+/* ============================================================
+   查订单、活动、帮助、我的、付款、购物车、合作中心
+   ============================================================ */
+/* 页名：底下一道黄色波浪，和首页那句同一笔 */
+.ui-shell[data-theme="glass"] .ag > h1 { position: relative; width: fit-content; }
+.ui-shell[data-theme="glass"] .ag > h1::after { content: ""; position: absolute; left: 0; right: -4px; bottom: -0.2em; z-index: -1; height: 0.24em; background: var(--hmv-sun); -webkit-mask: var(--w-wave) center / 100% 100% no-repeat; mask: var(--w-wave) center / 100% 100% no-repeat; }
+.ui-shell[data-theme="glass"] { --w-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M4 13C40 5 80 4 120 8s58 6 76 2' fill='none' stroke='%23000' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.ui-shell[data-theme="glass"] .ag { position: relative; z-index: 0; }
+.ui-shell[data-theme="glass"] .ag-orders > h1 { margin-inline: auto; }
+.ui-shell[data-theme="glass"] .ag > h1 + p { margin-top: 20px; font-size: 16px; font-weight: 600; }
+.ui-shell[data-theme="glass"] .ag > :not(h1, p) { animation: hmv-rise 0.55s var(--m2-ease) backwards; }
+.ui-shell[data-theme="glass"] .ag > button:first-child { width: fit-content; margin-top: 8px; font-weight: 700; }
+
+/* 白卡：一圈描边加硬影 */
+.ui-shell[data-theme="glass"] :is(.ag-orders div[class*="rounded-[28px]"], .ag-orders div[class*="rounded-[26px]"], .ag-pay div[class*="rounded-[28px]"], .ag-news > .space-y-4 > button, .ag-help > button.mt-4) {
+  border: var(--w-line) !important; border-radius: 26px !important; background: var(--hmv-card) !important; box-shadow: var(--w-drop) !important;
+}
+.ui-shell[data-theme="glass"] :is(.ag-news > .space-y-4 > button, .ag-help > button.mt-4) { transition: transform 0.24s var(--vip-spring), box-shadow 0.24s var(--vip-spring) !important; }
+@media (hover: hover) {
+  .ui-shell[data-theme="glass"] :is(.ag-news > .space-y-4 > button, .ag-help > button.mt-4):hover { transform: translateY(-3px); box-shadow: 0 8px 0 var(--hmv-edge-shadow) !important; }
+}
+.ui-shell[data-theme="glass"] :is(.ag-news > .space-y-4 > button, .ag-help > button.mt-4):active { transform: translateY(3px) !important; box-shadow: 0 2px 0 var(--hmv-edge-shadow) !important; }
+
+/* 查订单 */
+.ui-shell[data-theme="glass"] .ag-joined { display: grid; gap: 10px; }
+.ui-shell[data-theme="glass"] .ag-joined label input:is(input) { margin: 0; border-radius: 18px !important; }
+.ui-shell[data-theme="glass"] .ag-orders ol.grid > li > span:nth-last-child(n) { letter-spacing: 0; }
+.ui-shell[data-theme="glass"] .ag-orders ol.grid > li > span[class*="h-[22px]"] { width: 30px; height: 30px; border: var(--w-line) !important; border-radius: 11px; font-size: 14px; font-weight: 900; box-shadow: 0 3px 0 var(--hmv-edge-shadow); transform: rotate(-4deg); }
+.ui-shell[data-theme="glass"] .ag-orders ol.grid > li:nth-child(even) > span[class*="h-[22px]"] { transform: rotate(4deg); }
+.ui-shell[data-theme="glass"] .ag-orders ol.grid > li > span[class*="bg-black"][class*="rounded-full"] { background: var(--w-mint) !important; color: #201c30 !important; }
+.ui-shell[data-theme="glass"] .ag-orders ol.grid > li > span[class*="bg-[#fff8df]"] { background: var(--w-sun) !important; color: #201c30 !important; }
+.ui-shell[data-theme="glass"] .ag-orders ol.grid > li > span[class*="border-[#cfd8e6]"] { border-color: var(--hmv-dash) !important; background: var(--hmv-card) !important; box-shadow: none; }
+.ui-shell[data-theme="glass"] .ag-orders ol.grid > li > span[class*="h-[2px]"] { top: 14px; left: calc(50% + 22px); right: calc(-50% + 22px); height: 3px; background: linear-gradient(90deg, var(--hmv-dash) 60%, transparent 0) 0 0 / 11px 100% !important; }
+.ui-shell[data-theme="glass"] .ag-orders ol.grid > li > span[class*="h-[2px]"][class*="bg-black"] { background: linear-gradient(90deg, var(--hmv-edge) 60%, transparent 0) 0 0 / 11px 100% !important; }
+.ui-shell[data-theme="glass"] .ag-orders ol.grid > li > span.font-display { margin-top: 10px; font-size: 12px; color: var(--hmv-fg); }
+.ui-shell[data-theme="glass"] .ag-orders ol.grid > li > time { margin-top: 5px; font-size: 11px; color: var(--hmv-muted-fg); }
+
+/* 活动 */
+.ui-shell[data-theme="glass"] .ag-pic { background: var(--hmv-butter); color: var(--hmv-fg); font-weight: 900; border-bottom: var(--w-line); }
+.ui-shell[data-theme="glass"] .ag-news > .space-y-4 > :nth-child(4n + 2) .ag-pic { background: var(--hmv-sky); color: var(--hmv-fg); }
+.ui-shell[data-theme="glass"] .ag-news > .space-y-4 > :nth-child(4n + 3) .ag-pic { background: var(--hmv-mint); color: var(--hmv-fg); }
+.ui-shell[data-theme="glass"] .ag-news > .space-y-4 > :nth-child(4n + 4) .ag-pic { background: var(--hmv-lilac); color: var(--hmv-fg); }
+.ui-shell[data-theme="glass"] .ag-read :is(p, li) { font-size: 16px; line-height: 1.8; }
+
+/* 分类：选中的是深色 */
+.ui-shell[data-theme="glass"] .ag-help > .no-scrollbar > button { padding: 8px 18px; border: 2px solid var(--hmv-border) !important; background: var(--hmv-card) !important; color: var(--hmv-fg) !important; font-weight: 700; }
+.ui-shell[data-theme="glass"] .ag-help > .no-scrollbar > button[style*="--xp-btn-bg"] { border-color: var(--hmv-fg) !important; background: var(--hmv-fg) !important; color: var(--hmv-bg) !important; }
+.ui-shell[data-theme="glass"] .ag-help > .no-scrollbar > button:hover { border-color: var(--hmv-edge) !important; }
+.ui-shell[data-theme="glass"] .ag-help > .space-y-3 { background: var(--hmv-card); border-radius: 26px; }
+.ui-shell[data-theme="glass"] .ag-help > .space-y-3 > button:hover b, .ui-shell[data-theme="glass"] .ag-help > .space-y-3 > button:hover .font-display { color: var(--hmv-coral-text); }
+.ui-shell[data-theme="glass"] .ag-help > button.mt-4 span[class*="border-[#06263f]"] { padding: 9px 18px; box-shadow: 0 4px 0 var(--hmv-coral-shade) !important; }
+
+/* 我的 */
+/* 几行并成一张卡（页脚也在同一个容器里，所以描边画在行上） */
+.ui-shell[data-theme="glass"] .ag-me > .space-y-3 > :is(button, div)[class*="rounded-[22px]"] { border: solid var(--hmv-edge) !important; border-width: 0 2px !important; }
+.ui-shell[data-theme="glass"] .ag-me > .space-y-3 > [class*="rounded-[22px]"]:first-child { border-top-width: 2px !important; border-radius: 26px 26px 0 0 !important; }
+.ui-shell[data-theme="glass"] .ag-me > .space-y-3 > [class*="rounded-[22px]"]:not(:has(+ [class*="rounded-[22px]"])) { border-bottom-width: 2px !important; border-radius: 0 0 26px 26px !important; box-shadow: var(--w-drop) !important; }
+.ui-shell[data-theme="glass"] .ag-me > .space-y-3 > button:hover { background: var(--hmv-secondary) !important; }
+.ui-shell[data-theme="glass"] .ag-me .flex-wrap > :is(a, span)[class*="rounded-full"] { border: 2px solid var(--hmv-border) !important; background: var(--hmv-bg) !important; color: var(--hmv-fg) !important; font-weight: 700; }
+.ui-shell[data-theme="glass"] .ag-me .flex-wrap > a[class*="rounded-full"]:hover { border-color: var(--hmv-edge) !important; }
+
+/* 分段选项：奶油色的槽，选中的一格是描边的白块 */
+.ui-shell[data-theme="glass"] button[style*="0.45"][style*="surface-3"] { border: var(--w-line) !important; background: var(--hmv-card) !important; box-shadow: 0 3px 0 var(--hmv-edge-shadow) !important; }
+
+/* 弹窗：付款、购物车 */
+.ui-shell[data-theme="glass"] .xp-sheet.xp-sheet { border: var(--w-line) !important; background: var(--hmv-card) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 7px 0 var(--hmv-edge-shadow), 0 30px 70px rgba(32, 28, 48, 0.3) !important; animation: w-pop 0.42s var(--m2-spring) backwards; }
+.ui-shell[data-theme="glass"] [role="dialog"][class*="fixed"][class*="bg-black/"] { background: rgba(32, 28, 48, 0.55); }
+.ui-shell[data-theme="glass"] [role="dialog"][class*="fixed"] > div[class*="rounded-[28px]"]:not(.xp-sheet) { border: var(--w-line) !important; background: var(--hmv-card) !important; box-shadow: 0 7px 0 var(--hmv-edge-shadow), 0 30px 70px rgba(32, 28, 48, 0.3) !important; animation: w-pop 0.42s var(--m2-spring) backwards; }
+@keyframes w-pop { from { opacity: 0; transform: translateY(26px) scale(0.94); } }
+
+/* 合作中心：跟着店走 */
+.ui-shell[data-theme="glass"] .adm-partner {
+  --xp-bg: var(--hmv-bg); --xp-surface: var(--hmv-card); --xp-surface-2: var(--hmv-secondary); --xp-surface-3: var(--hmv-secondary); --xp-inset: var(--hmv-secondary); --xp-text: var(--hmv-fg); --xp-dim: var(--hmv-muted-fg); --xp-faint: var(--hmv-muted-fg);
+  --xp-border: var(--hmv-border); --xp-border-strong: var(--hmv-edge); --xp-card-shadow: none; --xp-matte-bg: var(--hmv-card);
+}
+.ui-shell[data-theme="glass"] .adm-partner :is(div, section)[class*="bg-white"]:is([class*="rounded-[20px]"], [class*="rounded-[22px]"], [class*="rounded-[24px]"], [class*="rounded-[26px]"], [class*="rounded-[28px]"]) { border: var(--w-line) !important; box-shadow: var(--w-drop) !important; }
+
+/* 确认收货的链接页、条款页 */
+main.ui-shell[data-theme="glass"] > :is(section, div) { border: var(--w-line); border-radius: 30px; background: var(--hmv-card); box-shadow: 0 7px 0 var(--hmv-edge-shadow); }
+
+.hmv-auto { padding-top: 44px; }
+.hmv-redeem-box ~ .hmv-wallet { padding-top: 48px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-shell[data-theme="glass"] :is(.ag > *, .xp-sheet, [role="dialog"] > div) { animation: none !important; }
+}
+
+/* 写死的颜色：小字用得清楚的那一档 */
+.ui-shell[data-theme="glass"] [style*="color: var(--xp-gold-hi)"] { color: var(--hmv-coral-text) !important; }
+.ui-shell[data-theme="glass"] .ag :is([class*="text-[#6b7690]"], button[style*="color: rgb(107, 118, 144)"]) { color: var(--hmv-muted-fg) !important; }
+.ui-shell[data-theme="glass"] .ag .xp-lang-toggle { background: var(--hmv-secondary); }
+.ui-shell[data-theme="glass"] .ag .xp-lang-toggle button[data-on="true"] { background: var(--hmv-fg); color: var(--hmv-bg); box-shadow: none; }
+.hmv-redeem-box input { font-family: var(--hmv-font-round); font-weight: 700; letter-spacing: 0.02em; }
+@media (max-width: 640px) { .hmv-redeem-box form > * { flex: 1 1 100%; } }
+
+/* 进场动画放完要松手：留着 transform 的话，里面 position: fixed 的付款条会贴在页尾，不贴屏幕底 */
+.ui-shell[data-theme="glass"] .xp-page { animation-fill-mode: backwards; }
+
+/* 文章：描边的纸 */
+.ui-shell[data-theme="glass"] .ag > [class*="rounded-[28px]"][class*="bg-white"] { border: var(--w-line) !important; background: var(--hmv-card) !important; box-shadow: var(--w-drop); }
+
+/* 合作中心：切换和两个入口 */
+.ui-shell[data-theme="glass"] .adm-partner > div[role="tablist"][class*="rounded-[20px]"] { padding: 5px; border: 0 !important; border-radius: 999px; background: var(--hmv-secondary) !important; box-shadow: none !important; }
+.ui-shell[data-theme="glass"] .adm-partner > [role="tablist"] > [role="tab"] { border: 2px solid transparent !important; border-radius: 999px; background: transparent !important; color: var(--hmv-muted-fg) !important; box-shadow: none !important; }
+.ui-shell[data-theme="glass"] .adm-partner > [role="tablist"] > [role="tab"][aria-selected="true"] { border-color: var(--hmv-edge) !important; background: var(--hmv-card) !important; color: var(--hmv-fg) !important; box-shadow: 0 3px 0 var(--hmv-edge-shadow) !important; }
+.ui-shell[data-theme="glass"] .adm-partner > .space-y-3 > button[class*="rounded-[26px]"] { border: var(--w-line) !important; box-shadow: var(--w-drop) !important; }
+.ui-shell[data-theme="glass"] .adm-partner div[class*="bg-black"][class*="rounded-[2"] { border: var(--w-line) !important; background: #201c30 !important; }
+html.hmv-dark .ui-shell[data-theme="glass"] .adm-partner div[class*="bg-black"][class*="rounded-[2"] { background: #2a2540 !important; }
+.ui-shell[data-theme="glass"] .adm-partner div[class*="bg-black"][class*="rounded-[2"] input { background: rgba(255, 255, 255, 0.1) !important; border-color: rgba(255, 255, 255, 0.3) !important; color: #ffffff !important; }
+.ui-shell[data-theme="glass"] .adm-partner div[class*="bg-black"][class*="rounded-[2"] input::placeholder { color: rgba(255, 255, 255, 0.6) !important; }
+/* 合作后台里面的分页签 */
+.ui-shell[data-theme="glass"] .adm-partner [role="tablist"]:is([class*="grid-cols-3"], [class*="grid-cols-6"]) > [role="tab"] { border-radius: 12px; color: var(--hmv-muted-fg); }
+.ui-shell[data-theme="glass"] .adm-partner [role="tablist"]:is([class*="grid-cols-3"], [class*="grid-cols-6"]) > [role="tab"][aria-selected="true"] { background: var(--hmv-fg) !important; color: var(--hmv-bg) !important; box-shadow: none !important; }
+.ui-shell[data-theme="glass"] .adm-partner [role="tablist"]:is([class*="grid-cols-3"], [class*="grid-cols-6"]) > [role="tab"]:not([aria-selected="true"]):hover { background: var(--hmv-secondary); color: var(--hmv-fg); }
+
+/* 弹窗在手机上也居中 */
+.ui-shell[data-theme="glass"] [role="dialog"][class*="fixed"][class*="items-end"] { align-items: center; }
+.ui-shell[data-theme="glass"] [role="dialog"] a[style*="--xp-blue"], .ui-shell[data-theme="glass"] [role="dialog"] a[style*="rgb(11, 95, 165)"] { color: var(--hmv-coral-text) !important; }
+.ui-shell[data-theme="glass"] .adm-partner p[class*="bg-[#e8f3ff]"] { border-color: transparent; color: var(--hmv-fg) !important; }

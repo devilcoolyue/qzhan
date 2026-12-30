@@ -48,8 +48,8 @@ export function AgentPermPortal({ secretKey }: { secretKey: string }) {
         <p className="mt-0.5 text-[11.5px] text-[#6b7690]">{tz("分成比例和级别无关。保证金只收 USDT 或对公转账，到账后由平台记账。")}</p>
         <div className="mt-3 space-y-1.5">
           {d.perms.map((p) => (
-            <div key={p.key} className="flex flex-wrap items-start gap-2 text-[12.5px]">
-              <span className={p.allowed ? "font-black text-[#15803d]" : "font-black text-[#98a2b8]"}>{p.allowed ? "✓" : "✗"}</span>
+            <div key={p.key} className="grid grid-cols-[14px_minmax(0,1fr)] items-start gap-x-2 text-[12.5px] [&>:nth-child(n+3)]:col-start-2">
+              <span className={p.allowed ? "font-black text-[#15803d]" : "font-black text-[#98a2b8]"}>{p.allowed ? "✓" : "×"}</span>
               <span className={p.allowed ? "text-black" : "text-[#98a2b8]"}>{p.label}</span>
               {p.allowed && p.rule.dailyCap ? <span className="text-[11.5px] text-[#6b7690]">（24 {tz("小时内还能用")} {Math.max(0, p.rule.dailyCap - p.used24h)} / {p.rule.dailyCap} {tz("次")}）</span> : null}
               {!p.allowed && p.why && d.enabled ? <span className="text-[11.5px] text-[#98a2b8]">（{p.why}）</span> : null}

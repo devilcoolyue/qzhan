@@ -12,6 +12,7 @@ import { LEGAL_VERSION } from "./Legal";
 import { SetupFlow } from "./PartnerLogin";
 import { QrImage } from "./Share"; // 商品分享: the promoter link as a QR code (only while share_enabled is on)
 import { readLook, siteName } from "./brand";
+import { HmvBrandMark } from "./HelloSplash";
 
 type PublicInfo = { enabled: boolean; rates: { card_code: number; gpt: number; open_card: number; recharge: number }; rules: { coolingDays: number; attributionDays: number; payoutMinYuan: number; weeklyCapYuan: number }; turnstileSiteKey: string };
 
@@ -142,7 +143,7 @@ function Shell({ children, lang, onLang }: { children: ReactNode; lang: Lang; on
     <div className="adm adm-login min-h-screen" data-look={readLook()}>
       <div className="mx-auto flex min-h-screen w-full max-w-[560px] flex-col px-5 py-10">
         <div className="flex items-center justify-between">
-          <a href="#/" className="adm-brand">{siteName()}</a>
+          <a href="#/" className="adm-brand"><HmvBrandMark />{siteName()}</a>
           <LangSwitch lang={lang} onLang={onLang} />
         </div>
         {children}

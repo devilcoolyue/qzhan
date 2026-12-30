@@ -24,8 +24,8 @@ import { LotteryOrdersHint, LotteryOrderTag, LotteryPage, lotteryRoute } from ".
 import { THEMES, ThemeOptionButton, normalizeThemeId, type ThemeId } from "./themes";
 import { useGlassEdge } from "./glassEdge";
 import { RedeemPage, redeemHome, redeemRoute } from "./Redeem"; // 兑换码 (2026-12-29)
-import { GlassHome, ProductArt, TwoTone, type HomeProduct } from "./GlassHome"; // Hello My VIP 风格首页与 3D 会员卡
-import { HelloSplash, HmvBrandMark, useHmvDarkMode } from "./HelloSplash";
+import { GlassHome, ProductArt, TwoTone, type HomeProduct } from "./GlassHome"; // 暖彩会员卡：首页
+import { HelloSplash, HmvBrandMark, HmvDarkToggle, useHmvDarkMode } from "./HelloSplash";
 import { HmvProductDetail } from "./HmvProductDetail";
 import { GPT_ACTIVE_STAGES, GptOrderActions, GptProgress } from "./GptOrderActions";
 import { apiDoc, defaultLogo, isHostedShop, isPageTemplate, pageTheme, shopTemplate, siteHost, siteName, siteOrigin } from "./brand"; // 去品牌化 (B 端清单第 1 步)
@@ -546,21 +546,6 @@ function hasAdminSession(): boolean {
 // the store, the sections, search and the cart, instead of the phone's bottom navigation.
 type DesktopNavKey = Section | "help";
 const TOPNAV_ICON: Partial<Record<DesktopNavKey, string>> = { shop: "home", orders: "order", card: "card", activities: "spark", help: "book", me: "user" };
-function HmvDarkToggle({ dark, onToggle, label }: { dark: boolean; onToggle: () => void; label: string }) {
-  return (
-    <button type="button" onClick={onToggle} aria-label={label} title={label} className="hmv-theme-btn">
-      {dark ? (
-        <svg key="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-17.07 7.07 1.41-1.41M17.66 6.34l1.41-1.41" />
-        </svg>
-      ) : (
-        <svg key="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
-        </svg>
-      )}
-    </button>
-  );
-}
 
 function DesktopTopNav({ storeName, logoUrl, hasCustomLogo, section, helpOpen, t, search, cartCount, onSearch, onNavigate, onCart, lang, onLang, hmv, dark, onToggleDark, darkLabel }: {
   storeName: string; logoUrl: string; hasCustomLogo?: boolean; section: Section; helpOpen: boolean; t: (k: string, fallback: string) => string;
@@ -591,7 +576,7 @@ function DesktopTopNav({ storeName, logoUrl, hasCustomLogo, section, helpOpen, t
       <header className="xp-topnav hmv-header" aria-label={tz("主导航")}>
         <div className="mx-auto flex h-full w-full items-center gap-6">
           <button type="button" onClick={() => onNavigate("shop")} className="hmv-brand flex-none" aria-label={storeName}>
-            {hasCustomLogo ? <img src={logoUrl} alt="" className="hmv-brand-logo" /> : <HmvBrandMark />}
+            {hasCustomLogo ? <img src={logoUrl} alt="" className="hmv-brand-logo" /> : <HmvBrandMark name={storeName} />}
             <span className="max-w-[220px] truncate">{storeName}</span>
           </button>
           <nav ref={navRef} className="hmv-nav-group">
@@ -1256,7 +1241,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
   const [agChildSecret, setAgChildSecret] = useState("");
   const [agSavingChildId, setAgSavingChildId] = useState<number | null>(null);
   const [agCopiedChildId, setAgCopiedChildId] = useState<number | null>(null);
-  const [agBrand, setAgBrand] = useState({ storeName: "", contact: "", color: "#c9a227", logoUrl: "", twitter: "", qq: "", email: "", theme: "blackgold" as ThemeId });
+  const [agBrand, setAgBrand] = useState({ storeName: "", contact: "", color: "#c9a227", logoUrl: "", twitter: "", qq: "", email: "", theme: "" as ThemeId | "" });
   const [agLogoUploading, setAgLogoUploading] = useState(false);
   const [agLogoMsg, setAgLogoMsg] = useState("");
   const [agBrandMsg, setAgBrandMsg] = useState("");
@@ -3067,9 +3052,10 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
 
   const hmvDark = useHmvDarkMode();
   const inAgentPortal = showAgent && agentView === "portal";
-  const effectiveTheme: ThemeId = inAgentPortal ? agBrand.theme : agentBranding ? normalizeThemeId(agentBranding.theme) : siteTheme;
+  // 合作后台跟着店的样式；只有在「品牌设置」里才换成合作伙伴自己选的主题，当预览看
+  const effectiveTheme: ThemeId = inAgentPortal ? (agentTab === "branding" && agBrand.theme) || siteTheme : agentBranding ? normalizeThemeId(agentBranding.theme) : siteTheme;
   const shellTheme: string = lite ? liteTemplate : effectiveTheme;
-  // 液态玻璃 / Hello My VIP: its own layout too, not only its colours (GlassHome.tsx, glass.css, hellomy.css); the other looks keep theirs
+  // 暖彩会员卡 (id 还是 glass): its own layout too, not only its colours (GlassHome.tsx, glass.css, hellomy.css, warm.css); the other looks keep theirs
   const glass = shellTheme === "glass";
   /** a step's heading on the product page: 「选择面额。 哪个适合你？」 in this look, a small label with a hint at the right in the others */
   const stepTitle = (head: string, hint: string, glassHint: string) => (glass
@@ -3112,17 +3098,10 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
       {glass && !lite ? (
         <aside className="hmv-announce-bar" aria-label={tz("店铺公告")}>
           <div className="hmv-announce-inner">
-            <span className="hmv-announce-item">
-              <span className="hmv-announce-dot" aria-hidden="true" />
-              {settings["support_hours"]?.trim() ? tf("客服在线 {0}", tz(settings["support_hours"].trim())) : tz("自动发货全天 24 小时可用")}
-            </span>
-            <span className="hmv-announce-item is-extra">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-              {tz("付款后自动发货，进度随时在订单页可查")}
-            </span>
-            <span className="hmv-announce-item is-extra">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
-              {tz("卡密与兑换资料同步发送至收货邮箱")}
+            {settings["support_hours"]?.trim() ? <span className="hmv-announce-item"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>{tf("客服时间 {0}", tz(settings["support_hours"].trim()))}</span> : null}
+            <span className={settings["support_hours"]?.trim() ? "hmv-announce-item is-extra" : "hmv-announce-item"}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" /></svg>
+              {tz("付款后自动办理，进度在订单页随时可查")}
             </span>
           </div>
         </aside>
@@ -5291,7 +5270,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6b7690]">{agentBranding?.storeName || siteName()}</p>
             <h1 className="font-display metal-title mt-1 text-[36px] font-black leading-none">{t("me.title", "我的")}</h1>
             <div className="xp-sheen mt-5 flex items-center gap-4 overflow-hidden rounded-[24px] border p-5" style={{ background: "var(--xp-hero-bg)", borderColor: "rgba(227,199,102,0.32)", boxShadow: "var(--xp-card-shadow)" }}>
-              <img src={agentBranding?.logoUrl || settings.site_logo_url || defaultLogo(shellTheme)} alt={agentBranding?.storeName ? `${agentBranding.storeName} Logo` : `${siteName()} Logo`} className="h-16 w-16 flex-none rounded-full object-cover" style={{ boxShadow: "0 0 0 2px rgba(227,199,102,0.55), 0 10px 24px rgba(0,0,0,0.5)" }} />
+              {glass && !(agentBranding?.logoUrl || settings.site_logo_url) ? <HmvBrandMark name={agentBranding?.storeName || siteName()} className="h-16 w-16 flex-none" /> : <img src={agentBranding?.logoUrl || settings.site_logo_url || defaultLogo(shellTheme)} alt={agentBranding?.storeName ? `${agentBranding.storeName} Logo` : `${siteName()} Logo`} className="h-16 w-16 flex-none rounded-full object-cover" style={{ boxShadow: "0 0 0 2px rgba(227,199,102,0.55), 0 10px 24px rgba(0,0,0,0.5)" }} />}
               <div className="min-w-0">
                 <p className="font-display metal-title truncate text-[23px] font-black leading-tight">{agentBranding?.storeName || siteName()}</p>
                 {/* a hosted shop sells no 虚拟卡 and is the owner's own, not 「平台运营」 */}

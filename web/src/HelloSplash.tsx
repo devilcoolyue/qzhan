@@ -1,5 +1,6 @@
-// Hello My VIP style brand mark, pastel tone mapper, 3D VIP Card, and opening splash animation.
+// 暖彩会员卡样式的几样零件：店铺标志、粉彩色调、3D 会员卡、滚动数字、开场动画、深浅色开关。
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { siteName } from "./brand";
 import { tz } from "./i18n";
 
 export type HmvTone = "mint" | "lilac" | "peach" | "sky" | "leaf" | "butter" | "slate" | "coral";
@@ -16,7 +17,7 @@ const TONE_MATCHERS: [RegExp, HmvTone][] = [
 
 const TONE_CYCLE: HmvTone[] = ["mint", "lilac", "peach", "sky", "leaf", "butter", "coral", "slate"];
 
-/** Deterministic pastel tone for any product name, matching hellomy.vip's palette. */
+/** The same product always gets the same pastel. */
 export function toneForName(name: string, index = 0): HmvTone {
   const matched = TONE_MATCHERS.find(([re]) => re.test(name));
   if (matched) return matched[1];
@@ -25,17 +26,18 @@ export function toneForName(name: string, index = 0): HmvTone {
   return TONE_CYCLE[(hash + index) % TONE_CYCLE.length]!;
 }
 
-/** Playful coral speech-bubble brand emblem with yellow dot (matching hellomy.vip). */
-export function HmvBrandMark({ className = "", initial }: { className?: string; initial?: string }) {
+/** The shop's own mark: a coral voucher with a bite out of each side and a small star, the shop's first letter on it. */
+export function HmvBrandMark({ className = "", name }: { className?: string; name?: string }) {
+  const letter = ([...(name ?? siteName()).trim()][0] ?? "Q").toUpperCase();
+  const ticket = "M11 7H37a5 5 0 0 1 5 5v6.2a5.6 5.6 0 0 0 0 11V35a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5v-5.8a5.6 5.6 0 0 0 0-11V12a5 5 0 0 1 5-5Z";
   return (
     <svg className={`hmv-brand-mark ${className}`} viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M10 4h28a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H22l-9 7v-7h-3a8 8 0 0 1-8-8V12a8 8 0 0 1 8-8Z" fill="var(--hmv-coral, #ff5b3d)" />
-      {initial ? (
-        <text x="21" y="29" textAnchor="middle" fill="#fff" fontSize="19" fontWeight="900" fontFamily="var(--hmv-font-round)">{initial}</text>
-      ) : (
-        <path d="M16 11v20M16 23c0-4.2 2.8-7 6.5-7s6.5 2.8 6.5 7v8" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      )}
-      <circle cx="36" cy="13" r="3.2" fill="var(--hmv-sun, #ffc93e)" />
+      <g transform="rotate(-6 24 24)" stroke="var(--hmv-edge, #201c30)" strokeWidth="2.6" strokeLinejoin="round">
+        <path d={ticket} transform="translate(0 3.4)" fill="var(--hmv-edge-shadow, #201c30)" stroke="var(--hmv-edge-shadow, #201c30)" />
+        <path d={ticket} fill="var(--hmv-coral, #ff5b3d)" />
+        <text x="23.4" y="31.4" textAnchor="middle" fill="#fff" stroke="none" fontSize="21" fontWeight="900" fontFamily="var(--hmv-font-round)">{letter}</text>
+      </g>
+      <path className="hmv-mark-star" d="M39 1.5l2 4.6 4.6 2-4.6 2-2 4.6-2-4.6-4.6-2 4.6-2Z" fill="var(--hmv-sun, #ffc93e)" stroke="var(--hmv-edge, #201c30)" strokeWidth="1.9" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -94,7 +96,7 @@ export function HmvProductGlyph({ name, logo }: { name: string; logo?: string })
 }
 
 /**
- * Interactive 3D-tilting VIP Membership Card (replicated from hellomy.vip `.vip-card`).
+ * A membership card that tilts in 3D under the mouse.
  * Tracks cursor for perspective tilt, parallax logo/watermark shift, moving specular glint,
  * and press-origin radial ripple.
  */
@@ -208,7 +210,7 @@ export function VipCard({
       ) : null}
       <span className="hmv-vip-foot" aria-hidden="true">
         <span>{shopLabel.toUpperCase()}</span>
-        <HmvBrandMark />
+        <HmvBrandMark name={shopLabel} />
       </span>
       {glintKey !== undefined ? <span key={glintKey} className="hmv-card-glint" aria-hidden="true" /> : null}
       {children}
@@ -230,7 +232,7 @@ export function VipCard({
   return <div className="hmv-wallet-link is-static">{cardInner}</div>;
 }
 
-/** Animated rolling odometer digits (replicated from hellomy.vip `.m2-roll`). */
+/** Digits that roll to their number like an odometer. */
 export function RollingNumber({
   value,
   delayMs = 260,
@@ -284,8 +286,7 @@ const SPLASH_ORBS: { tone: HmvTone; label: string }[] = [
 ];
 
 /**
- * Opening splash screen with orbiting pastel tiles, bouncing speech-bubble emblem,
- * brand wordmark reveal, and iris circle wipe-open (runs once per session).
+ * Opening splash: pastel tiles circle in, the shop's mark lands, its name follows, the page opens (once per visit).
  */
 export function HelloSplash({ shopName, enabled }: { shopName: string; enabled: boolean }) {
   const [phase, setPhase] = useState<"off" | "on" | "end">("off");
@@ -338,10 +339,9 @@ export function HelloSplash({ shopName, enabled }: { shopName: string; enabled: 
 
   if (phase === "off") return null;
 
-  const words = shopName.trim().split(/\s+/).filter(Boolean);
-  const displayParts = words.length >= 2 ? words.slice(0, 3) : [...shopName.trim()].length > 4
-    ? [shopName.trim().slice(0, 2), shopName.trim().slice(2)]
-    : [shopName.trim(), "VIP"];
+  // the name in two colours: at the space, or in the middle ("Q" + "站")
+  const whole = shopName.trim(), at = /^\S+\s/.exec(whole)?.[0].length ?? Math.ceil([...whole].length / 2);
+  const displayParts = [[...whole].slice(0, at).join(""), [...whole].slice(at).join("")].filter(Boolean);
 
   return (
     <div
@@ -372,12 +372,11 @@ export function HelloSplash({ shopName, enabled }: { shopName: string; enabled: 
         </div>
         <div className="hmv-hello-lockup">
           <span className="hmv-hello-emblem">
-            <HmvBrandMark />
+            <HmvBrandMark name={shopName} />
           </span>
           <span className="hmv-hello-type">
             {displayParts.map((part, idx) => (
               <b key={idx} style={{ "--w": idx } as CSSProperties}>
-                {idx > 0 ? " " : ""}
                 {part}
               </b>
             ))}
@@ -388,21 +387,18 @@ export function HelloSplash({ shopName, enabled }: { shopName: string; enabled: 
   );
 }
 
-/** Light / Dark mode hook for Hello My VIP storefront look. */
+const DARK_KEY = "hmv-dark";
+const savedDark = () => { try { return localStorage.getItem(DARK_KEY) === "1"; } catch { return false; } };
+/** Before the first paint (main.tsx): the shop's pages that have no switch of their own follow the choice too. */
+export function applyShopDark() { document.documentElement.classList.toggle("hmv-dark", savedDark()); }
+
+/** The shop's light / dark choice, kept on this device. */
 export function useHmvDarkMode() {
-  const [dark, setDark] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("hmv-dark") === "1";
-    } catch {
-      return false;
-    }
-  });
+  const [dark, setDark] = useState<boolean>(savedDark);
 
   useEffect(() => {
     document.documentElement.classList.toggle("hmv-dark", dark);
-    try {
-      localStorage.setItem("hmv-dark", dark ? "1" : "0");
-    } catch { /* ignore */ }
+    try { localStorage.setItem(DARK_KEY, dark ? "1" : "0"); } catch { /* ignore */ }
   }, [dark]);
 
   const toggle = useCallback(() => {
@@ -412,4 +408,20 @@ export function useHmvDarkMode() {
   }, []);
 
   return { dark, toggle, label: dark ? tz("切换到浅色模式") : tz("切换到深色模式") };
+}
+
+export function HmvDarkToggle({ dark, onToggle, label }: { dark: boolean; onToggle: () => void; label: string }) {
+  return (
+    <button type="button" onClick={onToggle} aria-label={label} title={label} className="hmv-theme-btn">
+      {dark ? (
+        <svg key="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-17.07 7.07 1.41-1.41M17.66 6.34l1.41-1.41" />
+        </svg>
+      ) : (
+        <svg key="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
+        </svg>
+      )}
+    </button>
+  );
 }

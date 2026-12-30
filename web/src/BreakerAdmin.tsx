@@ -15,7 +15,7 @@ const LEVEL_HELP = [
   "2 档 停出货：再停发货、看卡密、退款、打款、批发接口；付款回调照常记账，付了钱的单停在「紧急停止中」。",
   "3 档 全站锁定：前台和合作伙伴站出维护页，合作伙伴和批发商全部下线；只留你的后台和付款回调。",
 ];
-const LEVEL_COLOR = ["#34c759", "#ffcc00", "#ff9500", "#ff3b30"];
+const LEVEL_COLOR = ["var(--adm-green)", "var(--adm-orange)", "var(--adm-orange)", "var(--adm-red)"];
 const card = "rounded-[16px] border border-white/10 bg-white/[0.04] p-4";
 const btn = "rounded-[10px] px-3 py-2 text-[13px] font-bold disabled:opacity-40";
 const input = "w-full rounded-[10px] border border-white/15 bg-black/40 px-3 py-2 text-[13px] text-white";
@@ -95,7 +95,7 @@ function BreakerTab({ isOwner }: { isOwner: boolean }) {
 
   return (
     <div className="space-y-4">
-      <div className={card} style={{ borderColor: `${LEVEL_COLOR[d.level]}66` }}>
+      <div className={card} style={{ borderColor: LEVEL_COLOR[d.level] }}>
         <p className="text-[12px] text-white/50">现在的档位</p>
         <p className="mt-1 text-[24px] font-black" style={{ color: LEVEL_COLOR[d.level] }}>{d.levelName}</p>
         <p className="mt-1 text-[12.5px] text-white/60">{LEVEL_HELP[d.level]}</p>

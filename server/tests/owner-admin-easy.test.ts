@@ -105,14 +105,14 @@ describe("短菜单和「更多功能」", () => {
   });
 });
 
-describe("后台版式（液态玻璃，2026-12-30）", () => {
+describe("后台版式（暖色会员卡，2026-12-30）", () => {
   const plain = (f: string) => web(f).replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
 
   test("one floating menu with the first level only; a group's pages are one row under it; what the old side menu held is behind 「我的」", () => {
     const shell = plain("AdminShell.tsx");
     expect(shell).not.toContain("<aside");
     const cut = (from: string, to: string) => { const i = shell.indexOf(from); return shell.slice(i, shell.indexOf(to, i)); };
-    const dock = cut('className="adm-glass adm-dock"', "</nav>");
+    const dock = cut('className="adm-float adm-dock"', "</nav>");
     for (const w of ["groupBadge(g.key)", "dot(moreBadge)", 'go("more")']) expect([w, dock.includes(w)]).toEqual([w, true]);
     expect(dock).not.toContain(".pages.");
     // a page and its sub pages share the row: no third level
@@ -136,7 +136,7 @@ describe("后台版式（液态玻璃，2026-12-30）", () => {
     expect(plain("admin/ui.tsx")).not.toContain("adm-num");
   });
 
-  test("the layout is in its own file, after the glass, and every colour comes from the look's variables", () => {
+  test("the layout is in its own file, after the shop's, and every colour comes from the look's variables", () => {
     const main = web("main.tsx");
     expect(main.indexOf("./glass-admin.css")).toBeGreaterThan(main.indexOf("./glass.css"));
     const css = web("glass-admin.css").replace(/\/\*[\s\S]*?\*\//g, "");

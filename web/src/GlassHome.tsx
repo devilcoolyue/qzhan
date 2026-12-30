@@ -1,7 +1,7 @@
-// Hello My VIP style storefront home (warm cream + plum-ink outlines + coral accents + 3D VIP membership cards + tactile animations).
+// 首页，暖彩会员卡样式：奶油底、墨紫描边、珊瑚红按钮、粉彩 3D 会员卡。没有商品上架、只发兑换码时，右边换成一张能直接填码的兑换卡。
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { HmvBrandMark, HmvProductGlyph, RollingNumber, VipCard, toneForName } from "./HelloSplash";
-import { RedeemStart, buyLink, tidy } from "./Redeem";
+import { RedeemCard, buyLink, redeemSteps, tidy } from "./Redeem";
 import { tf, tz } from "./i18n";
 
 export interface HomeProduct {
@@ -89,7 +89,7 @@ function RedeemStrip({ buy }: { buy: string }) {
     <section className="hmv-redeem-box" aria-labelledby="hmv-redeem-title">
       <div>
         <h2 id="hmv-redeem-title">{tz("已有兑换码？")}</h2>
-        <p>{tz("输入兑换码，系统几分钟内自动完成开通。")}</p>
+        <p>{tz("在这里兑换，几分钟自动开通。")}</p>
         {buy ? (
           <a href={buy} target="_blank" rel="noopener noreferrer" className="rc-link mt-2 inline-block text-[14px]">
             {tz("去购买兑换码")} ↗
@@ -222,12 +222,11 @@ export function GlassHome({
     [products],
   );
 
-  // Featured / Auto-recharge spotlight cards (GPT or top 4 products when not filtered)
+  // 大卡专区：至少两张，而且下面的「挑一张会员卡」里还有别的，不然就是同样几张摆两遍
   const spotlightProducts = useMemo(() => {
-    if (narrowed || products.length < 2) return [];
-    const gpts = products.filter((p) => p.isGpt);
-    if (gpts.length > 0) return gpts.slice(0, 4);
-    return products.slice(0, Math.min(4, products.length));
+    if (narrowed) return [];
+    const gpts = products.filter((p) => p.isGpt), pick = (gpts.length ? gpts : products).slice(0, 4);
+    return pick.length >= 2 && products.length > pick.length ? pick : [];
   }, [narrowed, products]);
 
   // Q&A showcase pairs dynamically backed by real shop products
@@ -238,29 +237,29 @@ export function GlassHome({
     const pairs: { ask: string; reply: string; product?: HomeProduct; fallbackAction?: () => void }[] = [];
     if (p0) {
       pairs.push({
-        ask: tf("{0} 多久能开通发货？", p0.name),
-        reply: p0.isGpt ? tz("付款后自动办理，最快 3–5 分钟到账。") : tz("付款确认后自动发货，邮箱立即可查。"),
+        ask: p0.isGpt ? tf("{0} 多久能开通？", p0.name) : tf("{0} 多久能收到？", p0.name),
+        reply: p0.isGpt ? tz("付款后自动开通，通常 5 分钟左右。") : tz("付款确认后自动发货，在「查订单」里就能看到。"),
         product: p0,
       });
     }
     if (p1 && p1 !== p0) {
       pairs.push({
         ask: tf("{0} 有哪些规格可选？", p1.name),
-        reply: p1.specCount > 1 ? tf("共 {0} 个规格可选，按需挑选即买即用。", p1.specCount) : (p1.line || tz("下单即享自动交付，进度全程可查。")),
+        reply: p1.specCount > 1 ? tf("共 {0} 个规格，点进来慢慢挑。", p1.specCount) : (p1.line || tz("付款后自动办理，进度在订单页看。")),
         product: p1,
       });
     }
     if (p2 && p2 !== p0 && p2 !== p1) {
       pairs.push({
-        ask: tf("{0} 售后怎么联系？", p2.name),
-        reply: tz("订单页随时查进度，遇到问题直接找客服。"),
+        ask: tf("{0} 遇到问题找谁？", p2.name),
+        reply: tz("先看订单页的进度，再联系客服。"),
         product: p2,
       });
     }
     if (pairs.length < 2) {
       pairs.push({
-        ask: tz("付款之后怎么查订单和卡密？"),
-        reply: tz("发到收货邮箱，也能用查单密码随时查看。"),
+        ask: tz("付款之后怎么查订单？"),
+        reply: tz("用邮箱和查单密码就能看到订单。"),
         fallbackAction: onOrders,
       });
     }
@@ -271,35 +270,6 @@ export function GlassHome({
     walletRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  if (redeemHero) {
-    return (
-      <div className="hmv-home">
-        {notice}
-        {!desktop ? (
-          <div className="hmv-mobile-topbar">
-            <span className="hmv-brand">
-              <HmvBrandMark />
-              <span>{shopName}</span>
-            </span>
-            <span className="flex items-center gap-2">
-              {darkToggle}
-              {langToggle}
-            </span>
-          </div>
-        ) : null}
-        <RedeemStart
-          name={shopName}
-          buy={buyLink(settings)}
-          typed={code}
-          onType={setCode}
-          onGo={() => {
-            window.location.hash = `#/redeem/${encodeURIComponent(code.trim())}`;
-          }}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="hmv-home">
       {notice}
@@ -308,7 +278,7 @@ export function GlassHome({
       {!desktop ? (
         <div className="hmv-mobile-topbar">
           <span className="hmv-brand">
-            <HmvBrandMark />
+            <HmvBrandMark name={shopName} />
             <span className="truncate">{shopName}</span>
           </span>
           <span className="flex items-center gap-2">
@@ -318,8 +288,8 @@ export function GlassHome({
         </div>
       ) : null}
 
-      {/* HERO SECTION (Hello My VIP signature layout & animations) */}
-      <section className="hmv-hero" aria-label={shopName}>
+      {/* 大标题；只发兑换码时右边就是兑换卡 */}
+      <section className="hmv-hero" data-redeem={redeemHero || undefined} aria-label={shopName}>
         <div className="hmv-hero-copy hmv-cascade">
           <h1 aria-label={`Hello! ${tz("今天想开哪个会员？")}`}>
             <span
@@ -355,13 +325,20 @@ export function GlassHome({
             {tz("？")}
           </h1>
 
+          {redeemHero ? (
+            <div className="hmv-hero-say">
+              <p>{intro ? tz(intro) : tz("填兑换码，提交 ChatGPT Session，几分钟内自动开通。")}</p>
+              <p>{tz("已经提交过？填同一张码就能看进度。")}</p>
+              {contactLine ? <p>{contactLine}</p> : null}
+            </div>
+          ) : <>
           <button type="button" onClick={scrollToWallet} className="hmv-hero-topup">
             <span>
               <ZapIcon size={17} />
-              {intro ? tz(intro) : (auto ? tz("自动充值专区 · 极速办理") : tf("{0} · 自动发货小店", shopName))}
+              {intro ? tz(intro) : (auto ? tz("选好就付款，几分钟自动开通。") : tz("选好就付款，订单随时可查。"))}
             </span>
             <strong>
-              {auto ? tz("最快 3–5 分钟到账") : tz("选好付款即交付")}
+              {tz("去挑一张")}
               <ArrowUpRightIcon size={17} />
             </strong>
           </button>
@@ -382,7 +359,7 @@ export function GlassHome({
                 {tz("在售商品")} <b><RollingNumber value={total || products.length} /></b> {tz("款")} ·
               </span>
             )}
-            <span>{contactLine || tz("按订单指引办理，进度随时可查")}</span>
+            <span>{contactLine || tz("进度在订单页随时可查")}</span>
           </p>
 
           {/* Pill Search Box */}
@@ -445,10 +422,11 @@ export function GlassHome({
               ))}
             </nav>
           ) : null}
+          </>}
         </div>
 
         {/* Mobile collapsible toggle for Q&A showcase */}
-        {chatPairs.length > 0 ? (
+        {chatPairs.length > 0 && !redeemHero ? (
           <button
             type="button"
             className="hmv-questions-toggle"
@@ -463,8 +441,12 @@ export function GlassHome({
           </button>
         ) : null}
 
+        {redeemHero ? (
+          <RedeemCard name={shopName} buy={buyLink(settings)} typed={code} onType={setCode} onGo={() => { window.location.hash = `#/redeem/${encodeURIComponent(code.trim())}`; }} />
+        ) : null}
+
         {/* Right Hero Interactive Chat Art */}
-        {chatPairs.length > 0 ? (
+        {chatPairs.length > 0 && !redeemHero ? (
           <div className="hmv-hero-art" data-expanded={qaOpen ? "true" : "false"}>
             <span className="hmv-hero-blob" aria-hidden="true" />
             <span className="hmv-hero-blob is-sun" aria-hidden="true" />
@@ -519,7 +501,7 @@ export function GlassHome({
       {banners}
 
       {/* Redeem Strip (when enabled) */}
-      {redeemOn && !narrowed ? <RedeemStrip buy={buyLink(settings)} /> : null}
+      {redeemOn && !narrowed && !redeemHero ? <RedeemStrip buy={buyLink(settings)} /> : null}
 
       {/* SPOTLIGHT / AUTOMATED RECHARGE ZONE */}
       {spotlightProducts.length > 0 ? (
@@ -528,13 +510,13 @@ export function GlassHome({
             <div>
               <span className="hmv-auto-kicker">
                 <ZapIcon size={15} />
-                {auto ? tz("告别手动折腾，全自动极速办理！") : tz("人气精选，下单即刻自动发货！")}
+                {auto ? tz("付款后自动开通，不用等人处理") : tz("付款后自动发货")}
               </span>
               <h2 id="hmv-auto-title">
-                {auto ? tz("自动化充值专区") : tz("热门推荐专区")}
-                <span aria-hidden="true">✦</span>
+                {auto ? tz("自动充值专区") : tz("先看这几样")}
+                <span aria-hidden="true"><SparkIcon /></span>
               </h2>
-              <p>{auto ? tz("支持自动开通与进度实时追踪，选好规格直接下单。") : tz("精选热门会员与数字商品，付款后自动发送至你的邮箱。")}</p>
+              <p>{auto ? tz("选好规格直接下单，办到哪一步，订单页上实时写着。") : tz("选好规格直接下单，付款后在「查订单」里就能看到。")}</p>
             </div>
             <button type="button" onClick={onOrders} className="hmv-order-link">
               {tz("查看我的订单进度")}
@@ -544,13 +526,14 @@ export function GlassHome({
 
           <ul className="hmv-auto-grid">
             {spotlightProducts.map((p, idx) => {
-              const tags = [tz("日常之选"), tz("进阶之选"), tz("人气推荐"), tz("限时精选")];
-              return (
+                            return (
                 <li key={p.key} className="hmv-auto-plan">
-                  <span className="hmv-auto-tag">
-                    <ZapIcon size={12} />
-                    {p.low ? tz("仅剩少量") : tags[idx % tags.length]}
-                  </span>
+                  {p.low || p.isGpt ? (
+                    <span className="hmv-auto-tag">
+                      <ZapIcon size={12} />
+                      {p.low ? tz("仅剩少量") : tz("自动充值")}
+                    </span>
+                  ) : null}
                   <VipCard
                     name={p.name}
                     subtitle={p.specCount > 1 ? tf("{0} 个规格可选", p.specCount) : p.specName}
@@ -563,16 +546,16 @@ export function GlassHome({
                     onClick={() => onOpen(p.specId)}
                   />
                   <div className="hmv-auto-body">
-                    <p className="hmv-auto-detail">{p.line || tz("选好规格付款，系统自动为你交付。")}</p>
+                    <p className="hmv-auto-detail">{p.line || tz("选好规格付款，系统自动办理。")}</p>
                     <span className="hmv-auto-status">
                       <ZapIcon size={13} />
                       {p.isGpt ? (
                         <>
-                          {tz("自动充值")} <strong>{tz("最快 3–5 分钟到账")}</strong>
+                          {tz("自动充值")} <strong>{tz("通常 5 分钟左右")}</strong>
                         </>
                       ) : (
                         <>
-                          {tz("自动发货")} <strong>{tz("付款后即时送达")}</strong>
+                          {tz("自动发货")} <strong>{tz("订单随时可查")}</strong>
                         </>
                       )}
                     </span>
@@ -598,11 +581,11 @@ export function GlassHome({
       ) : null}
 
       {/* VIP CARD WALLET GRID */}
-      <section ref={walletRef} id="vip-wallet" className="hmv-wallet" aria-labelledby="hmv-wallet-title">
+      {redeemHero ? null : <section ref={walletRef} id="vip-wallet" className="hmv-wallet" aria-labelledby="hmv-wallet-title">
         <div className="hmv-wallet-head">
           <div>
             <h2 id="hmv-wallet-title">{tz("挑一张会员卡")}</h2>
-            <p>{tz("会员服务与售后进度，都在订单页一目了然")}</p>
+            <p>{tz("点开看规格和价格")}</p>
           </div>
           {narrowed ? (
             <button
@@ -686,31 +669,30 @@ export function GlassHome({
             </div>
           </div>
         )}
-      </section>
+      </section>}
 
-      {/* HOW IT WORKS (Playful Tilted Number Blocks) */}
+      {/* 三步 */}
       {!narrowed ? (
         <section className="hmv-steps-section" aria-labelledby="hmv-steps-title">
           <div className="hmv-section-head">
             <div>
               <h2 id="hmv-steps-title">
-                {tz("付款之后，")}
-                <span>{tz("每一步都清清楚楚")}</span>
+                {redeemHero ? tz("怎么兑换，") : tz("付款之后，")}
+                <span>{redeemHero ? tz("三步就好") : tz("不用干等，也不用催")}</span>
               </h2>
-              <p>{tz("不用干等，也不用反复催单")}</p>
             </div>
           </div>
           <ol className="hmv-steps-list">
-            {(auto
+            {(redeemHero ? redeemSteps() : auto
               ? [
-                  [tz("自动开通"), tz("付款确认后立刻开始自动办理，通常 3–5 分钟左右完成。")],
-                  [tz("进度看得见"), tz("每一步实时更新在订单页，凭邮箱和查单密码随时查看。")],
-                  [tz("贴心售后"), tz("不会自动续费，遇到任何问题随时联系客服协助处理。")],
+                  [tz("自动开通"), tz("收到就开始办，通常 5 分钟左右。")],
+                  [tz("进度看得见"), tz("办到哪一步，页面上实时写着。")],
+                  [tz("不会自动续费"), tz("开好以后，替你把自动续费关掉。")],
                 ]
               : [
-                  [tz("自动发货"), tz("付款确认后系统自动发货，卡密与指引直接发往收货邮箱。")],
-                  [tz("随时可查"), tz("忘记保存也不怕，用邮箱和查单密码随时找回历史订单。")],
-                  [tz("有人帮忙"), tz("提供详细使用教程，遇到问题直接联系在线客服。")],
+                  [tz("自动发货"), tz("付款确认后系统自动发货，在「查订单」里就能看到。")],
+                  [tz("随时可查"), tz("用邮箱和查单密码就能看到订单。")],
+                  [tz("有人帮忙"), tz("遇到问题，直接联系客服。")],
                 ]
             ).map(([title, desc], idx) => (
               <li key={title}>
@@ -758,34 +740,30 @@ export function GlassHome({
         </section>
       ) : null}
 
-      {/* CORAL SUPPORT BANNER (Signature Hello My VIP footer CTA block) */}
+      {/* 页底：查单、客服 */}
       {!narrowed ? (
         <section className="hmv-support" aria-label={tz("联系与快捷服务")}>
           <div>
-            <h2>{tz("有疑问？随时找我们")}</h2>
-            <p>{tz("好用的会员服务，清楚的每一步。下单前或使用中遇到问题，都可以点右侧入口。")}</p>
+            <h2>{tz("有疑问？来这里找")}</h2>
+            <p>{tz("先查一下订单进度；还是不清楚，就联系客服。")}</p>
           </div>
           <ul className="hmv-support-cards">
             <li>
               <button type="button" className="hmv-support-card" onClick={onOrders}>
-                <span className="hmv-support-icon" style={{ background: "#dcefff", color: "#1668d8" }}>
-                  单
-                </span>
+                <span className="hmv-support-icon" data-ic="order" style={{ background: "#dcefff", color: "#1668d8" }} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <b>{tz("查询我的订单")}</b>
-                  <small>{tz("凭收货邮箱与查单密码查看卡密和办理进度")}</small>
+                  <small>{tz("用邮箱和查单密码就能看到订单。")}</small>
                 </span>
                 <ArrowUpRightIcon size={18} />
               </button>
             </li>
             <li>
               <button type="button" className="hmv-support-card" onClick={onContact}>
-                <span className="hmv-support-icon" style={{ background: "#d8f3e5", color: "#13804f" }}>
-                  客
-                </span>
+                <span className="hmv-support-icon" data-ic="chat" style={{ background: "#d8f3e5", color: "#13804f" }} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <b>{tz("联系在线客服")}</b>
-                  <small>{contactLine || tz("售前咨询、售后协助与问题排查")}</small>
+                  <b>{tz("联系客服")}</b>
+                  <small>{contactLine || tz("下单前或使用中遇到问题")}</small>
                 </span>
                 <ArrowUpRightIcon size={18} />
               </button>
@@ -793,12 +771,10 @@ export function GlassHome({
             {partner ? (
               <li>
                 <button type="button" className="hmv-support-card" onClick={partner.onClick}>
-                  <span className="hmv-support-icon" style={{ background: "#fff0c2", color: "#a86f00" }}>
-                    合
-                  </span>
+                  <span className="hmv-support-icon" data-ic="users" style={{ background: "#fff0c2", color: "#a86f00" }} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <b>{partner.text}</b>
-                    <small>{tz("合作伙伴、分站搭建与批发合作入口")}</small>
+                    <small>{tz("分站和批发合作")}</small>
                   </span>
                   <ArrowUpRightIcon size={18} />
                 </button>

@@ -1,3 +1,4 @@
+// 兑换卡。暖彩样式（id glass）里：字母是一张张描边贴纸，卡是一张粉彩硬卡，颜色跟着进度走（warm.css）；别的配色还是下面写的玻璃。
 // 液态玻璃 (2026-12-29): the redeem page's membership card. A pane of glass over the big orange letters "GPT" (what every code starts
 // with); the code is typed on the card, and later the account and the state are written on it. The bend at the rim is the same letters
 // drawn again inside the card, a little larger: that works in every browser, which backdrop-filter with an SVG filter does not.
@@ -49,17 +50,25 @@ export function Word({ text = "GPT" }: { text?: string }) {
         <filter id={`${id}f`} x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="3" /></filter>
       </defs>
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-        {letters.map((l) => <path key={l.key} d={l.d} transform={l.move} stroke={`url(#${id}w)`} strokeWidth={STROKE} />)}
-        <g filter={`url(#${id}s)`} style={{ stroke: "var(--rc-w0)" }} strokeWidth="30" opacity=".8" transform="translate(-8 -14)">{letters.map((l) => <path key={l.key} d={l.d} transform={l.move} />)}</g>
-        <g filter={`url(#${id}f)`} stroke="#fff" strokeWidth="7" opacity=".8" transform="translate(-6 -27)">{letters.map((l) => <path key={l.key} d={l.s} transform={l.move} />)}</g>
+        {/* a letter = shadow, outline, fill, shine; shadow and outline are drawn in the sticker look only (warm.css) */}
+        {letters.map((l, i) => (
+          <g key={l.key} transform={l.move}><g className="rw-letter" style={{ "--i": i } as CSSProperties}>
+            <path className="rw-drop" d={l.d} strokeWidth={STROKE + 20} transform="translate(0 22)" />
+            <path className="rw-line" d={l.d} strokeWidth={STROKE + 20} />
+            <path className="rw-fill" d={l.d} stroke={`url(#${id}w)`} strokeWidth={STROKE} />
+            <path className="rw-shine" d={l.s} strokeWidth="13" transform="translate(-6 -22)" />
+          </g></g>
+        ))}
+        <g className="rw-glass" filter={`url(#${id}s)`} style={{ stroke: "var(--rc-w0)" }} strokeWidth="30" opacity=".8" transform="translate(-8 -14)">{letters.map((l) => <path key={l.key} d={l.d} transform={l.move} />)}</g>
+        <g className="rw-glass" filter={`url(#${id}f)`} stroke="#fff" strokeWidth="7" opacity=".8" transform="translate(-6 -27)">{letters.map((l) => <path key={l.key} d={l.s} transform={l.move} />)}</g>
       </g>
     </svg>
   );
 }
 
 /** size: "hero" = the first step, large in the middle; "side" = next to the form; "tile" = a product's picture (GlassHome.tsx), sized by
- *  the tile around it. busy: light runs over the glass. */
-export function GlassCard({ size, busy = false, word = "GPT", children }: { size: "hero" | "side" | "tile"; busy?: boolean; word?: string; children: ReactNode }) {
+ *  the tile around it. busy: light runs over the card. tone: the state the card is in, for its colour. */
+export function GlassCard({ size, busy = false, word = "GPT", tone, children }: { size: "hero" | "side" | "tile"; busy?: boolean; word?: string; tone?: string; children: ReactNode }) {
   const stage = useRef<HTMLDivElement>(null);
   // with a mouse the letters shift a little behind the glass: that is what makes it read as glass
   useEffect(() => {
@@ -78,7 +87,7 @@ export function GlassCard({ size, busy = false, word = "GPT", children }: { size
   return (
     <div ref={stage} className="rc-stage" data-size={size} style={{ "--wr": wordRatio(word).toFixed(3) } as CSSProperties}>
       <Word text={word} />
-      <div className="rc-card" data-busy={busy || undefined}>
+      <div className="rc-card" data-busy={busy || undefined} data-tone={tone}>
         <div className="rc-lens" aria-hidden><Word text={word} /></div>
         <div className="rc-frost" aria-hidden><Word text={word} /></div>
         <div className="rc-tint" aria-hidden />

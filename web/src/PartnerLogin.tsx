@@ -8,6 +8,8 @@ import { encodeQr, qrSvgPath } from "./qr";
 import { authConfirmTotp, authKeyLoginInfo, authLogin, authMe, authReasonText, authSetPassword, authSetupTotp, loginFieldMeta, SERVER_MISSING, totpSecretFromUrl, type AuthIdentity, type AuthLoginResult, type AuthSetup, type KeyLoginInfo } from "./auth";
 import { referralOpen } from "./Referral";
 import { readLook, siteName } from "./brand";
+import { HmvBrandMark } from "./HelloSplash";
+import { TicketPal } from "./TicketPal";
 
 type PartnerIdentity = Exclude<AuthIdentity, "owner">;
 type Stage = { kind: "form" } | { kind: "totp" } | { kind: "setup"; setup: Exclude<AuthSetup, "">; otpauthUrl: string } | { kind: "done" };
@@ -84,9 +86,10 @@ export function PartnerLoginPage() {
   return (
     <div className="adm adm-login min-h-screen" data-look={readLook()}>
       <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-5 py-10">
-        <p className="adm-brand">{siteName()}</p>
+        <p className="adm-brand"><HmvBrandMark />{siteName()}</p>
         <h1 className="font-display mt-1 text-[30px] font-black leading-tight">合作伙伴后台</h1>
         <p className="mt-2 text-[13px] leading-relaxed text-[#aeaeb2]">合作伙伴和批发商从这里登录。第一次登录要设一个新密码、绑一次手机验证器，之后每次登录多输 6 位数字，账号就不怕被盗。</p>
+        <div className="adm-login-pal"><TicketPal className="tk" pose="wave" /></div>
 
         {checking ? <p className="mt-6 text-[12.5px] text-[#a1a1a6]">正在看你有没有登录过…</p> : null}
 

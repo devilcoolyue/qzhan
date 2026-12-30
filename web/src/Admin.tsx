@@ -1950,7 +1950,7 @@ export function AdminApp() {
           {contactForm.id || contactAdding ? <Button onClick={() => { resetContactForm(); setContactMsg(""); }}>取消</Button> : null}
           <Button kind={page === "contacts" ? "primary" : "outline"} disabled={saveContactMut.isPending || !contactForm.name.trim() || !contactForm.content.trim()} onClick={() => saveContactMut.mutate()} data-ic="plus">{saveContactMut.isPending ? "正在保存…" : contactForm.id ? "保存这一条" : "加上"}</Button>
         </div>
-      </div> : <button type="button" className="adm-row-add" onClick={() => { setContactAdding(true); setContactMsg(""); }} data-ic="chat"><i aria-hidden="true">＋</i>加一种联系方式</button>}
+      </div> : <button type="button" className="adm-row-add" onClick={() => { setContactAdding(true); setContactMsg(""); }}><i aria-hidden="true">＋</i>加一种联系方式</button>}
       {contactMsg ? <p role="status" className="adm-prod-muted adm-contacts-msg">{contactMsg}</p> : null}
     </div>
   ) : null;
@@ -4050,7 +4050,7 @@ export function AdminApp() {
                       </div>
                       <h2 className="font-display mt-4 text-[15px] font-black text-[#8ecfff]">就绪探针（自动）</h2>
                       <ul className="mt-2 space-y-1.5 text-[12.5px] text-white/70">
-                        <li>{deployQ.data.readiness.realEmailChannel ? "✓" : "✗"} 真发信通道：{deployQ.data.readiness.realEmailChannel ? "已启用真实通道" : "仍是 mock（开门前刚需，先配真通道）"}</li>
+                        <li>{deployQ.data.readiness.realEmailChannel ? "✓" : "×"} 真发信通道：{deployQ.data.readiness.realEmailChannel ? "已启用真实通道" : "仍是 mock（开门前刚需，先配真通道）"}</li>
                         <li>API 实例：live {deployQ.data.readiness.liveApiInstances} · mock {deployQ.data.readiness.mockApiInstances}（USDT 与卡台可先人工/半自动，支持热切换）</li>
                         <li>货架：在售规格 {deployQ.data.readiness.sellableSpecs}/{deployQ.data.readiness.totalSpecs} · 分类 {deployQ.data.readiness.categories} · 品牌 {deployQ.data.readiness.brands}</li>
                         <li>数据：总订单 {deployQ.data.readiness.totalOrders} · 演示/演练订单 {deployQ.data.readiness.demoOrders} · 演练规格 {deployQ.data.readiness.drillSpecPresent ? "在（清场时移除）" : "无"}</li>
@@ -4103,7 +4103,7 @@ export function AdminApp() {
                         <li>数据库：{purgePreviewQ.data?.databaseFile ?? "app.db"} · 迁移头 {purgePreviewQ.data?.migrationHead ?? "—"}（共 {purgePreviewQ.data?.migrationCount ?? "—"} 个）</li>
                         <li>所有者密钥认领记录：{purgePreviewQ.data?.ownerClaimExists ? "存在" : "不存在"} · 指纹 <span className="font-mono text-white">{purgePreviewQ.data?.ownerFingerprint || "—"}</span>（仅指纹）</li>
                       </ul>
-                      <button type="button" onClick={() => openConfirm({ title: "确认清理演示数据", detail: `将删除演示/演练订单 ${purgePreviewQ.data?.demoOrders ?? 0} 单及其关联、演练报告 ${purgePreviewQ.data?.drillReports ?? 0} 份、演练规格。\n保留：真实货架配置、词条、汇率、实例、模板、审计历史、所有者密钥 sha256 校验记录。`, actionLabel: "执行清场", run: async (reason) => { const r = await api.adminPurgeDemoData({ reason, secondConfirm: true }); setDeployMsg(r.ok ? `清场完成：订单 ${r.removedOrders} · 关联 ${r.removedRelated} · 报告 ${r.removedDrillReports} · 所有者密钥保留 ${r.ownerKeyPreserved ? "✓" : "✗"} 指纹 ${r.ownerFingerprint}` : r.reason); qc.invalidateQueries(); } })} className="mt-3 rounded-full border border-red-400/60 px-4 py-2 text-[12px] font-black text-red-200" data-ic="bolt">执行清场</button>
+                      <button type="button" onClick={() => openConfirm({ title: "确认清理演示数据", detail: `将删除演示/演练订单 ${purgePreviewQ.data?.demoOrders ?? 0} 单及其关联、演练报告 ${purgePreviewQ.data?.drillReports ?? 0} 份、演练规格。\n保留：真实货架配置、词条、汇率、实例、模板、审计历史、所有者密钥 sha256 校验记录。`, actionLabel: "执行清场", run: async (reason) => { const r = await api.adminPurgeDemoData({ reason, secondConfirm: true }); setDeployMsg(r.ok ? `清场完成：订单 ${r.removedOrders} · 关联 ${r.removedRelated} · 报告 ${r.removedDrillReports} · 所有者密钥保留 ${r.ownerKeyPreserved ? "✓" : "×"} 指纹 ${r.ownerFingerprint}` : r.reason); qc.invalidateQueries(); } })} className="mt-3 rounded-full border border-red-400/60 px-4 py-2 text-[12px] font-black text-red-200" data-ic="bolt">执行清场</button>
                     </div>
                     <div className="rounded-[20px] border border-white/10 bg-white/[0.04] p-4">
                       <h2 className="font-display text-[15px] font-black" style={{ color: GOLD_HI }}>阶段推进与正式切换</h2>

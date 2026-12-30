@@ -78,7 +78,7 @@ export function AiSupportAdmin() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-white">AI 客服</h2>
+        <h1 className="font-display text-[26px] font-black text-white">AI 客服</h1>
         <p className="mt-1 text-sm text-white/60">顾客在网站右下角（电脑）或「我的 → 联系我们」、商品页「购买必读」下面（手机）打开。AI 只看问答库、帮助教程和商品介绍，不查订单、不报价、不承诺退款。</p>
       </div>
       {msg && <div className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80">{msg}</div>}
@@ -87,7 +87,7 @@ export function AiSupportAdmin() {
       <div className={`${card} space-y-4`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-medium text-white">总开关</p>
+            <h3 className="text-[17px] text-white">总开关</h3>
             <p className="text-xs text-white/50">关掉后网站上所有 AI 入口都不显示。出问题时先关这里。</p>
           </div>
           <Switch on={on} label="AI 客服总开关" disabled={setSetting.isPending} onChange={async (v) => await confirmBox(v ? "打开 AI 客服？顾客马上就能看到。" : "关闭 AI 客服？网站上的入口会消失。") && setSetting.mutate({ key: "ai_support_enabled", value: v ? "1" : "0" })} />
@@ -112,7 +112,7 @@ export function AiSupportAdmin() {
 
       {/* 密钥 */}
       <div className={`${card} space-y-3`}>
-        <p className="font-medium text-white">密钥（只能填，不能看）</p>
+        <h3 className="text-[17px] text-white">密钥（只能填，不能看）</h3>
         <p className="text-xs text-white/50">填了点保存就加密存在服务器上，以后只显示「已设置」。要换就再填一次。不要把密钥发在聊天里。</p>
         {([
           ["cfApiToken", "Cloudflare API token（只给 Workers AI 权限）", d.secretsSet.cfApiToken],
@@ -129,7 +129,7 @@ export function AiSupportAdmin() {
 
       {/* 知识来源 + 限速 */}
       <div className={`${card} space-y-4`}>
-        <p className="font-medium text-white">知识来源</p>
+        <h3 className="text-[17px] text-white">知识来源</h3>
         {([["ai_support_use_articles", "帮助教程（后台「内容」里已发布的帮助文章）"], ["ai_support_use_products", "商品介绍和购买必读（不含价格）"]] as const).map(([k, label]) => (
           <div key={k} className="flex items-center justify-between gap-3 text-sm text-white/85">
             <span>{label}</span>
@@ -137,7 +137,7 @@ export function AiSupportAdmin() {
           </div>
         ))}
         <p className="text-xs text-white/50">问答库永远会用。</p>
-        <p className="pt-2 font-medium text-white">防刷限制</p>
+        <h3 className="pt-2 text-[17px] text-white">防刷限制</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           {LIMITS.map((l) => (
             <label key={l.key} className="block text-sm text-white/80">
@@ -154,7 +154,7 @@ export function AiSupportAdmin() {
 
       {/* 试一试 */}
       <div className={`${card} space-y-3`}>
-        <p className="font-medium text-white">试一试</p>
+        <h3 className="text-[17px] text-white">试一试</h3>
         <p className="text-xs text-white/50">像顾客一样问一句，看 AI 怎么答。不占顾客的用量，也不保存；用平台提供的 AI 时每天最多试 20 次。</p>
         <div className="flex gap-2">
           <input value={tryQ} onChange={(e) => setTryQ(e.target.value)} placeholder="例如：付了钱还是待支付怎么办" className={input} onKeyDown={(e) => { if (e.key === "Enter" && tryQ.trim()) tryIt.mutate(); }} />
@@ -171,7 +171,7 @@ export function AiSupportAdmin() {
       {/* 问答库 */}
       <div className={`${card} space-y-3`}>
         <div className="flex items-center justify-between">
-          <p className="font-medium text-white">问答库（{items.length} 条）</p>
+          <h3 className="text-[17px] text-white">问答库（{items.length} 条）</h3>
           <button type="button" className={btn} onClick={() => setDraft({ ...emptyDraft })} data-ic="plus">新增一条</button>
         </div>
         <p className="text-xs text-white/50">顾客问的和「客户会问」一字不差时直接用这里的回答；其它问题 AI 参考这里回答。前 4 条显示成聊天窗里的快捷按钮。回答里不能有邮箱、长数字。</p>
@@ -189,13 +189,13 @@ export function AiSupportAdmin() {
         ) : null}
         <div className="divide-y divide-white/5">
           {items.map((f, i) => (
-            <div key={f.id} className={`flex items-start gap-3 py-2.5 text-sm ${f.enabled ? "" : "opacity-50"}`}>
+            <div key={f.id} className={`flex flex-wrap items-start gap-3 py-2.5 text-sm ${f.enabled ? "" : "opacity-50"}`}>
               <span className="w-6 shrink-0 pt-0.5 text-white/40">{i + 1}</span>
-              <div className="min-w-0 flex-1">
-                <div className="text-white">{f.question}</div>
+              <div className="min-w-0 flex-1 basis-[240px]">
+                <div className="font-bold text-white">{f.question}</div>
                 <div className="mt-0.5 whitespace-pre-wrap text-white/60">{f.answer}</div>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="ml-9 flex shrink-0 items-center gap-1.5 sm:ml-0">
                 <button type="button" className={btn} aria-label="上移" disabled={i === 0 || reorder.isPending} onClick={() => move(i, -1)}>↑</button>
                 <button type="button" className={btn} aria-label="下移" disabled={i === items.length - 1 || reorder.isPending} onClick={() => move(i, 1)}>↓</button>
                 <Switch on={f.enabled === 1} label={`启用：${f.question}`} onChange={(v) => saveFaq.mutate({ id: f.id, question: f.question, answer: f.answer, questionEn: f.questionEn, answerEn: f.answerEn, enabled: v ? 1 : 0 })} />
@@ -209,7 +209,7 @@ export function AiSupportAdmin() {
 
       {/* 答不上的问题 */}
       <div className={`${card} space-y-3`}>
-        <p className="font-medium text-white">答不上的问题</p>
+        <h3 className="text-[17px] text-white">答不上的问题</h3>
         <p className="text-xs text-white/50">顾客找人工、AI 回答被拦下、AI 不可用、套话被拒的记录（邮箱和长数字已打码，30 天后自动删除）。点「补成问答」把它加进问答库。</p>
         <div className="divide-y divide-white/5">
           {(un.data?.items ?? []).length === 0 ? <div className="py-3 text-sm text-white/50">暂无记录</div> : null}

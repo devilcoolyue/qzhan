@@ -8,7 +8,7 @@ export function OpenSteps({ at, ask = false, idle = false }: { at: 0 | 1 | 3; as
     <ol className="op-steps" aria-label={tz("开通进度")} data-still={ask || idle || undefined}>
       {[tz("提交申请"), tz("开通会员"), tz("完成")].map((label, i) => (
         <li key={label} aria-current={i === at ? "step" : undefined} data-at={i < at ? "done" : i === at ? "now" : undefined}>
-          <i aria-hidden>{i < at ? <svg viewBox="0 0 12 12"><path d="M2.5 6.4 5 8.8 9.6 3.6" pathLength={1} /></svg> : null}</i>
+          <i aria-hidden>{i < at ? <svg viewBox="0 0 12 12"><path d="M2.5 6.4 5 8.8 9.6 3.6" pathLength={1} /></svg> : <b>{i + 1}</b>}</i>
           <span>{label}{i < at ? <span className="sr-only">{tz("（已完成）")}</span> : null}</span>
         </li>
       ))}

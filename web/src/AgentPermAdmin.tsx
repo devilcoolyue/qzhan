@@ -226,7 +226,7 @@ function AgentDetail({ agentId, perms, onChange }: { agentId: number; perms: Per
             const o = ov.get(p.key);
             return (
               <div key={p.key} className="flex flex-wrap items-center gap-2 text-[12px]">
-                <span className={p.allowed ? "text-emerald-300" : "text-white/40"}>{p.allowed ? "✓" : "✗"}</span>
+                <span className={p.allowed ? "text-emerald-300" : "text-white/40"}>{p.allowed ? "✓" : "×"}</span>
                 <span>{p.label}</span>
                 {!p.allowed && p.why ? <span className="text-white/40">（{p.why}）</span> : null}
                 {p.used24h ? <span className="text-white/40">24h 用了 {p.used24h} 次</span> : null}

@@ -4,11 +4,15 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { StepUpHost } from "./StepUpHost";
+import { applyShopDark } from "./HelloSplash";
 import "./theme.css";
 import "./glass.css";
 import "./hellomy.css";
+import "./warm.css"; // 兑换页、等待动画和其余店铺页面的暖彩样子
 import "./glass-admin.css";
 import "./icons.css"; // 按钮前面的图标 (data-ic)
+
+applyShopDark(); // 深色模式：每个页面都算数（兑换页、条款页没有自己的开关逻辑），在画第一笔之前
 
 const rootEl = document.querySelector<HTMLElement>("[data-generated-space-root]");
 if (!rootEl) {

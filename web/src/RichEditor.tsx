@@ -52,9 +52,9 @@ export function SwitchRow({ settingKey, label, desc, on }: { settingKey: "rich_c
 
 /** 预览：用前台同一个渲染，配上默认黑金主题的颜色；可切手机 / 电脑宽度。 */
 const PREVIEW_VARS = {
-  "--xp-text": "#f5f5f4", "--xp-body-text": "#d7dce4", "--xp-dim": "#a7adb8", "--xp-border": "rgba(255,255,255,0.09)", "--xp-border-strong": "rgba(255,255,255,0.18)",
-  "--xp-tint-gold-bg": "rgba(227,199,102,0.09)", "--xp-tint-gold-text": "#f3d98a", "--xp-tint-red-bg": "rgba(220,38,38,0.13)", "--xp-danger-text": "#fca5a5",
-  "--xp-blue-text": "#7cc0ff", "--xp-surface": "#101013", background: "#050506",
+  "--xp-text": "var(--adm-text)", "--xp-body-text": "var(--adm-text-2)", "--xp-dim": "var(--adm-dim)", "--xp-border": "var(--adm-border)", "--xp-border-strong": "var(--adm-border-strong)",
+  "--xp-tint-gold-bg": "var(--adm-warn-soft)", "--xp-tint-gold-text": "var(--adm-orange)", "--xp-tint-red-bg": "var(--adm-bad-soft)", "--xp-danger-text": "var(--adm-red)",
+  "--xp-blue-text": "var(--adm-blue)", "--xp-surface": "var(--adm-card-solid)", background: "var(--adm-bg)",
 } as CSSProperties;
 export function RichPreview({ html, empty = "（还没有内容）" }: { html: string; empty?: string }) {
   const [phone, setPhone] = useState(true);
@@ -72,22 +72,22 @@ export function RichPreview({ html, empty = "（还没有内容）" }: { html: s
 }
 
 const EDITOR_CSS = `
-.rich-ed { min-height: 180px; outline: none; font-size: 14px; line-height: 1.8; color: #f5f5f7; }
+.rich-ed { min-height: 180px; outline: none; font-size: 14px; line-height: 1.8; color: var(--adm-text); }
 .rich-ed h2 { font-size: 18px; font-weight: 900; margin: 10px 0 4px; }
 .rich-ed h3 { font-size: 15.5px; font-weight: 900; margin: 8px 0 4px; }
 .rich-ed p { margin: 4px 0; }
 .rich-ed ul { list-style: disc; padding-left: 20px; } .rich-ed ol { list-style: decimal; padding-left: 20px; }
-.rich-ed a { color: #7cc0ff; text-decoration: underline; }
+.rich-ed a { color: var(--adm-blue); text-decoration: underline; }
 .rich-ed img { max-width: 100%; border-radius: 12px; margin: 6px 0; }
-.rich-ed hr { border: 0; border-top: 1px solid rgba(255,255,255,.2); margin: 10px 0; }
-.rich-ed blockquote { border-left: 3px solid rgba(255,255,255,.3); padding-left: 10px; color: #aeaeb2; }
-.rich-ed details { border: 1px solid rgba(255,255,255,.15); border-radius: 10px; padding: 4px 10px; margin: 6px 0; }
+.rich-ed hr { border: 0; border-top: 2px dashed var(--adm-dash); margin: 10px 0; }
+.rich-ed blockquote { border-left: 3px solid var(--adm-border-strong); padding-left: 10px; color: var(--adm-dim); }
+.rich-ed details { border: 2px solid var(--adm-border); border-radius: 10px; padding: 4px 10px; margin: 6px 0; }
 .rich-ed summary { font-weight: 900; }
-.rich-ed div[data-callout="gold"] { background: rgba(227,199,102,.12); border: 1px solid rgba(227,199,102,.4); border-radius: 10px; padding: 6px 10px; margin: 6px 0; color: #f3d98a; }
-.rich-ed div[data-callout="red"] { background: rgba(220,38,38,.15); border: 1px solid rgba(248,113,113,.4); border-radius: 10px; padding: 6px 10px; margin: 6px 0; color: #fca5a5; }
-.rich-ed div[data-snippet] { border: 1px dashed rgba(255,255,255,.35); border-radius: 10px; padding: 6px 10px; margin: 6px 0; color: #aeaeb2; user-select: none; }
+.rich-ed div[data-callout="gold"] { background: var(--adm-warn-soft); border: 0; border-radius: 10px; padding: 6px 10px; margin: 6px 0; color: var(--adm-orange); }
+.rich-ed div[data-callout="red"] { background: var(--adm-bad-soft); border: 0; border-radius: 10px; padding: 6px 10px; margin: 6px 0; color: var(--adm-red); }
+.rich-ed div[data-snippet] { border: 2px dashed var(--adm-border-strong); border-radius: 10px; padding: 6px 10px; margin: 6px 0; color: var(--adm-dim); user-select: none; }
 .rich-ed div[data-snippet]::before { content: "【公共片段 #" attr(data-snippet) "】前台会在这里显示这个片段"; font-size: 12px; }
-.rich-ed:empty::before { content: attr(data-placeholder); color: rgba(255,255,255,.3); }
+.rich-ed:empty::before { content: attr(data-placeholder); color: var(--adm-faint); }
 `;
 
 /** Before HTML goes into the editable area: parsed inertly, no scripts / frames / handlers / styles. */

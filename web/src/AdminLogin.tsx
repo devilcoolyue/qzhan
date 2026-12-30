@@ -5,6 +5,8 @@ import { useRef, useState } from "react";
 import { authLogin, authReasonText, authSetOwnerPassword, SERVER_MISSING, type AuthSetup } from "./auth";
 import { nextStageAfterLogin, SetupFlow } from "./PartnerLogin";
 import { readLook, siteName } from "./brand";
+import { HmvBrandMark } from "./HelloSplash";
+import { TicketPal } from "./TicketPal";
 
 // AI 运营密钥（2026-10-24）：给 AI 助手的直达登录页，只有一个密钥框。路径用 /admin，维护期间也能打开。
 export const KEY_LOGIN_LINK = "/admin#/admin/key";
@@ -17,9 +19,10 @@ export function KeyOnlyLoginPage({ keyLogin, keyPending, keyMsg }: { keyLogin: (
   return (
     <div className="adm adm-login min-h-screen" data-look={readLook()}>
       <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-5 py-10">
-        <p className="adm-brand">{siteName()}</p>
+        <p className="adm-brand"><HmvBrandMark />{siteName()}</p>
         <h1 className="font-display mt-1 text-[30px] font-black leading-tight">密钥登录</h1>
         <p className="mt-2 text-[13px] leading-relaxed text-[#aeaeb2]">给 AI 助手用：填店主发给你的密钥就能进后台，不用设密码，也不用验证器。能看到的菜单按密钥的权限来。</p>
+        <div className="adm-login-pal"><TicketPal className="tk" pose="wave" /></div>
         <form className="adm-card mt-6 p-5" onSubmit={(e) => { e.preventDefault(); keyLogin(keyInputRef.current?.value.trim() ?? ""); }}>
           <label className="block">
             <span className="adm-label">密钥</span>
@@ -101,9 +104,10 @@ export function OwnerLoginPage({ onSessionReady, resumeSetup = "", keyLogin, key
   return (
     <div className="adm adm-login min-h-screen" data-look={readLook()}>
       <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-5 py-10">
-        <p className="adm-brand">{siteName()}</p>
+        <p className="adm-brand"><HmvBrandMark />{siteName()}</p>
         <h1 className="font-display mt-1 text-[30px] font-black leading-tight">店主后台</h1>
         <p className="mt-2 text-[13px] leading-relaxed text-[#aeaeb2]">只有你能进，12 小时不动会自动退出。</p>
+        <div className="adm-login-pal"><TicketPal className="tk" pose="wave" /></div>
 
         {setup ? <SetupFlow setup={setup.step} otpauthUrl={setup.otpauthUrl} onDone={onSessionReady} /> : firstKey ? (
           <form className="adm-card mt-6 p-5" onSubmit={(e) => { e.preventDefault(); void submitFirstPassword(); }}>

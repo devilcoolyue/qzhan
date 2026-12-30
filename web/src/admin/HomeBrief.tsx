@@ -3,11 +3,12 @@
 // 里程碑只在真的达到时出现。套餐和到期日来自 adminPlanStatus（托管店）。
 // 2026-12-09：还没开过单的托管店，首页先是「开张路线图」（admin/RoadMap.tsx、admin/road.ts），
 // 不再是一排「还没开单」的数字；每一步都做完，换成「开张了」+ 店铺网址，下面才是经营数字。
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import type { AdminPage } from "../adminPages";
 import { isHostedShop, siteName } from "../brand";
+import { TicketPal } from "../TicketPal";
 import { homeMode, NEW_PRODUCT_INTENT, roadOf } from "./road";
 import { OpenedCard, RoadMap, ShopLink } from "./RoadMap";
 import { Button, EmptyState, PageLead, Panel, ProgressBar, Skeleton } from "./ui";
@@ -198,7 +199,7 @@ export function HomeBrief({ onGo, canOpen = () => true, owner = false }: { owner
     return <div className="adm-dash adm-owner-home">
       {setup ? null : <header className="adm-now">
         <h1>{today.getMonth() + 1} 月 {today.getDate()} 日 星期{WEEK[today.getDay()]}</h1>
-        <button type="button" onClick={() => onGo("finance")} aria-label={`今天收入 ${yuanText(d.todayFen)}，看收入明细`}><small>¥</small>{yuanText(d.todayFen).slice(1)}</button>
+        <button type="button" onClick={() => onGo("finance")} aria-label={`今天收入 ${yuanText(d.todayFen)}，看收入明细`}><small>¥</small>{[...yuanText(d.todayFen).slice(1)].map((c, i) => <b key={`${i}${c}`} style={{ "--i": i } as CSSProperties}>{c}</b>)}<TicketPal className="tk" pose={d.todayOrders ? "party" : "nap"} /></button>
         <p>{d.todayOrders ? <>今天收入，{d.todayOrders} 单已付款</> : "今天还没有订单"}</p>
       </header>}
       {details.length > 0 && <div className="adm-brief-status">{details.map(t => <p key={t}>{t}</p>)}</div>}

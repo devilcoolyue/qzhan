@@ -1698,14 +1698,6 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
     color-scheme: light;
   }
 }
-.adm-glass {
-  background: var(--adm-glass);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .adm-glass { background: var(--adm-card-solid); }
-}
 .adm .adm-fig, .adm [class*="font-display"] { font-variant-numeric: tabular-nums; }
 
 /* ---- 外壳 ---- */
@@ -2442,8 +2434,8 @@ body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, 
 .adm-leaf::before { content: ""; position: absolute; top: -23px; left: 50%; width: 2px; height: 22px; margin-left: -1px; background: var(--adm-border-strong); }
 .adm-leaf-ans { width: fit-content; padding: 5px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
 .adm-leaf[data-tone="a"] .adm-leaf-ans { background: var(--adm-ok-soft); color: var(--adm-green); }
-.adm-leaf[data-tone="b"] .adm-leaf-ans { background: var(--adm-auto-soft); color: var(--adm-blue); }
-.adm-leaf[data-tone="c"] .adm-leaf-ans { background: var(--adm-gold-soft); color: var(--adm-gold-text); }
+.adm-leaf[data-tone="b"] .adm-leaf-ans { background: var(--adm-sky, var(--adm-auto-soft)); color: var(--adm-text); }
+.adm-leaf[data-tone="c"] .adm-leaf-ans { background: var(--adm-note-soft, var(--adm-gold-soft)); color: var(--adm-text); }
 .adm-leaf[data-tone="d"] .adm-leaf-ans { background: var(--adm-you-soft); color: var(--adm-orange); }
 .adm-leaf h2 { margin: 12px 0 0; font-size: 15.5px; font-weight: 700; color: var(--adm-text); }
 .adm-leaf > p { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: var(--adm-dim); }
