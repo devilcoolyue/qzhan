@@ -7,10 +7,12 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 import { pageTheme, siteName } from "./brand";
 import { BuiltWith } from "./BuiltWith";
-import { GlassCard } from "./GlassCard";
+import { GlassCard, wordFor } from "./GlassCard";
 import { useGlassEdge } from "./glassEdge";
 import { currentLang, detectLang, saveLang, setCurrentLang, tf, tz, type Lang } from "./i18n";
 import { useConsentVersions } from "./Legal";
+import { LiquidWord, levelOf } from "./LiquidWord";
+import { OpenSteps, Waited, WaitLines } from "./OpenProgress";
 import { DEMO_CODE, demoApi, isDemo, resetDemo } from "./redeemDemo"; // 演示码：不问服务器
 
 const SESSION_URL = "https://chatgpt.com/api/auth/session";
@@ -103,12 +105,6 @@ function SessionForm({ code, look, again, onDone }: { code: string; look: Look; 
   );
 }
 
-function waited(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60);
-  if (s < 60) return tf("{0} 秒", s);
-  return m < 60 ? tf("{0} 分 {1} 秒", m, s % 60) : tf("{0} 小时 {1} 分", Math.floor(m / 60), m % 60);
-}
-
 /** The link is asked for live and kept in memory only (it carries a ticket); opened by the buyer's own click. */
 function Captcha({ code }: { code: string }) {
   const [msg, setMsg] = useState("");
@@ -136,12 +132,13 @@ function Captcha({ code }: { code: string }) {
 
 function Progress({ code, look, onChanged }: { code: string; look: Look; onChanged: () => void }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const stuck = look.stage === "manual" || look.stage === "session" || look.stage === "cancelled";
+  const stuck = look.state === "active" && ["manual", "session", "cancelled"].includes(look.stage);
+  const ticking = look.state === "active" && !stuck;
   useEffect(() => {
-    if (stuck) return;
+    if (!ticking) return;
     const t = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(t);
-  }, [stuck]);
+  }, [ticking]);
   if (stuck && look.canResubmit) {
     return (
       <section aria-label={tz("重新提交")} className="rc-panel">
@@ -163,28 +160,29 @@ function Progress({ code, look, onChanged }: { code: string; look: Look; onChang
       </section>
     );
   }
+  const done = look.state === "done", ask = look.stage === "captcha", queued = look.stage === "queued";
   const elapsed = look.since ? nowMs - look.since : 0;
-  const at = ["processing", "captcha"].includes(look.stage) ? 1 : 0;
   const head: Record<string, string> = {
     submitting: tz("正在提交开通申请"), queued: look.tomorrow ? tz("今天的名额满了，明天会自动开通") : tz("正在排队，轮到后会自动办理"),
     retrying: tz("第一次没成功，正在自动换一种方式重试"), processing: tz("正在为你的 ChatGPT 账号开通会员"), captcha: tz("需要你完成一次人机验证"),
   };
+  // one section from the first second to the end, so the letters fill up in front of the customer instead of the page being swapped
   return (
-    <section aria-label={tz("开通进度")} className="rc-panel">
-      <h2 role="status" aria-live="polite">{head[look.stage] ?? tz("正在办理")}</h2>
-      {look.stage === "captcha" ? <Captcha code={code} /> : null}
-      {look.tomorrow ? null : <p className="rc-wait"><small>{tz("已等")}</small>{waited(elapsed)}</p>}
-      <ol className="rc-line" aria-label={tz("开通进度")}>
-        {[tz("提交申请"), tz("开通会员"), tz("完成")].map((label, i) => (
-          <li key={label} aria-current={i === at ? "step" : undefined} data-at={i < at ? "done" : i === at ? "now" : undefined}>
-            <i aria-hidden>{i < at ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.4 5 8.8 9.6 3.6" fill="none" stroke="var(--xp-btn-text)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg> : null}</i>{label}
-          </li>
-        ))}
-      </ol>
-      <p className="rc-fine" style={{ marginTop: 20 }}>
-        {look.tomorrow || look.stage === "captcha" ? "" : `${elapsed > 2 * TYPICAL_MIN * 60_000 ? tz("比平时慢一些，系统还在处理") : tf("通常 {0} 分钟内完成", TYPICAL_MIN)}${tz("。")}`}
-        {tz("页面会自动更新，关掉也不影响办理。之后用同一张兑换码打开本页，就能看到结果。")}
-      </p>
+    <section aria-label={done ? tz("已完成") : tz("开通进度")} className="rc-panel">
+      <h2 key={done ? "done" : look.stage} role="status" aria-live="polite" className="op-in">{done ? tz("会员已开通") : head[look.stage] ?? tz("正在办理")}</h2>
+      {done && look.account ? <p className="rc-lead">{tf("账号 {0}", look.account)}</p> : null}
+      {ask ? <Captcha code={code} /> : null}
+      {done || look.tomorrow ? null : (
+        <p className="op-wait">{tz("已等")} <Waited ms={elapsed} />{ask ? null : <span>{elapsed > 2 * TYPICAL_MIN * 60_000 ? tz("比平时慢一些，系统还在处理") : tf("通常 {0} 分钟内完成", TYPICAL_MIN)}</span>}</p>
+      )}
+      <LiquidWord word={wordFor(look.product, true)} level={done ? 1 : levelOf(look.stage, elapsed, TYPICAL_MIN)} mood={done ? "full" : ask || queued ? "calm" : "busy"} />
+      <OpenSteps at={done ? 3 : ask || look.stage === "processing" ? 1 : 0} ask={ask} idle={queued} />
+      {done ? (
+        <>
+          <Note tone="gold">{tz("最后一步：在所有设备上退出 ChatGPT，再重新登录，会员状态才会显示。")}</Note>
+          <p className="rc-fine">{look.renewalOff ? tz("自动续费已取消，到期后不会再扣款。") : ""}{tz("这张兑换码已用完。")}</p>
+        </>
+      ) : <WaitLines lines={[tz("页面会自动更新，关掉也不影响办理。"), tz("等的时候，可以点一点上面的字母。"), tz("之后用同一张兑换码打开本页，就能看到结果。")]} />}
     </section>
   );
 }
@@ -319,15 +317,7 @@ export function RedeemPage() {
                   : <><h2>{tz("现在暂停兑换")}</h2><p className="rc-lead">{tz("兑换码有效，没有用掉。请稍后再来，或联系卖家。")}</p></>}
               </section>
             ) : null}
-            {look.state === "active" ? <Progress key={look.canResubmit ? "again" : "run"} code={code} look={look} onChanged={() => void refresh()} /> : null}
-            {look.state === "done" ? (
-              <section aria-label={tz("已完成")} className="rc-panel">
-                <h2 role="status">{tz("会员已开通")}</h2>
-                {look.account ? <p className="rc-lead">{tf("账号 {0}", look.account)}</p> : null}
-                <Note tone="gold">{tz("最后一步：在所有设备上退出 ChatGPT，再重新登录，会员状态才会显示。")}</Note>
-                <p className="rc-fine">{look.renewalOff ? tz("自动续费已取消，到期后不会再扣款。") : ""}{tz("这张兑换码已用完。")}</p>
-              </section>
-            ) : null}
+            {look.state === "active" || look.state === "done" ? <Progress key={look.canResubmit ? "again" : "run"} code={code} look={look} onChanged={() => void refresh()} /> : null}
             {look.state === "void" || look.state === "closed" ? (
               <section aria-label={tz("兑换码不能用")} className="rc-panel">
                 <h2>{tz("这张兑换码不能用了")}</h2>

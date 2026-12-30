@@ -18,8 +18,9 @@ const LETTERS: Record<string, { w: number; d: string; s: string }> = {
   A: { w: 236, d: "M 0 312 L 118 48 L 236 312 M 46 224 H 190", s: "M 110 48 H 126" },
   M: { w: 260, d: "M 0 312 V 48 L 130 226 L 260 48 V 312", s: "M -6 48 H 6 M 254 48 H 266" },
 };
-const GAP = 148, STROKE = 96;
-const widthOf = (word: string) => [...word].reduce((x, c) => x + (LETTERS[c]?.w ?? 0) + GAP, STROKE - GAP);
+const GAP = 148;
+export const STROKE = 96;
+export const widthOf = (word: string) => [...word].reduce((x, c) => x + (LETTERS[c]?.w ?? 0) + GAP, STROKE - GAP);
 /** width ÷ height of a drawn word */
 export const wordRatio = (word: string): number => widthOf(word) / 360;
 
@@ -29,10 +30,15 @@ export function wordFor(name: string, isGpt = false): string {
   return isGpt || /gpt/i.test(name) ? "GPT" : "";
 }
 
+/** The letters of a word, each with the place it starts at. */
+export function lettersOf(text: string) {
+  let x = STROKE / 2;
+  return [...text].filter((c) => LETTERS[c]).map((c, i) => { const at = x; x += LETTERS[c]!.w + GAP; return { key: `${c}${i}`, c, at, move: `translate(${at} 0)`, ...LETTERS[c]! }; });
+}
+
 export function Word({ text = "GPT" }: { text?: string }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  let x = STROKE / 2;
-  const letters = [...text].filter((c) => LETTERS[c]).map((c, i) => { const at = x; x += LETTERS[c]!.w + GAP; return { key: `${c}${i}`, move: `translate(${at} 0)`, ...LETTERS[c]! }; });
+  const letters = lettersOf(text);
   return (
     <svg className="rc-word" viewBox={`0 0 ${widthOf(text)} 360`} aria-hidden focusable="false">
       <defs>

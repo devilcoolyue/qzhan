@@ -5,7 +5,10 @@
 // - session：session 失效，重新粘贴（服务端用新的身份重新提交，不用重新付款）。
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { wordFor } from "./GlassCard";
 import { tf, tz } from "./i18n";
+import { LiquidWord, levelOf } from "./LiquidWord";
+import { OpenSteps, Waited, WaitLines } from "./OpenProgress";
 
 const gptApi = api as unknown as {
   customerGptCaptcha: (args: { orderId: string; email: string; lookupPassword: string }) => Promise<{ ok: boolean; reason: string; url: string; captchaId: string; expiresAt: string }>;
@@ -78,20 +81,11 @@ export function GptOrderActions({ order, email, lookupPassword, onChanged }: { o
 
 // 顾客查订单页的 GPT 代充进度（2026-12-26）：以前从付款到开通只显示「履约处理中」，顾客只能干等。
 // 这里按服务端的 gptStage（gpt_auto.ts customerStage）分三步显示：提交 → 开通 → 完成，带已等时长和通常用时。
-// 排队的原因（暂停、余额、熔断）不告诉顾客。上游不给百分比，所以不做假进度条。
+// 排队的原因（暂停、余额、熔断）不告诉顾客。上游不给百分比，所以不写百分比；字母里的水位只跟着步骤和时间走 (LiquidWord.tsx)。
 export const GPT_ACTIVE_STAGES = ["submitting", "queued", "retrying", "processing", "captcha", "session"];
 const TYPICAL_MIN = 5;
-const stepOf: Record<string, number> = { submitting: 0, queued: 0, retrying: 0, session: 0, processing: 1, captcha: 1 };
 
-function waited(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  if (s < 60) return tf("{0} 秒", s);
-  const m = Math.floor(s / 60);
-  if (m < 60) return tf("{0} 分 {1} 秒", m, s % 60);
-  return tf("{0} 小时 {1} 分", Math.floor(m / 60), m % 60);
-}
-
-export function GptProgress({ order }: { order: { id: string; status: string; gptStage?: string; paidAt?: number | null; fulfillmentStartedAt?: number | null } }) {
+export function GptProgress({ order }: { order: { id: string; status: string; brandName?: string; gptStage?: string; paidAt?: number | null; fulfillmentStartedAt?: number | null } }) {
   const stage = order.gptStage ?? "";
   const active = GPT_ACTIVE_STAGES.includes(stage);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -119,7 +113,6 @@ export function GptProgress({ order }: { order: { id: string; status: string; gp
   const start = order.paidAt ?? order.fulfillmentStartedAt ?? null;
   const elapsed = start ? nowMs - start : 0;
   const slow = elapsed > 2 * TYPICAL_MIN * 60_000;
-  const current = stepOf[stage] ?? 0;
   const head: Record<string, string> = {
     submitting: tz("正在提交开通申请"),
     queued: tz("正在排队，轮到后会自动办理"),
@@ -129,34 +122,13 @@ export function GptProgress({ order }: { order: { id: string; status: string; gp
     captcha: tz("需要你完成一次人机验证"),
   };
   const waitingForYou = stage === "captcha" || stage === "session";
-  const steps = [tz("提交申请"), tz("开通会员"), tz("完成")];
   return (
-    <div role="status" aria-live="polite" className="xp-progress mt-2 rounded-[18px] p-4" style={{ background: "var(--xp-inset)", color: "var(--xp-text)" }}>
-      <p className="flex items-center gap-2 text-[13px] font-black">
-        {waitingForYou ? null : (
-          <span aria-hidden className="relative flex h-2.5 w-2.5 flex-none">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" style={{ background: "var(--xp-accent-active)" }} />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full" style={{ background: "var(--xp-accent-active)" }} />
-          </span>
-        )}
-        <span>{head[stage]}</span>
-      </p>
-      <ol className="mt-3 grid grid-cols-3 gap-1.5" aria-label={tz("开通进度")}>
-        {steps.map((label, i) => {
-          const state = i < current ? "done" : i === current ? "current" : "pending";
-          return (
-            <li key={label} aria-current={state === "current" ? "step" : undefined} className="border-t-[3px] pt-2 text-[12px] font-bold" style={{ borderColor: state === "pending" ? "var(--xp-border-strong)" : "var(--xp-accent-active)", color: state === "pending" ? "var(--xp-dim)" : "var(--xp-text)" }}>
-              {label}{state === "done" ? <span className="sr-only">{tz("（已完成）")}</span> : null}
-            </li>
-          );
-        })}
-      </ol>
-      {start ? (
-        <p className="mt-3 text-[12px] font-semibold tabular-nums" style={{ color: "var(--xp-dim)" }}>
-          {tf("付款后已等 {0}", waited(elapsed))}{" · "}{slow ? tz("比平时慢一些，系统还在处理") : tf("通常 {0} 分钟内完成", TYPICAL_MIN)}
-        </p>
-      ) : null}
-      {waitingForYou ? null : <p className="mt-1 text-[12px] font-semibold leading-relaxed" style={{ color: "var(--xp-dim)" }}>{tz("这个页面会自动刷新，不用重新下单，也不用一直守着。")}</p>}
+    <div className="op-box xp-progress mt-2 rounded-[18px] p-4" style={{ background: "var(--xp-inset)", color: "var(--xp-text)" }}>
+      <p key={stage} role="status" aria-live="polite" className="op-in text-[15px] font-bold">{head[stage]}</p>
+      {start ? <p className="op-wait">{tz("付款后已等")} <Waited ms={elapsed} />{waitingForYou ? null : <span>{slow ? tz("比平时慢一些，系统还在处理") : tf("通常 {0} 分钟内完成", TYPICAL_MIN)}</span>}</p> : null}
+      <LiquidWord word={wordFor(order.brandName ?? "", true)} level={levelOf(stage, elapsed, TYPICAL_MIN)} mood={waitingForYou || stage === "queued" ? "calm" : "busy"} />
+      <OpenSteps at={stage === "processing" || stage === "captcha" ? 1 : 0} ask={waitingForYou} idle={stage === "queued"} />
+      {waitingForYou ? null : <WaitLines lines={[tz("页面会自动更新，关掉也不影响办理。"), tz("等的时候，可以点一点上面的字母。"), tz("办好后会显示在这里，不用重新下单。")]} />}
     </div>
   );
 }

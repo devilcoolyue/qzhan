@@ -47,6 +47,10 @@
 html:has(.adm) { background: #05070c; overflow-y: scroll; }
 html:has(.adm[data-look="porcelain"]) { background: #edf5fc; }
 @media (prefers-color-scheme: light) { html:has(.adm[data-look="system"]) { background: #edf5fc; } }
+/* 弹窗开着时后面的页面不跟着滚，右边留给滚动条的那一窄条也一起压暗 */
+html:has(.adm-dialog-back, .adm-drawer-back, .adm [class*="fixed"][class*="inset-0"][class*="bg-black/"]) { overflow-y: hidden; scrollbar-gutter: stable; background: #04060a !important; }
+html:has(.adm[data-look="porcelain"] :is(.adm-dialog-back, .adm-drawer-back, [class*="fixed"][class*="inset-0"][class*="bg-black/"])) { background: #c6d0de !important; }
+@media (prefers-color-scheme: light) { html:has(.adm[data-look="system"] :is(.adm-dialog-back, .adm-drawer-back, [class*="fixed"][class*="inset-0"][class*="bg-black/"])) { background: #c6d0de !important; } }
 .adm-wall { position: fixed; inset: 0; z-index: -1; background: var(--adm-wall) center top / cover no-repeat; pointer-events: none; }
 
 .adm-login { background: var(--adm-wall) center top / cover no-repeat fixed, var(--adm-bg); }
@@ -114,10 +118,22 @@ html:has(.adm[data-look="porcelain"]) { background: #edf5fc; }
 /* ---- 确认框、订单详情：和上面同一种玻璃 ---- */
 .adm-dialog-back, .adm-drawer-back { background: var(--adm-overlay); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .adm-dialog, .adm-drawer { border: 0; border-radius: 28px; background: var(--adm-pop); -webkit-backdrop-filter: blur(34px) saturate(1.8); backdrop-filter: blur(34px) saturate(1.8); box-shadow: var(--adm-lg-edge), 0 0 0 0.5px var(--adm-border), 0 30px 80px rgba(10, 30, 60, 0.28); }
-.adm-dialog { padding: 26px; }
+.adm-dialog { padding: 26px; max-height: calc(100dvh - 32px); overflow-y: auto; --sb-end: 24px; overscroll-behavior: contain; }
+/* 早先各页自己写的弹窗：同一种玻璃，手机上也在正中 */
+.adm [class*="fixed"][class*="inset-0"][class*="bg-black/"] { align-items: center; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.adm [class*="fixed"][class*="inset-0"][class*="bg-black/"] > :is(div, section) { padding: 26px; border: 0 !important; border-radius: 28px; background: var(--adm-pop) !important; -webkit-backdrop-filter: blur(34px) saturate(1.8); backdrop-filter: blur(34px) saturate(1.8); box-shadow: var(--adm-lg-edge), 0 0 0 0.5px var(--adm-border), 0 30px 80px rgba(10, 30, 60, 0.28); --sb-end: 24px; overscroll-behavior: contain; }
+@media (hover: none) { .adm-drawer { padding-right: 22px; } } /* 触屏的滚动条不占地方 */
+/* 挂在页面最外层的弹窗（StepUpHost）：.adm 只借它的颜色，不占位置，框由 .adm-dialog-back 放到屏幕正中 */
+.adm.adm-over { position: static; isolation: auto; background: none; }
+.adm-over .adm-dialog-back { z-index: 200; }
+.adm-stepup { display: grid; gap: 16px; max-width: 400px; text-align: center; }
+.adm-stepup .adm-dialog-body { margin-top: -6px; text-wrap: balance; }
+.adm-stepup .adm-input-code { width: 100%; height: 62px; font-size: 26px; }
+.adm-stepup .adm-dialog-actions { display: grid; grid-template-columns: 2fr 3fr; margin-top: 0; }
+@media (prefers-reduced-motion: no-preference) { .adm-dialog { animation: adm-pop-in 0.34s cubic-bezier(0.2, 1.1, 0.3, 1) both; } }
 .adm-dialog h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.015em; }
 .adm-dialog-body { font-size: 15px; }
-.adm-drawer { inset: 12px 12px 12px auto; width: calc(100% - 24px); padding: 0 22px 24px; scrollbar-width: thin; }
+.adm-drawer { inset: 12px 12px 12px auto; width: calc(100% - 24px); padding: 0 10px 24px 22px; overflow-y: scroll; --sb-end: 26px; overscroll-behavior: contain; }
 .adm-drawer-back { z-index: 62; }
 .adm-drawer { z-index: 63; }
 .adm-drawer-head { position: static; margin: 0; padding: 22px 0 14px; border: 0; background: transparent; }
@@ -521,5 +537,5 @@ html:has(.adm[data-look="porcelain"]) { background: #edf5fc; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .adm { --adm-card: var(--adm-card-solid); --adm-glass: var(--adm-card-solid); --adm-pop: var(--adm-card-solid); --adm-lg-blur: none; }
-  .adm-pop, .adm-dialog, .adm-drawer, .adm-hud::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .adm-pop, .adm-dialog, .adm-drawer, .adm-hud::before, .adm [class*="fixed"][class*="inset-0"][class*="bg-black/"] > :is(div, section) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

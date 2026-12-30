@@ -31,7 +31,9 @@ export function StepUpHost() {
 
   if (!pending) return null;
   const close = (ok: boolean) => { pending.resolve(ok); setPending(null); };
-  const detail = pending.reason.includes(":") ? pending.reason.slice(pending.reason.indexOf(":") + 1).trim() : "";
+  // 通用的那句（authStepUp）和下面的说明重复，不写；别的原因（比如今天第一次确认收款）才写出来
+  const why = pending.reason.includes(":") ? pending.reason.slice(pending.reason.indexOf(":") + 1).trim() : "";
+  const detail = why.startsWith("这个操作需要再输入一次") ? "" : `${why.replace(/（authStepUp）/, "")}。`.replace(/^。$/, "");
   const submit = async () => {
     if (busy) return;
     if (code.length < 6) { setMsg("输入验证器里的 6 位数字。"); return; }
@@ -45,17 +47,19 @@ export function StepUpHost() {
   };
 
   return (
-    <div data-look={readLook()} className="adm fixed inset-0 z-[200] flex items-end justify-center bg-black/60 p-3 sm:items-center" style={{ background: "rgba(0,0,0,0.6)" }} role="dialog" aria-modal="true" aria-labelledby="step-up-title" onKeyDown={(e) => { if (e.key === "Escape") close(false); }}>
-      <form className="adm-card w-full max-w-[380px] p-5" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <h2 id="step-up-title" className="font-display text-[18px] font-black">再输一次验证码</h2>
-        <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#aeaeb2]">这一步涉及钱或密钥，要确认是你本人。输入验证器里现在的 6 位数字，确认后这一步会自动继续。{detail ? `（${detail}）` : ""}</p>
-        <input ref={inputRef} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" aria-label="验证器里的 6 位数字" className="adm-input adm-input-code mt-4 w-full" />
-        {msg ? <p role="alert" className="adm-alert mt-3">{msg}</p> : null}
-        <div className="mt-4 flex gap-2">
-          <button type="button" onClick={() => close(false)} className="adm-btn-ghost jelly-press flex-1">先不做了</button>
-          <button type="submit" disabled={busy} className="adm-btn-primary jelly-press flex-[2]" data-ic="check">{busy ? "正在确认…" : "确认并继续"}</button>
+    <div data-look={readLook()} className="adm adm-over" onKeyDown={(e) => { if (e.key === "Escape") close(false); }}>
+      <div className="adm-dialog-back">
+      <form role="dialog" aria-modal="true" aria-labelledby="step-up-title" className="adm-dialog adm-stepup" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <h2 id="step-up-title">再输一次验证码</h2>
+        <p className="adm-dialog-body">{detail || "这一步要确认是你本人。"}{"\n"}输入验证器里现在的 6 位数字，确认后自动继续。</p>
+        <input ref={inputRef} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" aria-label="验证器里的 6 位数字" className="adm-input adm-input-code" />
+        {msg ? <p role="alert" className="adm-alert">{msg}</p> : null}
+        <div className="adm-dialog-actions">
+          <button type="button" onClick={() => close(false)} className="adm-btn-ghost jelly-press">先不做了</button>
+          <button type="submit" disabled={busy} className="adm-btn-primary jelly-press" data-ic="check">{busy ? "正在确认…" : "确认并继续"}</button>
         </div>
       </form>
+      </div>
     </div>
   );
 }

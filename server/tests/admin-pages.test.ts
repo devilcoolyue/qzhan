@@ -141,3 +141,17 @@ describe("页面登记表", () => {
     for (const k of ["richcontent", "translations", "voucherimport", "gptauto", "usdt", "financedash", "agentperm", "agentdomains", "activities", "settlementmethods"]) expect(visiblePages(shop("flagship", ["ai_support", "bbpay"])).has(k as never)).toBe(true);
   });
 });
+
+describe("弹窗和滚动条 (2026-12-30)", () => {
+  const read = (f: string) => Bun.file(new URL(`../../web/src/${f}`, import.meta.url)).text();
+  test("「再输一次验证码」 sits in the middle of the screen: .adm is position:relative, so a fixed box may not carry that class itself", async () => {
+    const src = await read("StepUpHost.tsx"), css = await read("glass-admin.css");
+    expect(src).toContain('className="adm adm-over"');
+    expect(src).toContain('className="adm-dialog-back"');
+    expect(css).toMatch(/\.adm\.adm-over \{ position: static;/);
+    for (const f of new Bun.Glob("**/*.tsx").scanSync(new URL("../../web/src", import.meta.url).pathname)) expect([f, /"adm [^"]*\bfixed\b/.test(await read(f))]).toEqual([f, false]);
+  });
+  test("one kind of scrollbar everywhere: scrollbar-width would bring the system's white one back in Chrome", async () => {
+    for (const f of ["glass.css", "glass-admin.css", "theme.css", "showcase.css"]) for (const line of (await read(f)).split("\n")) if (/scrollbar-width: ?(thin|auto)/.test(line)) expect([f, line]).toEqual([f, expect.stringContaining("@supports not selector(::-webkit-scrollbar)")]);
+  });
+});

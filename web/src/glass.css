@@ -14,6 +14,17 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* ---------- 滚动条 ----------
+   系统自带的那条有白色的槽，会戳出圆角。这里全站统一：没有槽，只有一根浮着的细圆条，鼠标移上去变粗变深；
+   两头各让开一段，在圆角的弹窗里也不会碰到角。Chrome 一见到 scrollbar-width 就不认下面这几条，所以只给不支持的浏览器（火狐）写。 */
+::-webkit-scrollbar { width: 14px; height: 14px; background: transparent; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-track { margin: var(--sb-end, 4px); }
+::-webkit-scrollbar-thumb { min-height: 48px; min-width: 48px; border: 4.5px solid transparent; border-radius: 7px; background: rgba(110, 122, 140, 0.42) padding-box; }
+::-webkit-scrollbar-thumb:hover { border-width: 3px; background-color: rgba(110, 122, 140, 0.7); }
+::-webkit-scrollbar-thumb:active { border-width: 3px; background-color: rgba(110, 122, 140, 0.9); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: rgba(110, 122, 140, 0.5) transparent; } }
+
 /* ---------- 兑换页 (Redeem.tsx + GlassCard.tsx)。用 --xp-* 变量，换别的配色也成立 ---------- */
 .rc {
   --rc-w0: color-mix(in srgb, var(--xp-accent-active) 40%, #fff);
@@ -26,6 +37,7 @@
   line-height: 1.55;
 }
 .rc[data-theme="glass"] { --rc-w0: #ffd9a8; --rc-w1: #ffa552; --rc-w2: #f26a1b; --rc-w3: #d23f0c; }
+html:has(.rc) { overflow-y: scroll; } /* the page grows when an order is done: without this it would jump sideways */
 .rc a { text-underline-offset: 3px; }
 .rc :is(a, button, input, textarea):focus-visible { outline: 3px solid color-mix(in srgb, var(--xp-accent-active) 55%, transparent); outline-offset: 2px; }
 
@@ -129,19 +141,52 @@ textarea.rc-field { min-height: 148px; resize: vertical; font-family: ui-monospa
 .rc-agree a { text-decoration: underline; }
 
 /* 进度：竖着的三步，正在做的那步是橙色 */
-.rc-wait { margin-top: 18px; font-family: "Manrope", -apple-system, "PingFang SC", "Noto Sans SC", sans-serif; font-size: 44px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.rc-wait small { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--xp-dim); }
-.rc-line { margin: 24px 0 0; padding: 0; }
-.rc-line li { position: relative; display: flex; align-items: center; gap: 14px; height: 46px; color: var(--xp-faint); font-size: 16px; }
-.rc-line li + li::before { content: ""; position: absolute; left: 10px; top: -12px; height: 24px; width: 2px; background: var(--xp-surface-3); }
-.rc-line li > i { position: relative; z-index: 1; display: grid; width: 22px; height: 22px; flex: none; place-items: center; border-radius: 50%; background: var(--xp-surface); border: 2px solid var(--xp-surface-3); }
-.rc-line li[data-at="done"], .rc-line li[data-at="now"] { color: var(--xp-text); }
-.rc-line li[data-at="done"] > i { background: var(--xp-btn-bg); border-color: var(--xp-btn-bg); }
-.rc-line li[data-at="done"] + li::before { background: var(--xp-btn-bg); }
-.rc-line li[data-at="now"] { font-weight: 600; }
-.rc-line li[data-at="now"] > i { border-color: var(--xp-accent-active); }
-.rc-line li[data-at="now"] > i::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--xp-accent-active); animation: rc-breathe 1.8s ease-in-out infinite; }
-@keyframes rc-breathe { 50% { transform: scale(0.55); } }
+/* 办理中 (OpenProgress.tsx、LiquidWord.tsx)：玻璃管字母慢慢灌满，下面三步一根管子。订单页也用，所以颜色都有后备 */
+.op-in { animation: op-in 0.5s var(--ease-smooth) both; }
+@keyframes op-in { from { opacity: 0; transform: translateY(10px); } }
+.op-wait { margin-top: 8px; font-size: 15px; color: var(--xp-dim); }
+.op-wait > span { margin-left: 14px; }
+.op-time { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--xp-text); }
+.op-time span { display: inline-block; animation: op-roll 0.36s var(--ease-smooth) both; }
+@keyframes op-roll { from { opacity: 0; transform: translateY(0.55em); } }
+
+.lq { position: relative; margin: 48px auto 26px; max-width: 520px; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.lq > * { position: absolute; }
+.lq > svg { inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.lq > canvas { pointer-events: none; color: var(--rc-w1, #ffa552); border: 0 solid; border-top-color: var(--rc-w2, #f26a1b); border-bottom-color: var(--rc-w3, #d23f0c); }
+.lq-wall { stroke: color-mix(in srgb, var(--xp-text) 11%, var(--xp-surface)); }
+.lq-void { stroke: color-mix(in srgb, var(--xp-text) 4%, var(--xp-surface)); }
+
+.op-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.op-steps li { position: relative; display: grid; justify-items: center; gap: 8px; font-size: 14px; color: var(--xp-faint); text-align: center; }
+.op-steps li[data-at] { color: var(--xp-text); }
+.op-steps li[data-at="now"] { font-weight: 600; }
+/* 两站之间的管子：走过的是满的，正在走的有光流过去 */
+.op-steps li:not(:last-child)::before, .op-steps li[data-at="now"]:not(:last-child)::after { content: ""; position: absolute; top: 10px; left: calc(50% + 19px); width: calc(100% - 38px); height: 6px; border-radius: 3px; }
+.op-steps li:not(:last-child)::before { background: color-mix(in srgb, var(--xp-text) 8%, var(--xp-surface)); }
+.op-steps li[data-at="done"]:not(:last-child)::before { background: linear-gradient(90deg, var(--rc-w1, #ffa552), var(--rc-w2, #f26a1b)); }
+.op-steps li[data-at="now"]:not(:last-child)::after { background: linear-gradient(90deg, transparent, var(--rc-w1, #ffa552) 45%, var(--rc-w2, #f26a1b)) no-repeat 0 0 / 46% 100%; animation: op-flow 1.7s cubic-bezier(0.45, 0, 0.4, 1) infinite; }
+@keyframes op-flow { from { background-position: -90% 0; } to { background-position: 190% 0; } }
+.op-steps i { position: relative; display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--xp-text) 8%, var(--xp-surface)); }
+.op-steps li[data-at="done"] > i { background: var(--rc-w2, #f26a1b); animation: op-pop 0.5s var(--ease-smooth) both; }
+@keyframes op-pop { from { transform: scale(0.5); } 60% { transform: scale(1.14); } }
+.op-steps svg { width: 14px; height: 14px; }
+.op-steps path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: op-draw 0.45s 0.15s ease-out both; }
+@keyframes op-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.op-steps li[data-at="now"] > i { background: color-mix(in srgb, var(--rc-w2, #f26a1b) 16%, var(--xp-surface)); }
+.op-steps li[data-at="now"] > i::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 20%, var(--rc-w2, #f26a1b)); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(closest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); animation: op-spin 1.1s linear infinite; }
+.op-steps li[data-at="now"] > i::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--rc-w2, #f26a1b); }
+@keyframes op-spin { to { transform: rotate(1turn); } }
+/* 等顾客动手、排队：不转不流 */
+.op-steps[data-still] li[data-at="now"]:not(:last-child)::after { display: none; }
+.op-steps[data-still] li[data-at="now"] > i::before { background: var(--rc-w2, #f26a1b); animation: none; }
+
+.op-lines { display: grid; margin-top: 22px; font-size: 13px; line-height: 1.55; text-align: center; color: var(--xp-dim); }
+.op-lines span { grid-area: 1 / 1; visibility: hidden; opacity: 0; transform: translateY(8px); transition: opacity 0.4s ease, transform 0.5s var(--ease-smooth), visibility 0s 0.4s; }
+.op-lines span[data-on] { visibility: visible; opacity: 1; transform: none; transition-delay: 0.25s, 0.25s, 0s; }
+.op-steps + .rc-note { margin-top: 26px; }
+.op-box .lq { max-width: 300px; margin: 34px auto 20px; }
+.op-box .op-wait, .op-box .op-steps li { font-size: 13px; }
 
 .rc-end { max-width: 1080px; margin: 72px auto 0; padding: 22px 16px 40px; border-top: 1px solid var(--xp-border); font-size: 13px; line-height: 1.7; color: var(--xp-dim); }
 .rc-end a { color: inherit; }
@@ -181,7 +226,9 @@ textarea.rc-field { min-height: 148px; resize: vertical; font-family: ui-monospa
 }
 @media (prefers-reduced-motion: reduce) {
   .rc-word, .rc-btn { transition: none; }
-  .rc-card[data-busy] .rc-tint::after, .rc-line li[data-at="now"] > i::after { animation: none; }
+  .rc-card[data-busy] .rc-tint::after, .op-in, .op-time span, .op-steps :is(i, path), .op-steps li[data-at="now"] > i::before { animation: none; }
+  .op-steps li[data-at="now"]:not(:last-child)::after { animation: none; background-position: 0 0; }
+  .op-lines span { transition: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .lg-pane { background: var(--xp-surface) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }

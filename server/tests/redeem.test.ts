@@ -2,6 +2,7 @@
 // answers in the documented shapes; nothing here talks to the real one.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { OWNER_KEY, startServer, type TestServer } from "./helpers";
+import { levelOf } from "../../web/src/LiquidWord";
 import { DEMO_CODE, demoLook, demoRun, isDemo } from "../../web/src/redeemDemo";
 
 const calls: { path: string; body: any }[] = [];
@@ -132,6 +133,16 @@ describe("演示兑换码", () => {
     expect(src).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|\bapi\.\w+\(/);
     expect(src.match(/^import .*$/gm)).toEqual(['import type { api } from "./api";']);
   });
+});
+
+test("等待动画: the letters only ever rise, and never look full before the order is done", () => {
+  const minutes = [0, 0.1, 0.5, 1, 3, 5, 20, 600].map((m) => m * 60_000);
+  for (const stage of ["submitting", "retrying", "queued", "processing", "captcha"]) {
+    const l = minutes.map((ms) => levelOf(stage, ms, 5));
+    expect(l).toEqual([...l].sort((a, b) => a - b));
+    expect(Math.max(...l)).toBeLessThan(0.76);
+  }
+  expect(levelOf("processing", 0, 5)).toBeGreaterThan(levelOf("submitting", 600_000, 5));
 });
 
 describe("兑换", () => {
