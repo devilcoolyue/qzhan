@@ -343,3 +343,10 @@ html.hmv-dark .ui-shell[data-theme="glass"] .xp-lang-toggle button[data-on="true
 [data-theme="glass"] .rc-link, [data-theme="glass"] .rc-agree a { white-space: nowrap; }
 html.hmv-dark .rc[data-theme="glass"] .rc-field { background: var(--hmv-bg); }
 [data-theme="glass"] .op-steps li:not([data-at]) { color: var(--hmv-muted-fg); }
+
+/* 平板：不缩在手机那么窄的一条里 */
+@media (min-width: 700px) {
+  .ui-shell[data-theme="glass"] .xp-page[class*="max-w-[430px]"] { max-width: 760px; padding-inline: 28px; }
+}
+/* 夜里扫过卡面的光轻一点 */
+html.hmv-dark [data-theme="glass"] .rc-card[data-busy] .rc-tint::after { opacity: 0.28; }

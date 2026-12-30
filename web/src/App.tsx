@@ -5351,7 +5351,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
       ) : null}
 
       {/* company footer with the legal links (legal step 1) at the bottom of the shop home; the Me page has its own */}
-      {section === "shop" && !productPageOpen && !cartOpen ? <div className={desktop ? "mx-auto w-full max-w-6xl px-8 pb-28" : "px-4 pb-32"}><LegalFooter settings={settings} lang={lang} agentName={storeData?.agent ? (agentBranding?.storeName || storeData.agent.name) : null} agentContact={agentBranding?.contact || null} /></div> : null}
+      {section === "shop" && !productPageOpen && !cartOpen ? <div className={desktop ? "mx-auto w-full max-w-6xl px-8 pb-28" : glass ? "mx-auto w-full max-w-[760px] px-4 pb-32 min-[700px]:px-7" : "px-4 pb-32"}><LegalFooter settings={settings} lang={lang} agentName={storeData?.agent ? (agentBranding?.storeName || storeData.agent.name) : null} agentContact={agentBranding?.contact || null} /></div> : null}
 
       {/* AI 客服 (L5): desktop button bottom-right (not while the cart or payment overlay is up); the panel on every size */}
       {aiOn && desktop && !aiOpen && !cartOpen && checkoutStage !== "payment" ? <AiSupportButton onClick={() => openAi()} /> : null}

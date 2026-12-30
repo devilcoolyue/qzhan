@@ -316,8 +316,8 @@ html:has(.adm[data-look="porcelain"] :is(.adm-dialog-back, .adm-drawer-back, .ad
 .adm-report .adm-row b { font-weight: 700; color: var(--adm-dim); }
 .adm-dash { --adm-dash-accent: var(--adm-gold); }
 .adm-home-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 18px; padding: 10px 0; font-size: 15px; color: var(--adm-faint); }
-.adm-home-foot .adm-road-url { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 18px; margin: 0; }
-.adm-home-foot .adm-road-url code { flex: none; padding: 0; border: 0; background: transparent; font-family: inherit; font-size: 15px; font-weight: 600; color: var(--adm-faint); }
+.adm-home-foot > div:has(> .adm-road-url), .adm-home-foot .adm-road-url, .adm-home-foot .adm-road-url > :is(div, span):not(:empty):has(.adm-b) { display: contents; } /* 网址一行，三个链接一行 */
+.adm-home-foot .adm-road-url code { flex: 1 0 100%; text-align: center; padding: 0; border: 0; background: transparent; font-family: inherit; font-size: 15px; font-weight: 600; color: var(--adm-faint); }
 .adm .adm-home-foot .adm-b, .adm .adm-home-foot .adm-b:hover:not(:disabled) { padding: 4px 0; background: transparent; border: 0; box-shadow: none; color: var(--adm-gold-text); font-size: 15px; font-weight: 700; }
 
 /* 小票人：店里等充值时跳来跳去的那一个，这里看今天有没有单 */
@@ -617,7 +617,6 @@ html:has(.adm[data-look="porcelain"] :is(.adm-dialog-back, .adm-drawer-back, .ad
   .adm-find input, .adm-find input:focus-visible { font-size: 19px; }
   .adm-prod-actions { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
   .adm-now { padding: 26px 0 34px; }
-  .adm-home-foot .adm-road-url code { flex: 1 0 100%; text-align: center; }
 }
 @media (max-width: 640px) {
   .adm-panel, .adm .qpc { padding: 18px; }

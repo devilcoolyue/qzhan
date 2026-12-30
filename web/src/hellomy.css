@@ -724,7 +724,8 @@ html.hmv-dark .hmv-opening { color: #f4effa; }
 
 .hmv-hero-topup {
   color: var(--hmv-fg);
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 10px;
