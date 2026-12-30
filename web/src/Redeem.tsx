@@ -11,6 +11,7 @@ import { GlassCard } from "./GlassCard";
 import { useGlassEdge } from "./glassEdge";
 import { currentLang, detectLang, saveLang, setCurrentLang, tf, tz, type Lang } from "./i18n";
 import { useConsentVersions } from "./Legal";
+import { DEMO_CODE, demoApi, isDemo, resetDemo } from "./redeemDemo"; // 演示码：不问服务器
 
 const SESSION_URL = "https://chatgpt.com/api/auth/session";
 const LAST_CODE = "sa-redeem-code";
@@ -59,7 +60,7 @@ function SessionForm({ code, look, again, onDone }: { code: string; look: Look; 
     if (!again && !agreed) { setMsg(tz("请先勾选同意")); return; }
     setBusy(true); setMsg("");
     try {
-      const r = await api.redeemSubmit({ code, sessionJson: text.trim(), email: email.trim(), mustReadAck: agreed, lang: currentLang(), deviceCode: device(), legal: { agreed, versions } });
+      const r = isDemo(code) ? await demoApi.redeemSubmit({ sessionJson: text }) : await api.redeemSubmit({ code, sessionJson: text.trim(), email: email.trim(), mustReadAck: agreed, lang: currentLang(), deviceCode: device(), legal: { agreed, versions } });
       if (r.ok) { setText(""); remember(code); onDone(); }
       else { setMsg(plain(r.reason)); if (/^(changed|not_waiting|void|done)/.test(r.reason)) onDone(); }
     } catch (e) { setMsg(failure(e)); }
@@ -114,6 +115,7 @@ function Captcha({ code }: { code: string }) {
   const [busy, setBusy] = useState(false);
   const link = useRef<{ url: string; expiresAt: string } | null>(null);
   const load = async (again: boolean) => {
+    if (isDemo(code)) return;
     setBusy(true);
     try {
       const r = await api.redeemCaptcha({ code });
@@ -124,6 +126,7 @@ function Captcha({ code }: { code: string }) {
   };
   useEffect(() => { void load(false); }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = () => {
+    if (isDemo(code)) { demoApi.passCaptcha(); setMsg(tz("演示：真的办理时，这里会打开验证页面。已当作验证通过，几秒后继续。")); return; }
     const l = link.current;
     if (l && Date.parse(l.expiresAt || "") > Date.now() + 5000) { window.open(l.url, "_blank", "noopener,noreferrer"); setMsg(tz("验证页面已打开。完成后我们会继续办理，这里不用刷新。")); }
     else void load(true);
@@ -247,15 +250,15 @@ export function RedeemPage() {
     if (!c) { setMsg(tz("请先填兑换码")); return; }
     setBusy(true); if (!quiet) setMsg("");
     try {
-      const r = await api.redeemLookup({ code: c });
+      const r = await (isDemo(c) ? demoApi : api).redeemLookup({ code: c });
       // remembered from last time: only an order still at work opens by itself
       if (quiet && !(r.ok && r.state === "active")) { remember(""); return; }
       if (r.ok) show(tidy(c), r); else setMsg(plain(r.reason));
     } catch (e) { if (!quiet) setMsg(failure(e)); }
     finally { setBusy(false); }
   };
-  const refresh = async () => { try { const r = await api.redeemLookup({ code }); if (r.ok && current.current === code) setLook(r); } catch { /* the next round asks again */ } };
-  const reset = (forget: boolean) => { current.current = ""; setCode(""); setLook(null); setTyped(""); setMsg(""); if (forget) remember(""); window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/redeem`); };
+  const refresh = async () => { try { const r = await (isDemo(code) ? demoApi : api).redeemLookup({ code }); if (r.ok && current.current === code) setLook(r); } catch { /* the next round asks again */ } };
+  const reset = (forget: boolean) => { if (forget && isDemo(code)) resetDemo(); current.current = ""; setCode(""); setLook(null); setTyped(""); setMsg(""); if (forget) remember(""); window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/redeem`); };
 
   useEffect(() => { document.title = `${tz("兑换会员")} · ${name}`; }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -307,6 +310,7 @@ export function RedeemPage() {
               </div>
             </GlassCard>
             <button type="button" onClick={() => reset(true)} className="rc-swap rc-link" data-ic="refresh">{tz("换一张兑换码")}</button>
+            {isDemo(code) ? <p className="rc-demo">{tz("演示：不会真的开通，也不会扣款。")}</p> : null}
           </div>
           <div>
             {look.state === "unused" ? (
@@ -354,6 +358,7 @@ export function RedeemPage() {
 
 /** The code as the seller's page prints it, for the address bar; anything odd stays as typed. */
 export function tidy(text: string): string {
+  if (isDemo(text)) return DEMO_CODE;
   const s = text.normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const m = /GPT([2-9A-HJKMNP-TV-Z]{16})/.exec(s) ?? /^(?!GPT)([2-9A-HJKMNP-TV-Z]{16})$/.exec(s); // "GPT-" and 13 more characters is a code still being typed
   return m ? `GPT-${m[1]!.match(/.{4}/g)!.join("-")}` : text;

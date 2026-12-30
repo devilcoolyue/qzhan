@@ -104,6 +104,7 @@
 .rc-two { padding-top: 26px; }
 .rc-two .rc-stage { --ww: min(100vw - 56px, 380px); --ch: 188px; --ct: calc(var(--ww) * 0.17); height: calc(var(--ct) + var(--ch) + 18px); }
 .rc-swap { display: block; margin: 0 auto; padding: 8px 12px; font-size: 14px; }
+.rc-demo { width: max-content; max-width: 100%; margin: 6px auto 0; padding: 7px 14px; border-radius: 999px; background: var(--xp-tint-gold-bg); color: var(--xp-tint-gold-text); font-size: 13px; font-weight: 600; }
 .rc-panel { margin-top: 14px; padding: 26px 22px; border-radius: 28px; background: var(--xp-surface); }
 .rc:not([data-theme="glass"]) .rc-panel { border: 1px solid var(--xp-border); }
 .rc h2 { font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }

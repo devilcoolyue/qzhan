@@ -2,6 +2,7 @@
 // answers in the documented shapes; nothing here talks to the real one.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { OWNER_KEY, startServer, type TestServer } from "./helpers";
+import { DEMO_CODE, demoLook, demoRun, isDemo } from "../../web/src/redeemDemo";
 
 const calls: { path: string; body: any }[] = [];
 const up = { available: "500.00", create: [] as ((body: any) => Response | Promise<Response>)[], results: new Map<string, any>(), cards: new Map<number, string>() };
@@ -96,6 +97,40 @@ describe("兑换码本身", () => {
   test("only the owner makes, lists and exports codes; only for a product on GPT 自动代充", async () => {
     for (const [a, args] of [["adminRedeemGenerate", { specId: 2, count: 1 }], ["adminRedeemList", {}], ["adminRedeemExport", { batch: "x" }], ["adminRedeemVoid", { batch: "x" }]] as const) expect((await s.call(a, { ...args, apiKey: "nope" })).ok, a).toBe(false);
     expect((await s.call("adminRedeemGenerate", { apiKey: OWNER_KEY, specId: 1, count: 1 })).reason).toStartWith("bad_spec");
+  });
+});
+
+describe("演示兑换码", () => {
+  const session = (email: string) => JSON.stringify({ user: { email }, account: { id: "demo", planType: "free" }, accessToken: "demo-token" });
+  /** what the page shows after n seconds */
+  const after = (kind: string, sec: number, passed?: number) => { const l = demoLook({ ...demoRun(session(`${kind}@demo.test`), 0)!, ...(passed ? { passed: passed * 1000 } : {}) }, sec * 1000); return l.state === "active" ? l.stage + (l.tomorrow ? "+tomorrow" : "") + (l.canResubmit ? "+again" : "") : l.state; };
+
+  test("never a real code, and the server refuses a demo session on a real one", async () => {
+    expect((await s.call("redeemLookup", { code: DEMO_CODE })).ok).toBe(false);
+    const [code] = await make();
+    const n = calls.length;
+    expect((await submit(code!, { sessionJson: session("success@demo.test") })).reason).toStartWith("bad_session");
+    expect((await s.call("redeemLookup", { code })).state).toBe("unused");
+    expect(calls.slice(n).filter((c) => c.path === "createSubscription")).toEqual([]);
+    expect(isDemo(code!)).toBe(false);
+    for (const t of [DEMO_CODE, DEMO_CODE.toLowerCase(), DEMO_CODE.replace(/-/g, " ")]) expect(isDemo(t)).toBe(true);
+  });
+
+  test("each demo session leads to its own ending; anything else is turned away", () => {
+    expect(demoLook(null, 0).state).toBe("unused");
+    expect([1, 10, 30].map((t) => after("success", t))).toEqual(["submitting", "processing", "done"]);
+    expect([1, 100].map((t) => after("captcha", t))).toEqual(["submitting", "captcha"]);
+    expect([101, 113].map((t) => after("captcha", t, 100))).toEqual(["processing", "done"]);
+    expect([1, 10, 20, 30, 50].map((t) => after("queue", t))).toEqual(["submitting", "queued", "submitting", "processing", "done"]);
+    expect([after("tomorrow", 99), after("expired", 99), after("failed", 99), after("manual", 99)]).toEqual(["queued+tomorrow", "session+again", "manual+again", "manual"]);
+    expect(demoLook(demoRun(session("success@demo.test"), 0), 1000).account).toBe("su***@demo.test");
+    for (const t of [session("someone@example.com"), session("other@demo.test"), session("constructor@demo.test"), "null", "not json", "{}"]) expect(demoRun(t, 0)).toBeNull();
+  });
+
+  test("the demo module asks the server nothing", async () => {
+    const src = await Bun.file(new URL("../../web/src/redeemDemo.ts", import.meta.url)).text();
+    expect(src).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|\bapi\.\w+\(/);
+    expect(src.match(/^import .*$/gm)).toEqual(['import type { api } from "./api";']);
   });
 });
 
