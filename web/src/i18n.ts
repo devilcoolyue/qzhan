@@ -7,7 +7,10 @@ import { EN_TEXT } from "./i18n-en";
 export type Lang = "zh" | "en";
 let current: Lang = "zh";
 
-export function setCurrentLang(lang: Lang): void { current = lang; }
+export function setCurrentLang(lang: Lang): void {
+  current = lang;
+  if (typeof document !== "undefined") document.documentElement.lang = lang === "en" ? "en" : "zh-CN"; // screen readers, and the English look's own font (warm.css)
+}
 export function currentLang(): Lang { return current; }
 
 export function detectLang(): Lang {

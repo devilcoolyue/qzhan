@@ -15,3 +15,8 @@ export function TicketPal({ pose, className }: { pose: PalPose; className?: stri
     </svg>
   );
 }
+
+/** 一页还没有内容：小票人在打盹，下面一句话 */
+export function EmptyPal({ text }: { text: string }) {
+  return <div className="w-empty"><TicketPal pose="nap" className="w-pal" /><p>{text}</p></div>;
+}

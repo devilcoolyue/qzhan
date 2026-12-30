@@ -21,6 +21,7 @@ import { capturePromoterClick, forgetPromoterAttribution, promoterAttribution, P
 import { ShareButton } from "./Share"; // 商品分享 (phase5-share.md)
 import { ProductCover } from "./ProductCover"; // 商品主图
 import { LotteryOrdersHint, LotteryOrderTag, LotteryPage, lotteryRoute } from "./Lottery"; // 抽奖转盘 L7
+import { EmptyPal } from "./TicketPal";
 import { THEMES, ThemeOptionButton, normalizeThemeId, type ThemeId } from "./themes";
 import { useGlassEdge } from "./glassEdge";
 import { RedeemPage, redeemHome, redeemRoute } from "./Redeem"; // 兑换码 (2026-12-29)
@@ -4324,7 +4325,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                   </button>
                 );
               })}
-              {activityArticles.length === 0 ? <p className="rounded-[22px] border-2 border-[#dde4ef] bg-white p-5 text-[13px] font-semibold text-[#43536e]">{t("activities.empty", "暂时还没有活动，之后会不定期更新。")}</p> : null}
+              {activityArticles.length === 0 && glass ? <EmptyPal text={t("activities.empty", "暂时还没有活动，之后会不定期更新。")} /> : null}
+              {activityArticles.length === 0 && !glass ? <p className="rounded-[22px] border-2 border-[#dde4ef] bg-white p-5 text-[13px] font-semibold text-[#43536e]">{t("activities.empty", "暂时还没有活动，之后会不定期更新。")}</p> : null}
             </div>
           </div>
         )}
@@ -5260,7 +5262,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                   <span className="flex-none rounded-full border-2 border-[#bcdcff] bg-[#e8f3ff] px-3 py-2 text-[12px] font-black" style={{ color: "var(--xp-blue-text)" }}>{t("articles.read", "阅读")}</span>
                 </button>
               ))}
-              {shownHelp.length === 0 ? <p className="text-[13px] text-[#6b7690]">{t("help.empty", "这个分类下还没有内容。")}</p> : null}
+              {shownHelp.length === 0 && glass ? <EmptyPal text={t("help.empty", "这个分类下还没有内容。")} /> : null}
+              {shownHelp.length === 0 && !glass ? <p className="text-[13px] text-[#6b7690]">{t("help.empty", "这个分类下还没有内容。")}</p> : null}
             </div>
           </div>
         )}

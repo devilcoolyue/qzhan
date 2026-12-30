@@ -324,3 +324,22 @@ html.hmv-dark .ui-shell[data-theme="glass"] .adm-partner div[class*="bg-black"][
 .ui-shell[data-theme="glass"] [role="dialog"][class*="fixed"][class*="items-end"] { align-items: center; }
 .ui-shell[data-theme="glass"] [role="dialog"] a[style*="--xp-blue"], .ui-shell[data-theme="glass"] [role="dialog"] a[style*="rgb(11, 95, 165)"] { color: var(--hmv-coral-text) !important; }
 .ui-shell[data-theme="glass"] .adm-partner p[class*="bg-[#e8f3ff]"] { border-color: transparent; color: var(--hmv-fg) !important; }
+
+/* 还没有内容：小票人打盹 */
+.w-empty { display: grid; justify-items: center; gap: 14px; padding: 44px 20px 40px; text-align: center; }
+.w-empty .w-pal { width: 84px; height: 84px; overflow: visible; }
+.w-empty .w-pal :is(path, circle) { stroke-linecap: round; stroke-linejoin: round; }
+.w-empty p { font-size: 15.5px; font-weight: 700; color: var(--hmv-fg); text-wrap: balance; }
+.ui-shell[data-theme="glass"] .ag-news .w-empty { border: var(--w-line); border-radius: 26px; background: var(--hmv-card); box-shadow: var(--w-drop); }
+
+/* 英文页：字也用圆的 */
+html[lang="en"] .ui-shell[data-theme="glass"], html[lang="en"] .hmv-splash { --hmv-font-sans: "Nunito", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+
+/* 手机顶上的语言切换，夜里也看得清选了哪个 */
+html.hmv-dark .ui-shell[data-theme="glass"] .xp-lang-toggle { background: var(--hmv-secondary); }
+html.hmv-dark .ui-shell[data-theme="glass"] .xp-lang-toggle button[data-on="true"] { background: var(--hmv-fg); color: var(--hmv-bg); }
+
+/* 兑换页的小地方：链接不从中间断开；夜里的输入框是夜空色，不是纯黑；还没到的步骤也看得清 */
+[data-theme="glass"] .rc-link, [data-theme="glass"] .rc-agree a { white-space: nowrap; }
+html.hmv-dark .rc[data-theme="glass"] .rc-field { background: var(--hmv-bg); }
+[data-theme="glass"] .op-steps li:not([data-at]) { color: var(--hmv-muted-fg); }
