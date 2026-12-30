@@ -24,7 +24,9 @@ import { LotteryOrdersHint, LotteryOrderTag, LotteryPage, lotteryRoute } from ".
 import { THEMES, ThemeOptionButton, normalizeThemeId, type ThemeId } from "./themes";
 import { useGlassEdge } from "./glassEdge";
 import { RedeemPage, redeemHome, redeemRoute } from "./Redeem"; // 兑换码 (2026-12-29)
-import { GlassHome, ProductArt, TwoTone, type HomeProduct } from "./GlassHome"; // 液态玻璃的首页和商品图 (2026-12-29)
+import { GlassHome, ProductArt, TwoTone, type HomeProduct } from "./GlassHome"; // Hello My VIP 风格首页与 3D 会员卡
+import { HelloSplash, HmvBrandMark, useHmvDarkMode } from "./HelloSplash";
+import { HmvProductDetail } from "./HmvProductDetail";
 import { GPT_ACTIVE_STAGES, GptOrderActions, GptProgress } from "./GptOrderActions";
 import { apiDoc, defaultLogo, isHostedShop, isPageTemplate, pageTheme, shopTemplate, siteHost, siteName, siteOrigin } from "./brand"; // 去品牌化 (B 端清单第 1 步)
 import { lazyPage } from "./lazyPage";
@@ -544,21 +546,76 @@ function hasAdminSession(): boolean {
 // the store, the sections, search and the cart, instead of the phone's bottom navigation.
 type DesktopNavKey = Section | "help";
 const TOPNAV_ICON: Partial<Record<DesktopNavKey, string>> = { shop: "home", orders: "order", card: "card", activities: "spark", help: "book", me: "user" };
-function DesktopTopNav({ storeName, logoUrl, section, helpOpen, t, search, cartCount, onSearch, onNavigate, onCart, lang, onLang }: {
-  storeName: string; logoUrl: string; section: Section; helpOpen: boolean; t: (k: string, fallback: string) => string;
+function HmvDarkToggle({ dark, onToggle, label }: { dark: boolean; onToggle: () => void; label: string }) {
+  return (
+    <button type="button" onClick={onToggle} aria-label={label} title={label} className="hmv-theme-btn">
+      {dark ? (
+        <svg key="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-17.07 7.07 1.41-1.41M17.66 6.34l1.41-1.41" />
+        </svg>
+      ) : (
+        <svg key="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+function DesktopTopNav({ storeName, logoUrl, hasCustomLogo, section, helpOpen, t, search, cartCount, onSearch, onNavigate, onCart, lang, onLang, hmv, dark, onToggleDark, darkLabel }: {
+  storeName: string; logoUrl: string; hasCustomLogo?: boolean; section: Section; helpOpen: boolean; t: (k: string, fallback: string) => string;
   search: string; cartCount: number; onSearch: (q: string) => void; onNavigate: (key: DesktopNavKey) => void; onCart: () => void;
-  lang: Lang; onLang: (l: Lang) => void;
+  lang: Lang; onLang: (l: Lang) => void; hmv?: boolean; dark?: boolean; onToggleDark?: () => void; darkLabel?: string;
 }) {
   const items = ([
-    { key: "shop", label: t("nav.shop", "购物") },
+    { key: "shop", label: hmv ? t("nav.shop_all", "全部商品") : t("nav.shop", "购物") },
     { key: "orders", label: t("nav.orders", "查订单") },
     { key: "card", label: t("nav.card", "虚拟卡") },
     { key: "activities", label: t("nav.activities", "活动") },
-    { key: "help", label: t("me.help", "帮助教程") },
+    { key: "help", label: hmv ? t("me.help_center", "教程中心") : t("me.help", "帮助教程") },
     { key: "me", label: t("nav.me", "我的") },
   ] as { key: DesktopNavKey; label: string }[]).filter((i) => !(isHostedShop() && i.key === "card")); // 托管店: no 虚拟卡
   const activeKey: DesktopNavKey = helpOpen ? "help" : section;
   const edge = useGlassEdge<HTMLElement>(); // 液态玻璃: the bend at the rim (glassEdge.ts)
+  const navRef = useRef<HTMLElement>(null);
+  const [thumb, setThumb] = useState<{ x: number; w: number; ready: boolean }>({ x: 0, w: 0, ready: false });
+  useLayoutEffect(() => {
+    if (!hmv || !navRef.current) return;
+    const activeEl = navRef.current.querySelector<HTMLElement>('[data-on="true"]');
+    if (!activeEl) { setThumb((s) => ({ ...s, ready: false })); return; }
+    setThumb({ x: activeEl.offsetLeft, w: activeEl.offsetWidth, ready: true });
+  }, [hmv, activeKey, lang, items.length]);
+
+  if (hmv) {
+    return (
+      <header className="xp-topnav hmv-header" aria-label={tz("主导航")}>
+        <div className="mx-auto flex h-full w-full items-center gap-6">
+          <button type="button" onClick={() => onNavigate("shop")} className="hmv-brand flex-none" aria-label={storeName}>
+            {hasCustomLogo ? <img src={logoUrl} alt="" className="hmv-brand-logo" /> : <HmvBrandMark />}
+            <span className="max-w-[220px] truncate">{storeName}</span>
+          </button>
+          <nav ref={navRef} className="hmv-nav-group">
+            {thumb.ready ? <span className="hmv-nav-thumb" aria-hidden style={{ width: thumb.w, transform: `translateX(${thumb.x}px)` }} /> : null}
+            {items.map((it) => {
+              const on = it.key === activeKey;
+              return (
+                <button key={it.key} type="button" aria-current={on ? "page" : undefined} onClick={() => onNavigate(it.key)} data-on={on}
+                  className="xp-topnav-link">{it.label}</button>
+              );
+            })}
+          </nav>
+          <span className="flex-1" />
+          <LangToggle lang={lang} onChange={onLang} />
+          {onToggleDark ? <HmvDarkToggle dark={!!dark} onToggle={onToggleDark} label={darkLabel || tz("切换深浅色")} /> : null}
+          <button type="button" onClick={onCart} aria-label={`${t("cart.title", "购物车")} ${cartCount}`} className="xp-topnav-cart relative flex h-10 w-10 flex-none items-center justify-center rounded-full">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z" /><path d="M9 7V6a3 3 0 0 1 6 0v1" /></svg>
+            {cartCount > 0 ? <span key={cartCount} className="xp-count-pop absolute -right-1 -top-1 flex h-[20px] min-w-[20px] items-center justify-center rounded-full px-1 text-[11px] font-black" style={{ background: "var(--hmv-coral-strong)", color: "var(--hmv-on-coral)" }}>{cartCount}</span> : null}
+          </button>
+        </div>
+      </header>
+    );
+  }
+
   return (
     <header ref={edge} className="xp-topnav fixed inset-x-0 top-0 z-40" aria-label={tz("主导航")}>
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-8">
@@ -3008,10 +3065,11 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
     </div>
   );
 
+  const hmvDark = useHmvDarkMode();
   const inAgentPortal = showAgent && agentView === "portal";
   const effectiveTheme: ThemeId = inAgentPortal ? agBrand.theme : agentBranding ? normalizeThemeId(agentBranding.theme) : siteTheme;
   const shellTheme: string = lite ? liteTemplate : effectiveTheme;
-  // 液态玻璃: its own layout too, not only its colours (GlassHome.tsx, glass.css .ah-* .ab-* .ag-*); the other looks keep theirs
+  // 液态玻璃 / Hello My VIP: its own layout too, not only its colours (GlassHome.tsx, glass.css, hellomy.css); the other looks keep theirs
   const glass = shellTheme === "glass";
   /** a step's heading on the product page: 「选择面额。 哪个适合你？」 in this look, a small label with a hint at the right in the others */
   const stepTitle = (head: string, hint: string, glassHint: string) => (glass
@@ -3029,6 +3087,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
         priceYuan: low.priceYuan, from: b.specs.some((x) => x.priceYuan !== low.priceYuan), partnerPrice: showBlackGoldPrice && low.priceYuan > 0 ? blackGoldPrice(low.priceYuan, low.isGpt) : "",
         cover: b.coverUrl ?? "", logo: low.logoUrl || b.logoUrl, isGpt: b.specs.some((x) => x.isGpt),
         soldOut: level === "sold_out", low: level === "low",
+        soldCount: b.specs.reduce((sum, x) => sum + (x.soldCount ?? 0), 0),
       };
     };
     const own = brands.filter((b) => b.specs.length > 0);
@@ -3047,12 +3106,33 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
   if (store.error) return <div className="ui-shell flex min-h-screen items-center justify-center text-sm">{tz("打开失败，请稍后重试。")}</div>;
 
   return (
+    <>
+    <HelloSplash shopName={agentBranding?.storeName || siteName()} enabled={glass && section === "shop" && !detail && !lite} />
     <div ref={shellRef} className="ui-shell min-h-screen" data-theme={shellTheme} style={agentBranding?.color && !lite ? { backgroundImage: `radial-gradient(900px 420px at 15% -5%, ${agentBranding.color}26, transparent), radial-gradient(800px 420px at 95% 0, ${agentBranding.color}1f, transparent), var(--xp-bg-image)` } : undefined}>
+      {glass && !lite ? (
+        <aside className="hmv-announce-bar" aria-label={tz("店铺公告")}>
+          <div className="hmv-announce-inner">
+            <span className="hmv-announce-item">
+              <span className="hmv-announce-dot" aria-hidden="true" />
+              {settings["support_hours"]?.trim() ? tf("客服在线 {0}", tz(settings["support_hours"].trim())) : tz("自动发货全天 24 小时可用")}
+            </span>
+            <span className="hmv-announce-item is-extra">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
+              {tz("付款后自动发货，进度随时在订单页可查")}
+            </span>
+            <span className="hmv-announce-item is-extra">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
+              {tz("卡密与兑换资料同步发送至收货邮箱")}
+            </span>
+          </div>
+        </aside>
+      ) : null}
       <SiteNotice t={t} partner={!!agPortal} />
       <RetailBanner settings={settings} desktop={desktop} />
       {desktop ? (
         <DesktopTopNav
           storeName={agentBranding?.storeName || siteName()} logoUrl={agentBranding?.logoUrl || settings.site_logo_url || defaultLogo(shellTheme)}
+          hasCustomLogo={Boolean(agentBranding?.logoUrl || settings.site_logo_url)}
           section={section} t={t} search={shopSearch} cartCount={cartCount}
           onSearch={(q) => { setShopSearch(q); if (section !== "shop" || detailSpecId != null) { setSection("shop"); setDetailSpecId(null); } }}
           onNavigate={(key) => {
@@ -3065,6 +3145,10 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
           helpOpen={section === "me" && showHelp}
           onCart={() => { setCartMsg(""); setCartOpen(true); }}
           lang={lang} onLang={switchLang}
+          hmv={glass}
+          dark={hmvDark.dark}
+          onToggleDark={hmvDark.toggle}
+          darkLabel={hmvDark.label}
         />
       ) : null}
       {/* straight back to the single page, whatever page this is (a page opened from a link never set liteAway) */}
@@ -3085,7 +3169,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
             onHelpAll={() => { setSection("me"); setShowAgent(false); setShowHelp(true); setHelpCat("全部"); setOpenHelpArticle(null); window.scrollTo(0, 0); }}
             onOrders={() => { setSection("orders"); window.scrollTo(0, 0); }} onContact={() => { if (aiOn) { openAi(); return; } setSection("me"); setShowHelp(false); setOpenHelpArticle(null); setShowAgent(false); setAgentView("home"); }}
             langToggle={desktop ? null : <LangToggle lang={lang} onChange={switchLang} compact />}
-            partner={settings["promo_card_enabled"] === "1" && partnersOn ? { text: settings["agent_program_closed"] === "1" ? tz("开你自己的 Q站") : settings["promo_card_text"] || tz("我要合作"), onClick: () => { setSection("me"); setShowAgent(true); setAgentView("apply"); } } : null}
+            darkToggle={desktop ? null : <HmvDarkToggle dark={hmvDark.dark} onToggle={hmvDark.toggle} label={hmvDark.label} />}
+            partner={settings["promo_card_enabled"] === "1" && partnersOn ? { text: settings["agent_program_closed"] === "1" ? tz("开你自己的 Q站") : tz(settings["promo_card_text"] || "我要合作"), onClick: () => { setSection("me"); setShowAgent(true); setAgentView("apply"); } } : null}
             notice={<>
               <NoticeBar banner={storeBanners.find((b) => b.slot === "home_notice")} lang={lang} onOpen={openBanner} />
               {storeData?.agent ? null : <HomeScreenTip settings={settings} lang={lang} className="mb-3" style={{ background: "var(--xp-surface)", border: "1px solid var(--xp-border)", color: "var(--xp-text)" }} />}
@@ -3402,7 +3487,144 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
           </div>
         )}
 
-        {section === "shop" && detail && checkoutStage === "configure" && (
+        {glass && section === "shop" && detail && checkoutStage === "configure" && (
+          <HmvProductDetail
+            brand={detail.brand}
+            spec={detail.spec}
+            validFulfillment={validFulfillment}
+            selFul={selFul}
+            onSelectFul={setSelFul}
+            selPay={selPay}
+            onSelectPay={(id) => { setSelPay(id); setScChoice(null); setDetailProofMsg(""); }}
+            scChoice={scChoice}
+            usdtOnlyHere={usdtOnlyHere}
+            email={email}
+            onEmail={setEmail}
+            emailConfirm={emailConfirm}
+            onEmailConfirm={setEmailConfirm}
+            password={password}
+            onPassword={setPassword}
+            fieldVals={fieldVals}
+            onFieldVals={setFieldVals}
+            ful={ful}
+            couponInput={couponInput}
+            onCouponInput={setCouponInput}
+            couponApplied={couponApplied}
+            couponMsg={couponMsg}
+            onApplyCoupon={() => { if (couponInput.trim()) previewMut.mutate(); }}
+            mustAck={mustAck}
+            onMustAck={setMustAck}
+            legalAck={legalAck}
+            legalConsentRequired={settings["legal_consent_required"] !== "0"}
+            qtyEff={qtyEff}
+            maxQty={maxQty}
+            onQty={setQty}
+            payable={payable}
+            subtotal={subtotal}
+            displayTotal={
+              cardAddOn
+                ? (isXunhuSelected ? xunhuPayableYuan : isAlipayWapSelected ? alipayWapPayableYuan : bundleEstimatedTotal)
+                : isXunhuSelected
+                  ? xunhuPayableYuan
+                  : isAlipayWapSelected
+                    ? alipayWapPayablePreviewYuan
+                    : payable
+            }
+            feeLine={
+              cardAddOn
+                ? `${tz("含开卡费 ¥30 与首充约 ¥")}${addOnTopupYuan.toFixed(2)}`
+                : isXunhuSelected
+                  ? `${tz("含微信支付手续费 ¥")}${xunhuFeeYuan.toFixed(2)}`
+                  : isAlipayWapSelected
+                    ? `${tz("含支付手续费 ¥")}${alipayWapFeePreviewYuan.toFixed(2)}`
+                    : undefined
+            }
+            soldOut={soldOut}
+            saleNotice={saleNotice}
+            lowStock={lowStock}
+            stockLabel={stockText(levelOf(detail.spec), t)}
+            preparing={prepareOrderMut.isPending}
+            onSelectSpec={setDetailSpecId}
+            onAddToCart={addToCart}
+            onGoToPay={goToPay}
+            onBack={closeProduct}
+            onOpenHelp={() => { setDetailSpecId(null); setOpenHelpArticle(null); setShowHelp(true); }}
+            onContact={() => { if (aiOn) openAi(); else { setDetailSpecId(null); setSection("me"); } }}
+            shopName={agentBranding?.storeName || siteName()}
+            shareButton={shareOn ? <ShareButton specId={detail.spec.id} agentRef={agentRef} lang={lang} desktop={desktop} /> : null}
+            topBanner={<TopBanner banners={storeBanners} slot="product_top" refId={detail.brand.id} lang={lang} desktop={desktop} onOpen={openBanner} />}
+            richIntroNode={<ProductIntro html={richIntro} />}
+            richMustReadNode={richMustRead ? <ProductRichContent html={richMustRead} /> : null}
+            cardAddOnNode={detail.spec.allowCardAddOn ? (
+              <section className="rounded-[20px] border-2 border-dashed border-[#d8c37c] p-4" aria-labelledby="hmv-card-addon-title">
+                <label className="flex cursor-pointer items-start gap-3 text-[14px] font-black">
+                  <input type="checkbox" aria-label={tz("加购虚拟卡")} checked={cardAddOn} onChange={(e) => setCardAddOn(e.target.checked)} className="mt-0.5 h-5 w-5 flex-none accent-[#d23a1c]" />
+                  <span id="hmv-card-addon-title">{tz("加购虚拟卡开卡（¥30 开卡费加首充）")}</span>
+                </label>
+                {cardAddOn ? (
+                  <div className="mt-3 space-y-2.5">
+                    <input aria-label={tz("持卡人姓名")} value={addOnHolder} onChange={(e) => setAddOnHolder(e.target.value)} placeholder={tz("持卡人姓名 *")} className="w-full rounded-[14px] border-2 px-3.5 py-2.5 text-sm font-semibold" />
+                    <input aria-label={tz("证件号")} value={addOnIdNumber} onChange={(e) => setAddOnIdNumber(e.target.value)} placeholder={tz("证件号 *（至少 4 位）")} className="w-full rounded-[14px] border-2 px-3.5 py-2.5 text-sm font-semibold" />
+                    <input aria-label={tz("手机号")} type="tel" value={addOnPhone} onChange={(e) => setAddOnPhone(e.target.value)} placeholder={tz("手机号 *（至少 5 位）")} className="w-full rounded-[14px] border-2 px-3.5 py-2.5 text-sm font-semibold" />
+                    <input aria-label={tz("首充金额美元")} type="number" min={5} step="0.01" value={addOnTopup} onChange={(e) => setAddOnTopup(e.target.value)} placeholder={tz("首充金额美元 *（最低 5）")} className="w-full rounded-[14px] border-2 px-3.5 py-2.5 text-sm font-semibold" />
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
+            selfCollectNode={<SelfCollectChooser enabled={scOn && !cardAddOn} items={[{ specId: detail.spec.id, quantity: qtyEff }]} amountFen={Math.round(bundleEstimatedTotal * 100)} agentRef={agentAttribution().agentRef} email={email.trim() || undefined} value={scChoice} onChange={setScChoice} />}
+            usdtOnlyNotice={usdtOnlyHere ? <UsdtOnlyNotice thresholdYuan={usdtOnlyFrom} t={t} onSupport={aiOn ? () => openAi(tz("满 ¥200 为什么只能 USDT？")) : undefined} /> : null}
+            legalConsentNode={<LegalConsent checked={legalAck} onChange={setLegalAck} lang={lang} usdt={selectedPay?.methodKey === "usdt"} />}
+            blackGoldText={showBlackGoldPrice && detail.spec.priceYuan > 0 ? blackGoldPrice(detail.spec.priceYuan, detail.spec.isGpt) : undefined}
+            notice={notice}
+            lite={lite}
+            lang={lang}
+            t={t}
+            paymentDetailsNode={
+              detailShowPayInfo ? (
+                <div>
+                  {selectedPay?.methodKey === "usdt" && usdtEngine ? (
+                    <div className="rounded-[18px] border-2 border-[#201c30] bg-[#201c30] p-4 text-[13px] font-semibold leading-relaxed text-white">
+                      {t("usdt.after_order", "下单后在付款弹窗里选网络，按页面显示的精确金额转账（每笔订单金额都不一样），转完自动确认，不用填哈希。")}
+                    </div>
+                  ) : selectedPay?.methodKey === "usdt" ? (
+                    <div className="rounded-[18px] border-2 border-[#201c30] bg-[#201c30] p-4 text-white">
+                      <NetworkSelector networks={detailNetworks} selectedKey={selectedDetailNetwork?.key ?? ""} onChange={setDetailNetwork} label={t("pay.network_label", "转账网络")} hint={selectedDetailNetwork?.hint || t("pay.network_select_hint", "请务必选对这个网络再转账")} />
+                      <p className="mt-3 text-[12px] font-bold opacity-80">{t("pay.usdt_amount_label", "应付 USDT")}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-display text-[24px] font-black leading-tight">{detailQuote?.usdtAmount ?? ""} USDT</p>
+                        <button type="button" aria-label={t("pay.copy_amount", "复制金额")} onClick={() => { void navigator.clipboard?.writeText(detailQuote?.usdtAmount ?? ""); setDetailAmountCopied(true); setTimeout(() => setDetailAmountCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1 text-[12px] font-black text-black" data-ic="copy">{detailAmountCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
+                      </div>
+                      <p className="mt-2 text-[12px] opacity-80">{t("pay.usdt_address_label", "收款地址")}</p>
+                      <div className="mt-1 flex items-center gap-2 rounded-[12px] bg-white/10 p-2.5">
+                        <span className="min-w-0 flex-1 break-all text-[12px] font-semibold">{selectedDetailNetwork?.address ?? ""}</span>
+                        <button type="button" onClick={() => { void navigator.clipboard?.writeText(selectedDetailNetwork?.address ?? ""); setDetailCopied(true); setTimeout(() => setDetailCopied(false), 1500); }} className="jelly-press flex-none rounded-full bg-white px-3 py-1 text-[12px] font-black text-black" data-ic="copy">{detailCopied ? t("pay.copied", "已复制") : t("pay.copy", "复制")}</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-[18px] border-2 border-[#e8dfd1] bg-white p-4">
+                      <p className="text-[12px] font-bold text-[#6c6579]">{t("pay.alipay_receiver_label", "收款信息")}</p>
+                      <p className="font-display mt-1 text-[15px] font-black">{qrOf(detailQuote).receiver}</p>
+                      <p className="mt-1 text-[12.5px] leading-relaxed text-[#6c6579]">{qrOf(detailQuote).note}</p>
+                      {qrOf(detailQuote).qrUrl ? (
+                        <div className="mt-3 flex h-[150px] items-center justify-center rounded-[14px] bg-white p-[3px]">
+                          <img src={qrOf(detailQuote).qrUrl} alt={qrAlt} className="h-36 w-36 rounded-[12px] object-contain" />
+                        </div>
+                      ) : null}
+                      <AlipayLinkButton url={qrOf(detailQuote).url} label={t("pay.alipay_link_label", "点击链接去支付宝支付")} />
+                      <label className="mt-3 block">
+                        <span className="text-[12px] font-bold">{qrProofLabel}</span>
+                        <input aria-label={qrProofLabel} value={detailProof} onChange={(e) => { setDetailProof(e.target.value); if (e.target.value.trim()) setDetailProofMsg(""); }} placeholder={qrProofPlaceholder} className="mt-1.5 w-full rounded-[14px] border-2 px-3.5 py-2.5 text-sm font-semibold" />
+                      </label>
+                    </div>
+                  )}
+                  {detailProofMsg ? <p role="alert" className="hmv-pdp-notice mt-2">{detailProofMsg}</p> : null}
+                </div>
+              ) : null
+            }
+          />
+        )}
+
+        {!glass && section === "shop" && detail && checkoutStage === "configure" && (
           <div className={glass ? "ab" : desktop ? "xp-detail-grid" : undefined}>
           {glass ? (
             <div className="ab-stage">
@@ -5272,6 +5494,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
         })}
       </nav>}
     </div>
+    </>
   );
 }
 

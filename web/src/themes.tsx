@@ -5,7 +5,7 @@ export function normalizeThemeId(value: string | null | undefined): ThemeId {
 }
 export interface ThemeMeta { id: ThemeId; name: string; desc: string; swatches: string[] }
 export const THEMES: ThemeMeta[] = [
-  { id: "glass", name: "液态玻璃", desc: "浅灰底 + 玻璃导航 + 橙色点缀", swatches: ["#f5f5f7", "#ffffff", "#1d1d1f", "#ef6a1f"] },
+  { id: "glass", name: "暖彩会员卡", desc: "暖奶油底 · 3D 会员卡 · 珊瑚红点缀 · 支持深浅切换", swatches: ["#fff9f1", "#ffffff", "#201c30", "#ff5b3d"] },
   { id: "blackgold", name: "经典黑金", desc: "深黑底 + 金色强调", swatches: ["#050506", "#17171a", "#e3c766", "#5fb2ff"] },
   { id: "starry", name: "蓝紫星空", desc: "深蓝紫底 + 星空 + 紫蓝强调", swatches: ["#07051a", "#2a2160", "#a78bfa", "#60a5fa"] },
   { id: "jelly", name: "彩虹果冻", desc: "高饱和糖果色 · 2.5D 立体果冻卡", swatches: ["#ff2e93", "#ffc400", "#00a9ff", "#00c853"] },

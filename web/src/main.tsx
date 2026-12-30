@@ -6,6 +6,7 @@ import { App } from "./App";
 import { StepUpHost } from "./StepUpHost";
 import "./theme.css";
 import "./glass.css";
+import "./hellomy.css";
 import "./glass-admin.css";
 import "./icons.css"; // 按钮前面的图标 (data-ic)
 

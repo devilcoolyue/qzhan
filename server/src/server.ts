@@ -734,7 +734,7 @@ function siteThemeOf(): string {
 function shopLook(): { name: string; short: string; home: HomeIcons; theme: string; bg: string } {
   const name = siteName(ctx);
   const template = (() => { try { return effectiveShopTemplate(ctx, settingRaw(ctx, "shop_template", "").trim()); } catch { return ""; } })();
-  const c = TEMPLATE_COLORS[template] ?? (siteThemeOf() === "glass" ? { theme: "#f5f5f7", bg: "#f5f5f7" } : { theme: "#0b0b0d", bg: "#0b0b0d" });
+  const c = TEMPLATE_COLORS[template] ?? (siteThemeOf() === "glass" ? { theme: "#fff9f1", bg: "#fff9f1" } : { theme: "#0b0b0d", bg: "#0b0b0d" });
   return { name, short: [...name].slice(0, 12).join(""), home: homeIcons(ctx, PUBLIC_DIR), ...c };
 }
 function shopManifest(): Response {
