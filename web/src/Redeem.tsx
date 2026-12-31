@@ -242,8 +242,14 @@ function cardState(look: Look): [string, "idle" | "busy" | "ask" | "done" | "sto
   return look.stage === "queued" ? [tz("排队中"), "busy"] : [tz("开通中"), "busy"];
 }
 
-/** Where the codes are sold (设置 redeem_buy_url); "" = not set. */
-export const buyLink = (settings: Record<string, string>): string => (/^https:\/\//.test(settings.redeem_buy_url ?? "") ? settings.redeem_buy_url! : "");
+/** Where the codes are sold and the words on that link (设置 redeem_buy_url / redeem_buy_text); null = no address set, no link. */
+export type Buy = { url: string; text: string } | null;
+export const buyLink = (settings: Record<string, string>): Buy => (/^https:\/\//.test(settings.redeem_buy_url ?? "") ? { url: settings.redeem_buy_url!, text: (settings.redeem_buy_text ?? "").trim() || tz("去链动小铺购买") } : null);
+
+/** Beside every box a code is typed in: no code yet → the shop that sells them, in a new tab. */
+export function BuyCode({ buy }: { buy: NonNullable<Buy> }) {
+  return <span className="rc-buy"><span className="rc-small">{tz("还没有兑换码？")}</span><a href={buy.url} target="_blank" rel="noopener noreferrer" data-ic="bag">{buy.text}</a></span>;
+}
 
 /** The three steps, for the redeem page and the home of a shop that only takes codes: [name, line]. */
 export const redeemSteps = (): [string, string][] => [
@@ -253,20 +259,19 @@ export const redeemSteps = (): [string, string][] => [
 ];
 
 /** The card a code is typed on. Also in the shop's home when only codes are for sale (GlassHome.tsx). */
-export function RedeemCard({ name, buy, typed, onType, busy = false, msg = "", onGo }: { name: string; buy: string; typed: string; onType: (v: string) => void; busy?: boolean; msg?: string; onGo: () => void }) {
+export function RedeemCard({ name, buy, typed, onType, busy = false, msg = "", onGo }: { name: string; buy: Buy; typed: string; onType: (v: string) => void; busy?: boolean; msg?: string; onGo: () => void }) {
   return (
     <div className="rc-try">
       <form onSubmit={(e) => { e.preventDefault(); onGo(); }}>
         <GlassCard size="hero" busy={busy}>
           <div className="rc-face-row"><span className="rc-kind">{tz("会员兑换卡")}</span><span className="rc-small">{name}</span></div>
           <input aria-label={tz("兑换码")} className="rc-code" value={typed} onChange={(e) => onType(tidy(e.target.value))} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="GPT-XXXX-XXXX-XXXX-XXXX" />
-          <div className="rc-face-row"><span className="rc-small">{tz("付款后拿到的兑换码")}</span><button type="submit" className="rc-btn" disabled={busy} data-ic-end="right">{busy ? tz("正在核对…") : tz("下一步")}</button></div>
+          <div className="rc-face-row">{buy ? <BuyCode buy={buy} /> : <span className="rc-small">{tz("付款后拿到的兑换码")}</span>}<button type="submit" className="rc-btn" disabled={busy} data-ic-end="right">{busy ? tz("正在核对…") : tz("下一步")}</button></div>
         </GlassCard>
       </form>
       <div className="rc-under">
         {msg ? <div className="mx-auto max-w-[500px] pb-4"><Note tone="red" role="alert">{msg}</Note></div> : null}
         <p>{tz("已经提交过？填同一张码就能看进度。")}</p>
-        {buy ? <p>{tz("还没有兑换码？")} <a href={buy} target="_blank" rel="noopener noreferrer" className="rc-link">{tz("去购买")}&nbsp;↗</a></p> : null}
       </div>
     </div>
   );

@@ -65,12 +65,14 @@ export function RedeemAdmin() {
   const [voiding, setVoiding] = useState<{ ids?: number[]; batch?: string; title: string; text: string } | null>(null);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msgLow, setMsgLow] = useState(false); // the settings are at the foot of a long page: their answer is shown there
   const [buyUrl, setBuyUrl] = useState<string | null>(null);
+  const [buyText, setBuyText] = useState<string | null>(null);
 
   const d = list.data;
   const reload = () => qc.invalidateQueries({ queryKey: ["admin-redeem"] });
   const run = async (key: string, fn: () => Promise<{ ok: boolean; reason: string }>, okText: string) => {
-    setBusy(key); setMsg(null);
+    setBusy(key); setMsg(null); setMsgLow(key.startsWith("set:"));
     try {
       const r = await fn();
       setMsg(r.ok ? (okText ? { ok: true, text: okText } : null) : { ok: false, text: plain(r.reason) });
@@ -95,6 +97,7 @@ export function RedeemAdmin() {
     return r.ok && !r.codes.length ? { ok: false, reason: "这一批没有未使用的码了" } : r;
   }, "");
   const save = (key: string, value: string, okText: string) => run(`set:${key}`, () => api.adminUpdateSetting({ key, value } as { apiKey: string; key: string; value: string }), okText);
+  const said = msg ? <p role={msg.ok ? "status" : "alert"} className="adm-prod-msg" data-ok={msg.ok ? "true" : "false"}>{msg.text}</p> : null;
   const total = Object.values(d.counts).reduce((a, b) => a + b, 0);
   const bal = balance.data?.ok ? balance.data.availableUsd : "";
 
@@ -139,7 +142,7 @@ export function RedeemAdmin() {
       ) : null}
 
       {shown ? <CodesBox key={shown.codes[0]} {...shown} onClose={() => setShown(null)} /> : null}
-      {msg ? <p role={msg.ok ? "status" : "alert"} className="adm-prod-msg" data-ok={msg.ok ? "true" : "false"}>{msg.text}</p> : null}
+      {msgLow ? null : said}
 
       {d.batches.length ? (
         <Panel aria-label="批次">
@@ -189,13 +192,20 @@ export function RedeemAdmin() {
         <SetRow label="首页只做兑换" hint="打开后，顾客进本店首页看到的就是兑换页，不再直接卖东西">
           <Toggle checked={d.home} label="首页只做兑换" disabled={!!busy} onChange={(on) => void save("redeem_home", on ? "1" : "0", on ? "首页已换成兑换页" : "首页已换回商店")} />
         </SetRow>
-        <Field label="买兑换码的网址（选填）" hint="填发卡平台上的商品链接，兑换页会显示「还没有兑换码？去购买」">{(id) => (
+        <Field label="购买链接：网址" hint={d.buyUrl ? "兑换码输入框旁边已经有这个链接，顾客点了会在新页面打开。清空再保存，链接就不显示" : "填链动小铺的商品链接，兑换码输入框旁边就会出现「还没有兑换码？去链动小铺购买」。不填就不显示"}>{(id) => (
             <div className="adm-row-side">
               <input id={id} className="adm-input min-w-0 flex-1" inputMode="url" placeholder="https://" value={buyUrl ?? d.buyUrl} onChange={(e) => setBuyUrl(e.target.value)} />
               <Button size="sm" disabled={!!busy || buyUrl === null || buyUrl.trim() === d.buyUrl} onClick={() => void save("redeem_buy_url", (buyUrl ?? "").trim(), "购买网址已保存").then((ok) => { if (ok) setBuyUrl(null); })} data-ic="check">保存</Button>
             </div>
           )}</Field>
+        <Field label="购买链接：上面的字（选填）" hint="最多 12 个字，不填就写「去链动小铺购买」">{(id) => (
+            <div className="adm-row-side">
+              <input id={id} className="adm-input min-w-0 flex-1" maxLength={12} placeholder="去链动小铺购买" value={buyText ?? d.buyText} onChange={(e) => setBuyText(e.target.value)} />
+              <Button size="sm" disabled={!!busy || buyText === null || buyText.trim() === d.buyText} onClick={() => void save("redeem_buy_text", (buyText ?? "").trim(), "链接上的字已保存").then((ok) => { if (ok) setBuyText(null); })} data-ic="check">保存</Button>
+            </div>
+          )}</Field>
       </SetGroup>
+      {msgLow ? said : null}
 
       <ConfirmDialog open={!!voiding} title={voiding?.title ?? ""} consequence={voiding?.text ?? ""} reversible={false} confirmLabel="作废" danger busy={busy === "void"} onCancel={() => setVoiding(null)}
         onConfirm={() => { const v = voiding!; void run("void", () => api.adminRedeemVoid({ ids: v.ids ?? [], batch: v.batch ?? "" }), "已作废").then(() => setVoiding(null)); }} />

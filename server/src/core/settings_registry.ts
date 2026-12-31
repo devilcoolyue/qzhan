@@ -245,6 +245,7 @@ export const SETTINGS: SettingDef[] = [
   // 兑换码 (modules/redeem.ts): the home page is the redeem page, for a shop that sells its codes somewhere else; and where that is
   { key: "redeem_home", label: "首页只做兑换", page: "站点", type: "bool01", default: "0", editable: true, public: true, auditValue: true, invalid: INVALID("开关只能填 0 或 1") },
   { key: "redeem_buy_url", label: "买兑换码的网址", page: "站点", type: "string", default: "", editable: true, public: true, auditValue: true, check: (_ctx, v) => (v.trim() === "" || /^https:\/\/[^\s"'<>]{4,300}$/.test(v.trim()) ? "" : INVALID("要填 https:// 开头的网址，或者留空")) },
+  { key: "redeem_buy_text", label: "购买链接上的字", page: "站点", type: "string", default: "", editable: true, public: true, auditValue: true, check: (_ctx, v) => ([...v.trim()].length <= 12 && !/[\r\n]/.test(v.trim()) ? "" : INVALID("链接上的字最多 12 个，写在一行里")) },
   { key: "site_timezone", label: "站点时区（也是结算时区）", page: "站点", type: "timezone", default: "Europe/London", editable: true, aliases: ["settlement_timezone"] },
   { key: "site_theme", label: "主站主题", page: "站点", type: "enum", default: "glass", options: SITE_THEMES, editable: true, public: true, invalid: INVALID("主站主题不正确，请重新选择") },
   { key: "shop_template", label: "店铺模板", page: "站点", type: "enum", default: "", options: SHOP_TEMPLATES, editable: true, public: true, invalid: INVALID("店铺模板不正确") },

@@ -212,11 +212,11 @@ export const RedeemActions = {
       batches: z.array(z.object({ batch: z.string(), specId: z.number(), product: z.string(), note: z.string(), createdAt: z.number(), total: z.number(), unused: z.number(), done: z.number(), void: z.number() })).default([]),
       items: z.array(z.object({ id: z.number(), tail: z.string(), batch: z.string(), product: z.string(), state: z.string(), stage: z.string(), account: z.string(), orderId: z.string(), createdAt: z.number(), usedAt: z.number().nullable(), doneAt: z.number().nullable() })).default([]),
       products: z.array(z.object({ specId: z.number(), name: z.string(), priceYuan: z.number() })).default([]),
-      gptOn: z.boolean().default(false), dailyCap: z.number().default(0), home: z.boolean().default(false), buyUrl: z.string().default(""),
+      gptOn: z.boolean().default(false), dailyCap: z.number().default(0), home: z.boolean().default(false), buyUrl: z.string().default(""), buyText: z.string().default(""),
     }),
     async handler(ctx, args) {
       const auth = await checkScope(ctx, args.apiKey, ["dashboard:read", "settings:write"], "adminRedeemList");
-      const empty = { total: 0, counts: { unused: 0, active: 0, attention: 0, done: 0, void: 0 }, batches: [], items: [], products: [], gptOn: false, dailyCap: 0, home: false, buyUrl: "" };
+      const empty = { total: 0, counts: { unused: 0, active: 0, attention: 0, done: 0, void: 0 }, batches: [], items: [], products: [], gptOn: false, dailyCap: 0, home: false, buyUrl: "", buyText: "" };
       if (!auth.ok) return { ok: false, reason: auth.reason, ...empty };
       const db = ctx.db<typeof schema>() as DB;
       const specs = new Map(((await db.select({ id: schema.specs.id, name: schema.specs.name, brandId: schema.specs.brandId, priceYuan: schema.specs.priceYuan }).from(schema.specs)) as { id: number; name: string; brandId: number; priceYuan: number }[]).map((x) => [x.id, x] as const));
@@ -255,7 +255,7 @@ export const RedeemActions = {
         items: rows.map((r) => ({ id: r.id, tail: r.tail, batch: r.batch, product: nameOf(r.specId), state: r.state, stage: r.state === "active" || r.state === "attention" ? `${r.gState ?? "new"}${r.gReason ? `：${r.gReason}` : ""}` : "", account: accountOf(r.note, r.snap), orderId: r.orderId, createdAt: r.createdAt, usedAt: r.usedAt, doneAt: r.state === "done" ? r.doneAt : null })),
         products: [...sellable.keys()].map((id) => ({ specId: id, name: nameOf(id), priceYuan: specs.get(id)?.priceYuan ?? 0 })),
         gptOn: await gptAutoEnabled(ctx), dailyCap: Math.floor(Number(await getSetting(ctx, "gpt_daily_cap", "20")) || 0),
-        home: (await getSetting(ctx, "redeem_home", "0")).trim() === "1", buyUrl: (await getSetting(ctx, "redeem_buy_url", "")).trim(),
+        home: (await getSetting(ctx, "redeem_home", "0")).trim() === "1", buyUrl: (await getSetting(ctx, "redeem_buy_url", "")).trim(), buyText: (await getSetting(ctx, "redeem_buy_text", "")).trim(),
       };
     },
   }),

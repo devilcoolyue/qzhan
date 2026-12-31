@@ -1,7 +1,7 @@
 // 首页，暖彩会员卡样式：奶油底、墨紫描边、珊瑚红按钮、粉彩 3D 会员卡。没有商品上架、只发兑换码时，右边换成一张能直接填码的兑换卡。
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { HmvBrandMark, HmvProductGlyph, RollingNumber, VipCard, toneForName } from "./HelloSplash";
-import { RedeemCard, buyLink, openRedeem, redeemSteps, tidy } from "./Redeem";
+import { BuyCode, RedeemCard, type Buy, buyLink, openRedeem, redeemSteps, tidy } from "./Redeem";
 import { tf, tz } from "./i18n";
 
 export interface HomeProduct {
@@ -83,18 +83,13 @@ export function ProductArt({
   );
 }
 
-function RedeemStrip({ buy }: { buy: string }) {
+function RedeemStrip({ buy }: { buy: Buy }) {
   const [code, setCode] = useState("");
   return (
     <section className="hmv-redeem-box" aria-labelledby="hmv-redeem-title">
       <div>
         <h2 id="hmv-redeem-title">{tz("已有兑换码？")}</h2>
         <p>{tz("在这里兑换，几分钟自动开通。")}</p>
-        {buy ? (
-          <a href={buy} target="_blank" rel="noopener noreferrer" className="rc-link mt-2 inline-block text-[14px]">
-            {tz("去购买兑换码")} ↗
-          </a>
-        ) : null}
       </div>
       <form
         onSubmit={(e) => {
@@ -114,6 +109,7 @@ function RedeemStrip({ buy }: { buy: string }) {
         <button type="submit" className="hmv-pill-btn is-coral">
           {tz("立即兑换")}
         </button>
+        {buy ? <BuyCode buy={buy} /> : null}
       </form>
     </section>
   );

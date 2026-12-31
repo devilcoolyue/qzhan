@@ -395,6 +395,13 @@ describe("后台", () => {
     const set = (key: string, value: string) => s.call("adminUpdateSetting", { apiKey: OWNER_KEY, key, value });
     expect((await set("redeem_buy_url", "javascript:alert(1)")).ok).toBe(false);
     expect((await set("redeem_buy_url", "https://pay.example.com/item/abc")).ok).toBe(true);
+    // the words on the link: one short line, or nothing for the page's own words
+    expect((await set("redeem_buy_text", "一二三四五六七八九十一二三")).ok).toBe(false);
+    expect((await set("redeem_buy_text", "去小店\n购买")).ok).toBe(false);
+    expect((await set("redeem_buy_text", " 去小店购买 ")).ok).toBe(true);
+    expect((await s.call("getStorefront", {})).settings.redeem_buy_text.trim()).toBe("去小店购买");
+    expect(await s.call("adminRedeemList", { apiKey: OWNER_KEY })).toMatchObject({ buyUrl: "https://pay.example.com/item/abc", buyText: "去小店购买" });
+    expect((await set("redeem_buy_text", "")).ok).toBe(true);
     expect((await set("redeem_home", "1")).ok).toBe(true);
     await Bun.write(`${s.dir}/index.html`, "<html><head><title>x</title></head></html>");
     expect(await (await fetch(`${s.url}/`)).text()).toContain('name="redeem-home"');

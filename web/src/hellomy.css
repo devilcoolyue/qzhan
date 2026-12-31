@@ -1638,6 +1638,8 @@ html.hmv-dark .hmv-vip-card {
   font-weight: 700;
 }
 .hmv-redeem-box input:focus { border-color: var(--hmv-edge); outline: none; }
+.hmv-redeem-box .rc-buy { margin-top: 4px; display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+.hmv-redeem-box .rc-buy a::after { inset: -10px -8px; }
 
 .hmv-steps-section { padding-block: 44px 16px; }
 .hmv-section-head {
