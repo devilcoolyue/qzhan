@@ -14,7 +14,7 @@ import { currentLang, detectLang, saveLang, setCurrentLang, tf, tz, type Lang } 
 import { useConsentVersions } from "./Legal";
 import { LiquidWord, levelOf } from "./LiquidWord";
 import { OpenSteps, Waited, WaitLines } from "./OpenProgress";
-import { DEMO_CODE, demoApi, isDemo, resetDemo } from "./redeemDemo"; // 演示码：不问服务器
+import { demoApi, demoCode, demoKind, demoPlay, demoSession, isDemo, resetDemo, type Kind } from "./redeemDemo"; // 演示码：不问服务器
 
 const SESSION_URL = "https://chatgpt.com/api/auth/session";
 const LAST_CODE = "sa-redeem-code";
@@ -27,6 +27,10 @@ export function redeemRoute(hash = window.location.hash): string | null {
   if (!m) return null;
   try { return decodeURIComponent(m[1] ?? ""); } catch { return ""; }
 }
+/** A demo code typed again starts from the first step, not from where the last demo ended. */
+const startOver = (code: string): void => { if (isDemo(code)) resetDemo(); };
+/** From the shop's home to this page with a typed code. */
+export const openRedeem = (code: string): void => { const c = code.trim(); if (!c) return; startOver(c); window.location.hash = `#/redeem/${encodeURIComponent(c)}`; };
 export const redeemHome = (): boolean => !!document.querySelector('meta[name="redeem-home"]');
 
 const plain = (reason: string) => { const i = reason.indexOf(": "); return tz(i > 0 ? reason.slice(i + 2) : reason || "请稍后再试"); };
@@ -64,7 +68,7 @@ function SessionForm({ code, look, again, onDone }: { code: string; look: Look; 
     setBusy(true); setMsg("");
     try {
       const r = isDemo(code) ? await demoApi.redeemSubmit({ sessionJson: text }) : await api.redeemSubmit({ code, sessionJson: text.trim(), email: email.trim(), mustReadAck: agreed, lang: currentLang(), deviceCode: device(), legal: { agreed, versions } });
-      if (r.ok) { setText(""); remember(code); onDone(); }
+      if (r.ok) { setText(""); if (!isDemo(code)) remember(code); onDone(); }
       else { setMsg(plain(r.reason)); if (/^(changed|not_waiting|void|done)/.test(r.reason)) onDone(); }
     } catch (e) { setMsg(failure(e)); }
     finally { setBusy(false); }
@@ -79,6 +83,7 @@ function SessionForm({ code, look, again, onDone }: { code: string; look: Look; 
     <>
       <ol className="rc-steps">{steps.map((s, i) => <li key={i}><span aria-hidden>{i + 1}</span><span>{s}</span></li>)}</ol>
       <textarea aria-label={tz("ChatGPT Session")} value={text} onChange={(e) => { setText(e.target.value); setMsg(""); }} rows={5} spellCheck={false} autoComplete="off" placeholder='{"user":{…},"accessToken":"…"}' className="rc-field" style={{ marginTop: 16 }} />
+      {isDemo(code) && !text ? <button type="button" onClick={() => { setText(demoSession()); setMsg(""); }} className="rc-link rc-demo-fill" data-ic="edit">{tz("填入演示 Session")}</button> : null}
       {paste.ok ? <Note tone="green">{paste.email ? tf("已识别账号：{0}", paste.email) : tz("已识别登录信息")}</Note> : paste.problem ? <Note tone="red" role="alert">{paste.problem}</Note> : null}
       {paste.ok && paste.plan && paste.plan !== "free" ? <Note tone="gold">{tf("这个账号现在是 {0}，已有会员的账号可能开不了。要换账号，就登录另一个账号后重新复制。", paste.plan)}</Note> : null}
       <p className="rc-fine">{tz("Session 相当于临时登录凭证，请只在本页粘贴，不要发给别人。我们只用它开通会员，加密保存，办好后自动清除。")}</p>
@@ -188,6 +193,30 @@ function Progress({ code, look, onChanged }: { code: string; look: Look; onChang
   );
 }
 
+/** 演示码的操作台：点哪种情况，右边（手机上是下面）就从头走一遍那种情况。 */
+const DEMOS: [Kind | null, string, string][] = [
+  [null, "填 Session", "edit"], ["success", "顺利开通", "check"], ["captcha", "人机验证", "shield"], ["queue", "排队", "clock"],
+  ["tomorrow", "明天再办", "moon"], ["expired", "Session 失效", "unlink"], ["failed", "开通失败", "x"], ["manual", "转人工", "user"],
+];
+function DemoDesk({ onChanged }: { onChanged: () => void }) {
+  const at = demoKind(), box = useRef<HTMLElement>(null);
+  const go = (kind: Kind | null) => {
+    if (kind) demoPlay(kind); else resetDemo();
+    onChanged();
+    // on a phone the progress is under these buttons: bring both into view
+    if (window.innerWidth < 900) box.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  return (
+    <section ref={box} className="rc-demo" aria-label={tz("演示")}>
+      <p>{tz("演示：不会真的开通，也不会扣款。")}</p>
+      <div className="rc-demo-pick" role="group" aria-label={tz("一键模拟")}>
+        {DEMOS.map(([kind, label, icon]) => <button key={label} type="button" aria-pressed={at === kind} onClick={() => go(kind)} data-ic={icon}>{tz(label)}</button>)}
+      </div>
+      {at ? <button type="button" className="rc-demo-again" onClick={() => go(at)} data-ic="play">{tz("再演示一次")}</button> : null}
+    </section>
+  );
+}
+
 /** The state written on the card, in two to four words: [word, tone]. */
 function cardState(look: Look): [string, "idle" | "busy" | "ask" | "done" | "stop"] {
   if (look.state === "done") return [tz("已开通"), "done"];
@@ -282,7 +311,7 @@ export function RedeemPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!active) return;
-    const t = window.setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
+    const t = window.setInterval(() => { if (!document.hidden) void refresh(); }, isDemo(code) ? 1000 : 5000);
     const back = () => { if (!document.hidden) void refresh(); };
     document.addEventListener("visibilitychange", back);
     return () => { window.clearInterval(t); document.removeEventListener("visibilitychange", back); };
@@ -321,7 +350,7 @@ export function RedeemPage() {
 
       {!look || !state ? (
         <main className="rc-main">
-          <RedeemStart name={name} buy={buy} typed={typed} onType={(v) => { setTyped(v); setMsg(""); }} busy={busy} msg={msg} onGo={() => void check(typed)} />
+          <RedeemStart name={name} buy={buy} typed={typed} onType={(v) => { setTyped(v); setMsg(""); }} busy={busy} msg={msg} onGo={() => { startOver(typed); void check(typed); }} />
         </main>
       ) : (
         <main className="rc-main rc-two">
@@ -336,7 +365,7 @@ export function RedeemPage() {
               </div>
             </GlassCard>
             <button type="button" onClick={() => reset(true)} className="rc-swap rc-link" data-ic="refresh">{tz("换一张兑换码")}</button>
-            {isDemo(code) ? <p className="rc-demo">{tz("演示：不会真的开通，也不会扣款。")}</p> : null}
+            {isDemo(code) ? <DemoDesk onChanged={() => void refresh()} /> : null}
           </div>
           <div>
             {look.state === "unused" ? (
@@ -345,7 +374,7 @@ export function RedeemPage() {
                   : <><h2>{tz("现在暂停兑换")}</h2><p className="rc-lead">{tz("兑换码有效，没有用掉。请稍后再来，或联系卖家。")}</p></>}
               </section>
             ) : null}
-            {look.state === "active" || look.state === "done" ? <Progress key={look.canResubmit ? "again" : "run"} code={code} look={look} onChanged={() => void refresh()} /> : null}
+            {look.state === "active" || look.state === "done" ? <Progress key={`${look.canResubmit ? "again" : "run"}${isDemo(code) ? look.since : ""}`} code={code} look={look} onChanged={() => void refresh()} /> : null}
             {look.state === "void" || look.state === "closed" ? (
               <section aria-label={tz("兑换码不能用")} className="rc-panel">
                 <h2>{tz("这张兑换码不能用了")}</h2>
@@ -376,7 +405,8 @@ export function RedeemPage() {
 
 /** The code as the seller's page prints it, for the address bar; anything odd stays as typed. */
 export function tidy(text: string): string {
-  if (isDemo(text)) return DEMO_CODE;
+  const demo = demoCode(text);
+  if (demo) return demo;
   const s = text.normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const m = /GPT([2-9A-HJKMNP-TV-Z]{16})/.exec(s) ?? /^(?!GPT)([2-9A-HJKMNP-TV-Z]{16})$/.exec(s); // "GPT-" and 13 more characters is a code still being typed
   return m ? `GPT-${m[1]!.match(/.{4}/g)!.join("-")}` : text;

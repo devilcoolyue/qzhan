@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { OWNER_KEY, startServer, type TestServer } from "./helpers";
 import { levelOf } from "../../web/src/LiquidWord";
-import { DEMO_CODE, demoLook, demoRun, isDemo } from "../../web/src/redeemDemo";
+import { DEMO_CODE, demoCode, demoLook, demoRun, demoSession, isDemo } from "../../web/src/redeemDemo";
 
 const calls: { path: string; body: any }[] = [];
 const up = { available: "500.00", create: [] as ((body: any) => Response | Promise<Response>)[], results: new Map<string, any>(), cards: new Map<number, string>() };
@@ -107,7 +107,8 @@ describe("演示兑换码", () => {
   const after = (kind: string, sec: number, passed?: number) => { const l = demoLook({ ...demoRun(session(`${kind}@demo.test`), 0)!, ...(passed ? { passed: passed * 1000 } : {}) }, sec * 1000); return l.state === "active" ? l.stage + (l.tomorrow ? "+tomorrow" : "") + (l.canResubmit ? "+again" : "") : l.state; };
 
   test("never a real code, and the server refuses a demo session on a real one", async () => {
-    expect((await s.call("redeemLookup", { code: DEMO_CODE })).ok).toBe(false);
+    const first = "GPT-DEMO-DEMO-DEMO-DEMO"; // given out before DEMO_CODE: still works
+    for (const c of [DEMO_CODE, first]) { expect((await s.call("redeemLookup", { code: c })).ok).toBe(false); expect(demoCode(` ${c.toLowerCase().replace(/-/g, " ")} `)).toBe(c); }
     const [code] = await make();
     const n = calls.length;
     expect((await submit(code!, { sessionJson: session("success@demo.test") })).reason).toStartWith("bad_session");
@@ -126,6 +127,14 @@ describe("演示兑换码", () => {
     expect([after("tomorrow", 99), after("expired", 99), after("failed", 99), after("manual", 99)]).toEqual(["queued+tomorrow", "session+again", "manual+again", "manual"]);
     expect(demoLook(demoRun(session("success@demo.test"), 0), 1000).account).toBe("su***@demo.test");
     for (const t of [session("someone@example.com"), session("other@demo.test"), session("constructor@demo.test"), "null", "not json", "{}"]) expect(demoRun(t, 0)).toBeNull();
+  });
+
+  test("一键模拟 walks the same steps, faster; the sample session it offers is one the demo takes", () => {
+    const at = (kind: "success" | "queue" | "captcha", sec: number, passed?: number) => { const l = demoLook({ kind, email: `${kind}@demo.test`, at: 0, fast: true, ...(passed ? { passed: passed * 1000 } : {}) }, sec * 1000); return l.state === "active" ? l.stage : l.state; };
+    expect([1, 5, 11].map((t) => at("success", t))).toEqual(["submitting", "processing", "done"]);
+    expect([1, 4, 8, 12, 17].map((t) => at("queue", t))).toEqual(["submitting", "queued", "submitting", "processing", "done"]);
+    expect([at("captcha", 60), at("captcha", 61, 60), at("captcha", 66, 60)]).toEqual(["captcha", "processing", "done"]);
+    expect(demoRun(demoSession(), 0)?.kind).toBe("success");
   });
 
   test("the demo module asks the server nothing", async () => {

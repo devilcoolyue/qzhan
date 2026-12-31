@@ -1186,6 +1186,8 @@ Object.assign(EN_TEXT, {
   "去购买": "Buy one",
   "换一张兑换码": "Use another code",
   "演示：不会真的开通，也不会扣款。": "Demo: nothing is opened and nothing is charged.",
+  "演示": "Demo", "一键模拟": "Show one case", "再演示一次": "Play it again", "填入演示 Session": "Fill in a demo session",
+  "填 Session": "Session form", "顺利开通": "All goes well", "人机验证": "Human check", "明天再办": "Done tomorrow", "Session 失效": "Session expired", "开通失败": "Did not work", "转人工": "Shop checks it",
   "演示：真的办理时，这里会打开验证页面。已当作验证通过，几秒后继续。": "Demo: a real order opens the check in a new tab here. Taken as passed, going on in a few seconds.",
   "这是演示码，只能配演示用的 Session，不会真的开通。要开通请换成买到的兑换码": "This is the demo code. It only works with a demo session and opens nothing. Use the code you bought instead",
   "提交 Session": "Submit session",

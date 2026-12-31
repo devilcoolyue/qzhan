@@ -1,7 +1,7 @@
 // 首页，暖彩会员卡样式：奶油底、墨紫描边、珊瑚红按钮、粉彩 3D 会员卡。没有商品上架、只发兑换码时，右边换成一张能直接填码的兑换卡。
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { HmvBrandMark, HmvProductGlyph, RollingNumber, VipCard, toneForName } from "./HelloSplash";
-import { RedeemCard, buyLink, redeemSteps, tidy } from "./Redeem";
+import { RedeemCard, buyLink, openRedeem, redeemSteps, tidy } from "./Redeem";
 import { tf, tz } from "./i18n";
 
 export interface HomeProduct {
@@ -99,7 +99,7 @@ function RedeemStrip({ buy }: { buy: string }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (code.trim()) window.location.hash = `#/redeem/${encodeURIComponent(code.trim())}`;
+          openRedeem(code);
         }}
       >
         <input
@@ -442,7 +442,7 @@ export function GlassHome({
         ) : null}
 
         {redeemHero ? (
-          <RedeemCard name={shopName} buy={buyLink(settings)} typed={code} onType={setCode} onGo={() => { window.location.hash = `#/redeem/${encodeURIComponent(code.trim())}`; }} />
+          <RedeemCard name={shopName} buy={buyLink(settings)} typed={code} onType={setCode} onGo={() => openRedeem(code)} />
         ) : null}
 
         {/* Right Hero Interactive Chat Art */}

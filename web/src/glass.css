@@ -118,7 +118,14 @@ html:has(.rc) { overflow-y: scroll; } /* the page grows when an order is done: w
 .rc-two { padding-top: 26px; }
 .rc-two .rc-stage { --ww: min(100vw - 56px, 380px); --ch: 188px; --ct: calc(var(--ww) * 0.17); height: calc(var(--ct) + var(--ch) + 18px); }
 .rc-swap { display: block; margin: 0 auto; padding: 8px 12px; font-size: 14px; }
-.rc-demo { width: max-content; max-width: 100%; margin: 6px auto 0; padding: 7px 14px; border-radius: 999px; background: var(--xp-tint-gold-bg); color: var(--xp-tint-gold-text); font-size: 13px; font-weight: 600; }
+.rc-demo { max-width: 420px; margin: 8px auto 0; padding: 14px 16px 16px; border-radius: 20px; background: var(--xp-tint-gold-bg); text-align: center; scroll-margin-top: 80px; }
+.rc-demo > p { color: var(--xp-tint-gold-text); font-size: 13px; font-weight: 600; }
+.rc-demo-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+@media (min-width: 900px) { .rc-demo-pick { display: flex; flex-wrap: wrap; justify-content: center; } }
+.rc-demo button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--xp-border-strong); background: var(--xp-surface); color: var(--xp-text); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.rc-demo button[aria-pressed="true"] { background: var(--xp-text); color: var(--xp-surface); }
+.rc-demo .rc-demo-again { width: 100%; min-height: 42px; margin-top: 12px; font-size: 14.5px; }
+.rc-demo-fill { margin-top: 10px; padding: 4px 0; font-size: 14px; }
 .rc-panel { margin-top: 14px; padding: 26px 22px; border-radius: 28px; background: var(--xp-surface); }
 .rc:not([data-theme="glass"]) .rc-panel { border: 1px solid var(--xp-border); }
 .rc h2 { font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
