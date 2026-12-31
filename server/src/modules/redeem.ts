@@ -93,7 +93,7 @@ const lookupOut = z.object({
   product: z.string().default(""), notice: z.string().default(""), noticeAck: z.boolean().default(false),
   /** a mail can be sent when it is done: the page asks for an address */
   mail: z.boolean().default(false),
-  stage: z.string().default(""), tomorrow: z.boolean().default(false), account: z.string().default(""), canResubmit: z.boolean().default(false),
+  stage: z.string().default(""), /** in the queue: how many are in front, and in how many days its turn comes (0 = today) */ ahead: z.number().nullable().default(null), days: z.number().default(0), account: z.string().default(""), canResubmit: z.boolean().default(false),
   since: z.number().nullable().default(null), doneAt: z.number().nullable().default(null), renewalOff: z.boolean().default(false), orderId: z.string().default(""),
 });
 
@@ -114,7 +114,7 @@ export const RedeemActions = {
       const g = await redeemProgress(ctx, order);
       return lookupOut.parse({
         ...base, orderId: order.id, account: g.account || accountOf("", order.snapshotJson), since: row.usedAt, doneAt: state === "done" ? order.deliveredAt : null, renewalOff: state === "done" && g.renewalOff,
-        ...(state === "active" ? { stage: g.stage, tomorrow: g.tomorrow, canResubmit: g.canResubmit } : {}),
+        ...(state === "active" ? { stage: g.stage, ahead: g.ahead, days: g.days, canResubmit: g.canResubmit } : {}),
       });
     },
   }),

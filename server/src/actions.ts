@@ -740,7 +740,7 @@ export const GPT_RISK_NOTICE = [
   "1. 本服务通过第三方渠道为你的 ChatGPT 账号开通会员，需要你提供账号的 Session。Session 只用于本次办理，办理完成后系统自动删除，不会保存。",
   "2. 通过第三方渠道开通会员不属于 OpenAI 官方的购买方式，OpenAI 可能对相关账号采取限制、降级或封禁等措施。这个风险由你自行承担，与本站无关。",
   "3. 请不要把 Session 分享给他人。办理期间请不要退出登录或修改密码。",
-  "4. 遇到人机验证时，我们会发邮件提醒你，请及时处理。",
+  "4. 办理期间请留意办理进度页面，如果出现「完成人机验证」按钮，请及时点开处理。",
 ].join("\n");
 export async function migrateGptPlansToSpecs(ctx: Ctx, force = false): Promise<{ created: number; skipped: string }> {
   const db = ctx.db<typeof schema>();

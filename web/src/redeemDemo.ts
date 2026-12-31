@@ -13,15 +13,16 @@ const DEMO_CODES = [DEMO_CODE, "GPT-DEMO-DEMO-DEMO-DEMO"]; // 第二张是先给
 export const demoCode = (text: string): string => { const t = text.toUpperCase().replace(/[^A-Z0-9]/g, ""); return DEMO_CODES.find((c) => c.replace(/-/g, "") === t) ?? ""; };
 export const isDemo = (code: string): boolean => demoCode(code) !== "";
 
-export type Kind = "success" | "captcha" | "queue" | "tomorrow" | "expired" | "failed" | "manual";
-type Step = { until: number; stage: string; tomorrow?: boolean };
+export type Kind = "success" | "captcha" | "queue" | "tomorrow" | "later" | "expired" | "failed" | "manual";
+type Step = { until: number; stage: string; /** 前面还有几单 */ ahead?: number; /** 几天后轮到，0 = 今天 */ days?: number };
 type Run = { kind: Kind; email: string; at: number; /** 点过人机验证的时间 */ passed?: number; /** 按钮一键模拟的，走得快 */ fast?: boolean };
 /** 每种结果依次显示什么：到第几秒为止（Infinity = 停在这一步） */
 const STEPS: Record<Kind, Step[]> = {
   success: [{ until: 6, stage: "submitting" }, { until: 25, stage: "processing" }],
   captcha: [{ until: 6, stage: "submitting" }, { until: Infinity, stage: "captcha" }],
-  queue: [{ until: 4, stage: "submitting" }, { until: 16, stage: "queued" }, { until: 24, stage: "submitting" }, { until: 40, stage: "processing" }],
-  tomorrow: [{ until: 4, stage: "submitting" }, { until: Infinity, stage: "queued", tomorrow: true }],
+  queue: [{ until: 4, stage: "submitting" }, { until: 11, stage: "queued", ahead: 2 }, { until: 18, stage: "queued", ahead: 1 }, { until: 25, stage: "queued", ahead: 0 }, { until: 31, stage: "submitting" }, { until: 46, stage: "processing" }],
+  tomorrow: [{ until: 4, stage: "submitting" }, { until: Infinity, stage: "queued", ahead: 1, days: 1 }],
+  later: [{ until: 4, stage: "submitting" }, { until: Infinity, stage: "queued", ahead: 2, days: 2 }],
   expired: [{ until: 6, stage: "submitting" }, { until: Infinity, stage: "session" }],
   failed: [{ until: 6, stage: "submitting" }, { until: 16, stage: "processing" }, { until: Infinity, stage: "manual" }],
   manual: [{ until: 6, stage: "submitting" }, { until: 16, stage: "processing" }, { until: Infinity, stage: "manual" }],
@@ -39,7 +40,7 @@ export const resetDemo = () => { try { sessionStorage.removeItem(KEY); } catch {
 export function demoLook(run: Run | null, now: number): Look {
   const base: Look = {
     ok: true, reason: "ok", state: "unused", open: true, product: "ChatGPT Plus · 1 个月", notice: "", noticeAck: false, mail: false,
-    stage: "", tomorrow: false, account: "", canResubmit: false, since: null, doneAt: null, renewalOff: false, orderId: "",
+    stage: "", ahead: null, days: 0, account: "", canResubmit: false, since: null, doneAt: null, renewalOff: false, orderId: "",
   };
   if (!run) return base;
   const seen: Look = { ...base, account: run.email.replace(/^(..)[^@]*/, "$1***"), since: run.at };
@@ -47,7 +48,7 @@ export function demoLook(run: Run | null, now: number): Look {
   const sec = (from: number) => ((now - from) / 1000) * (run.fast ? FAST : 1);
   if (run.kind === "captcha" && run.passed) return sec(run.passed) < AFTER_CAPTCHA ? { ...seen, state: "active", stage: "processing" } : done;
   const step = STEPS[run.kind].find((s) => sec(run.at) < s.until);
-  return step ? { ...seen, state: "active", stage: step.stage, tomorrow: !!step.tomorrow, canResubmit: step.until === Infinity && RETRY.has(run.kind) } : done;
+  return step ? { ...seen, state: "active", stage: step.stage, ahead: step.ahead ?? null, days: step.days ?? 0, canResubmit: step.until === Infinity && RETRY.has(run.kind) } : done;
 }
 /** 演示 Session 走哪一种结果；不是演示的返回 null */
 export function demoRun(sessionJson: string, now: number): Run | null {

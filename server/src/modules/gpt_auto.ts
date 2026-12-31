@@ -192,15 +192,34 @@ async function paidToday(ctx: Ctx, specIds: Set<number>): Promise<number> {
 }
 /** paid_source of an order made from a 兑换码 (modules/redeem.ts) */
 export const REDEEM_SOURCE = "redeem_code";
-/** 每天最多卖几单 for an order from a 兑换码: as many others were sent to a platform today (北京时间) or are being sent right now. 0 = no limit. */
-async function overDailyCap(ctx: Ctx, orderId: string): Promise<boolean> {
+/**
+ * Who is in front of an order on its own platform: waiting = in the queue before it (runQueued takes them in this order; one held by the
+ * shop is passed over there, so it isn't counted), working = being sent or at the platform now. Not in the queue yet = behind everyone.
+ */
+async function lineBefore(ctx: Ctx, orderId: string): Promise<{ waiting: number; working: number }> {
+  const db = ctx.db<typeof schema>() as DB;
+  const live = (await db.select().from(schema.gptAutoOrders).where(or(eq(schema.gptAutoOrders.orderId, orderId), inArray(schema.gptAutoOrders.state, ["submitting", "submitted", "captcha", "queued"])))) as Row[];
+  const typeOf = await rowTypes(ctx, live);
+  const me = live.find((r) => r.orderId === orderId);
+  const at = me?.queuedAt ?? Infinity;
+  const others = live.filter((r) => r.orderId !== orderId && (!me || typeOf.get(r.orderId) === typeOf.get(orderId)));
+  const before = (r: Row) => (r.queuedAt ?? 0) < at || (r.queuedAt === at && r.createdAt < me!.createdAt);
+  return { waiting: others.filter((r) => r.state === "queued" && !/被扣住/.test(r.queueReason) && before(r)).length, working: others.filter((r) => r.state !== "queued").length };
+}
+/**
+ * 每天最多卖几单 for an order from a 兑换码: in how many days its turn comes (0 = today, 1 = tomorrow …). Counted: the others sent to a
+ * platform today (北京时间) or being sent right now, and the places of those waiting before it, so a new code can't take the day of an older one.
+ */
+async function daysToTurn(ctx: Ctx, orderId: string, waiting: number): Promise<number> {
   const cap = Math.floor(await settingNum(ctx, "gpt_daily_cap"));
-  if (cap <= 0) return false;
+  if (cap <= 0) return 0;
   const db = ctx.db<typeof schema>() as DB;
   const r = (await db.select({ n: sql<number>`count(*)` }).from(schema.gptAutoOrders)
     .where(and(sql`${schema.gptAutoOrders.orderId} != ${orderId}`, or(gte(schema.gptAutoOrders.submittedAt, bjDayStart(now())), eq(schema.gptAutoOrders.state, "submitting")))))[0];
-  return Number(r?.n ?? 0) >= cap;
+  const over = waiting - Math.max(0, cap - Number(r?.n ?? 0));
+  return over < 0 ? 0 : 1 + Math.floor(over / cap);
 }
+const overDailyCap = async (ctx: Ctx, orderId: string): Promise<boolean> => (await daysToTurn(ctx, orderId, (await lineBefore(ctx, orderId)).waiting)) > 0;
 /**
  * What the storefront shows on each GPT spec instead of 「下单」, and why new orders are refused (one function for both sides):
  * no entry / "" = on sale. A paused platform (or one taken down in the 总控台) stops only its own products; the daily cap counts them all.
@@ -530,7 +549,7 @@ export async function gptAutoExecute(ctx: Ctx, step: Step, order: Order, inst: I
   const pause = await gptPause(ctx, inst.type);
   if (pause) return queue(ctx, id, `暂停中：${pauseLabel(inst.type, pause.reason)}，恢复后自动继续`, true);
   // 兑换码 (2026-12-29): the code was sold somewhere else, so 今日已售完 cannot stop it at the counter; over the daily cap it waits in line
-  if (order.paidSource === REDEEM_SOURCE && (await overDailyCap(ctx, id))) return queue(ctx, id, "今天的名额用完了，明天自动继续", true);
+  if (order.paidSource === REDEEM_SOURCE && (await overDailyCap(ctx, id))) return queue(ctx, id, "今天的名额用完了，轮到那天自动继续", true);
   const planType = spec?.upstreamCode ?? "";
   if (!engine.isPlanCode(planType)) return finish(ctx, id, "manual", { outcome: "manual", reason: `商品还没选 ${platformName(inst.type)} 的套餐（后台「GPT 自动代充」第 2 步），这一单请人工办理` });
 
@@ -876,14 +895,16 @@ export function readSession(text: string): { ok: true; session: Record<string, u
 
 /** How often one 兑换码 may be tried again by its customer; after that a person looks at it. */
 export const REDEEM_MAX_ATTEMPTS = 6;
-export type RedeemProgress = { stage: string; account: string; canResubmit: boolean; /** waits for tomorrow's 每天最多卖几单 */ tomorrow: boolean; /** the platform said the renewal is cancelled */ renewalOff: boolean };
+export type RedeemProgress = { stage: string; account: string; canResubmit: boolean; /** in the queue: how many are in front of it; null = not in the queue */ ahead: number | null; /** in the queue: in how many days its turn comes (每天最多卖几单), 0 = today */ days: number; /** the platform said the renewal is cancelled */ renewalOff: boolean };
 /** Where a 兑换码's order is, for its customer. canResubmit = nothing was charged for sure and the code may be tried again with a new session. */
 export async function redeemProgress(ctx: Ctx, order: Order): Promise<RedeemProgress> {
   const row = await rowOf(ctx, order.id);
   // no row yet: the order was made a moment ago, or the site is stopped (熔断) and it goes on by itself
-  if (!row) return { stage: order.status === "已提交" || order.fulfillmentStatus === "执行中" ? "submitting" : "queued", account: "", canResubmit: false, tomorrow: false, renewalOff: false };
+  if (!row) return { stage: order.status === "已提交" || order.fulfillmentStatus === "执行中" ? "submitting" : "queued", account: "", canResubmit: false, ahead: null, days: 0, renewalOff: false };
   const again = order.status === "已支付" && ["session", "failed", "manual"].includes(row.state) && row.attempt < REDEEM_MAX_ATTEMPTS;
-  return { stage: customerStage(row.state, row.queueReason), account: noteOf(row).account ?? "", canResubmit: again, tomorrow: row.state === "queued" && /明天/.test(row.queueReason), renewalOff: row.subscriptionCancelled === "true" };
+  const stage = customerStage(row.state, row.queueReason);
+  const line = stage === "queued" ? await lineBefore(ctx, order.id) : null;
+  return { stage, account: noteOf(row).account ?? "", canResubmit: again, ahead: line && line.waiting + line.working, days: line ? await daysToTurn(ctx, order.id, line.waiting) : 0, renewalOff: row.subscriptionCancelled === "true" };
 }
 /**
  * The same 兑换码 again with a new session (maybe another ChatGPT account): only after a certain "no" (session, failed, manual), never
@@ -1034,7 +1055,7 @@ async function runQueued(ctx: Ctx): Promise<number> {
     if (await gptPause(ctx, type)) { stopped.add(type); continue; }
     const order = (await db.select().from(schema.orders).where(eq(schema.orders.id, r.orderId)))[0] as Order | undefined;
     if (!order || order.status !== "已支付") { await patchRow(ctx, r.orderId, { state: "manual", queueReason: "订单已不是已支付" }); continue; }
-    if (order.paidSource === REDEEM_SOURCE && (await overDailyCap(ctx, order.id))) continue; // it keeps its place until tomorrow
+    if (order.paidSource === REDEEM_SOURCE && (await overDailyCap(ctx, order.id))) continue; // it keeps its place until its day
     const res = await executeStep(ctx, r.stepId);
     await refreshTaskAndOrder(ctx, r.orderId);
     ran++;

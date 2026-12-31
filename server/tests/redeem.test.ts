@@ -104,7 +104,7 @@ describe("兑换码本身", () => {
 describe("演示兑换码", () => {
   const session = (email: string) => JSON.stringify({ user: { email }, account: { id: "demo", planType: "free" }, accessToken: "demo-token" });
   /** what the page shows after n seconds */
-  const after = (kind: string, sec: number, passed?: number) => { const l = demoLook({ ...demoRun(session(`${kind}@demo.test`), 0)!, ...(passed ? { passed: passed * 1000 } : {}) }, sec * 1000); return l.state === "active" ? l.stage + (l.tomorrow ? "+tomorrow" : "") + (l.canResubmit ? "+again" : "") : l.state; };
+  const after = (kind: string, sec: number, passed?: number) => { const l = demoLook({ ...demoRun(session(`${kind}@demo.test`), 0)!, ...(passed ? { passed: passed * 1000 } : {}) }, sec * 1000); return l.state === "active" ? l.stage + (l.stage === "queued" ? `+${l.ahead}+${l.days}` : "") + (l.canResubmit ? "+again" : "") : l.state; };
 
   test("never a real code, and the server refuses a demo session on a real one", async () => {
     const first = "GPT-DEMO-DEMO-DEMO-DEMO"; // given out before DEMO_CODE: still works
@@ -123,8 +123,8 @@ describe("演示兑换码", () => {
     expect([1, 10, 30].map((t) => after("success", t))).toEqual(["submitting", "processing", "done"]);
     expect([1, 100].map((t) => after("captcha", t))).toEqual(["submitting", "captcha"]);
     expect([101, 113].map((t) => after("captcha", t, 100))).toEqual(["processing", "done"]);
-    expect([1, 10, 20, 30, 50].map((t) => after("queue", t))).toEqual(["submitting", "queued", "submitting", "processing", "done"]);
-    expect([after("tomorrow", 99), after("expired", 99), after("failed", 99), after("manual", 99)]).toEqual(["queued+tomorrow", "session+again", "manual+again", "manual"]);
+    expect([1, 10, 15, 20, 30, 40, 50].map((t) => after("queue", t))).toEqual(["submitting", "queued+2+0", "queued+1+0", "queued+0+0", "submitting", "processing", "done"]);
+    expect([after("tomorrow", 99), after("later", 99), after("expired", 99), after("failed", 99), after("manual", 99)]).toEqual(["queued+1+1", "queued+2+2", "session+again", "manual+again", "manual"]);
     expect(demoLook(demoRun(session("success@demo.test"), 0), 1000).account).toBe("su***@demo.test");
     for (const t of [session("someone@example.com"), session("other@demo.test"), session("constructor@demo.test"), "null", "not json", "{}"]) expect(demoRun(t, 0)).toBeNull();
   });
@@ -132,7 +132,7 @@ describe("演示兑换码", () => {
   test("一键模拟 walks the same steps, faster; the sample session it offers is one the demo takes", () => {
     const at = (kind: "success" | "queue" | "captcha", sec: number, passed?: number) => { const l = demoLook({ kind, email: `${kind}@demo.test`, at: 0, fast: true, ...(passed ? { passed: passed * 1000 } : {}) }, sec * 1000); return l.state === "active" ? l.stage : l.state; };
     expect([1, 5, 11].map((t) => at("success", t))).toEqual(["submitting", "processing", "done"]);
-    expect([1, 4, 8, 12, 17].map((t) => at("queue", t))).toEqual(["submitting", "queued", "submitting", "processing", "done"]);
+    expect([1, 4, 11, 15, 19].map((t) => at("queue", t))).toEqual(["submitting", "queued", "submitting", "processing", "done"]);
     expect([at("captcha", 60), at("captcha", 61, 60), at("captcha", 66, 60)]).toEqual(["captcha", "processing", "done"]);
     expect(demoRun(demoSession(), 0)?.kind).toBe("success");
   });
@@ -249,7 +249,7 @@ describe("兑换", () => {
     const [a, b] = await make(2);
     await submit(a!);
     expect((await submit(b!)).ok).toBe(true);
-    expect(await look(b!)).toMatchObject({ state: "active", stage: "queued", tomorrow: true, account: "bu***@gmail.com" });
+    expect(await look(b!)).toMatchObject({ state: "active", stage: "queued", ahead: 1, days: 1, account: "bu***@gmail.com" });
     await s.call("adminGptAutoTick", { apiKey: OWNER_KEY });
     expect(creates().length).toBe(1);
     await succeed(a!);
@@ -258,7 +258,47 @@ describe("兑换", () => {
     s.db.query("UPDATE gpt_auto_orders SET submitted_at = submitted_at - 86400000 WHERE order_id = ?").run(codeRow(a!).order_id); // the next day
     await s.call("adminGptAutoTick", { apiKey: OWNER_KEY });
     expect(creates().length).toBe(2);
-    expect(await look(b!)).toMatchObject({ stage: "processing", tomorrow: false });
+    expect(await look(b!)).toMatchObject({ stage: "processing", ahead: null, days: 0 });
+  });
+
+  test("the place in line and the day: every code counts the ones before it, and a new code can't take the day of an older one", async () => {
+    setting("gpt_daily_cap", "1");
+    const [a, b, c, d, late] = await make(5);
+    const line = async (...codes: (string | undefined)[]) => { const out: string[] = []; for (const x of codes) { const l = await look(x!); out.push(l.state === "done" ? "done" : `${l.stage} ${l.ahead} ${l.days}`); } return out; };
+    const nextDay = () => s.db.exec("UPDATE gpt_auto_orders SET submitted_at = submitted_at - 86400000 WHERE submitted_at IS NOT NULL");
+    for (const x of [a, b, c, d]) { await submit(x!); await Bun.sleep(3); }
+    expect(await line(a, b, c, d)).toEqual(["processing null 0", "queued 1 1", "queued 2 2", "queued 3 3"]);
+    await succeed(a!);
+    expect(await line(a, b, c, d)).toEqual(["done", "queued 0 1", "queued 1 2", "queued 2 3"]);
+    // two a day: one of today's is left for b, c and d share tomorrow
+    setting("gpt_daily_cap", "2");
+    expect(await line(b, c, d)).toEqual(["queued 0 0", "queued 1 1", "queued 2 1"]);
+    setting("gpt_daily_cap", "0");
+    expect(await line(b, c, d)).toEqual(["queued 0 0", "queued 1 0", "queued 2 0"]);
+    // a new day, and somebody new comes before the 5-minute round: the day is still b's
+    setting("gpt_daily_cap", "1");
+    nextDay();
+    await submit(late!);
+    expect(creates().length).toBe(1);
+    expect(await line(b, late)).toEqual(["queued 0 0", "queued 3 3"]);
+    await s.call("adminGptAutoTick", { apiKey: OWNER_KEY });
+    expect(creates().length).toBe(2);
+    expect(await line(b, c, d, late)).toEqual(["processing null 0", "queued 1 1", "queued 2 2", "queued 3 3"]);
+    // one the shop holds back doesn't stop the others
+    s.db.query("UPDATE gpt_auto_orders SET queue_reason = '订单被扣住（人工），放行后自动继续' WHERE order_id = ?").run(codeRow(c!).order_id);
+    expect(await line(d, late)).toEqual(["queued 1 1", "queued 2 2"]);
+  });
+
+  test("no daily cap, one card: the next one waits for the card and is told who is in front", async () => {
+    setting("gpt_pool_target", "1");
+    const [a, b] = await make(2);
+    await submit(a!); await submit(b!);
+    expect(creates().length).toBe(1);
+    expect(await look(b!)).toMatchObject({ stage: "queued", ahead: 1, days: 0 });
+    await succeed(a!);
+    expect(await look(b!)).toMatchObject({ stage: "queued", ahead: 0, days: 0 });
+    await s.call("adminGptAutoTick", { apiKey: OWNER_KEY });
+    expect(await look(b!)).toMatchObject({ stage: "processing", ahead: null });
   });
 
   test("the account is short of money: the code is taken, waits, and goes on when it is back", async () => {

@@ -136,6 +136,19 @@ function Captcha({ code }: { code: string }) {
   return <div style={{ marginTop: 20 }}><Primary disabled={busy} onClick={open} data-ic="shield">{busy ? tz("正在准备验证入口…") : tz("完成人机验证")}</Primary>{msg ? <Note tone="gold">{msg}</Note> : null}</div>;
 }
 
+/** The day an order's turn comes, in the shop's time zone: 明天, 后天, else the date. */
+function turnDay(days: number): string {
+  if (days <= 2) return days === 1 ? tz("明天") : tz("后天");
+  const en = currentLang() === "en";
+  const day = new Date(Date.now() + days * 86_400_000).toLocaleDateString(en ? "en-US" : "zh-CN", { timeZone: "Asia/Shanghai", month: "long", day: "numeric" });
+  return en ? `on ${day}` : ` ${day} `;
+}
+function queueHead({ ahead, days }: Look): string {
+  if (days > 0) return tf("今天的名额满了，预计{0}自动开通", turnDay(days));
+  if (ahead === null) return tz("正在排队，轮到后会自动办理");
+  return ahead > 0 ? tf("正在排队，前面还有 {0} 单", ahead) : tz("正在排队，下一个就是你");
+}
+
 function Progress({ code, look, onChanged }: { code: string; look: Look; onChanged: () => void }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const stuck = look.state === "active" && ["manual", "session", "cancelled"].includes(look.stage);
@@ -169,7 +182,7 @@ function Progress({ code, look, onChanged }: { code: string; look: Look; onChang
   const done = look.state === "done", ask = look.stage === "captcha", queued = look.stage === "queued";
   const elapsed = look.since ? nowMs - look.since : 0;
   const head: Record<string, string> = {
-    submitting: tz("正在提交开通申请"), queued: look.tomorrow ? tz("今天的名额满了，明天会自动开通") : tz("正在排队，轮到后会自动办理"),
+    submitting: tz("正在提交开通申请"), queued: queueHead(look),
     retrying: tz("第一次没成功，正在自动换一种方式重试"), processing: tz("正在为你的 ChatGPT 账号开通会员"), captcha: tz("需要你完成一次人机验证"),
   };
   // one section from the first second to the end, so the letters fill up in front of the customer instead of the page being swapped
@@ -178,8 +191,10 @@ function Progress({ code, look, onChanged }: { code: string; look: Look; onChang
       <h2 key={done ? "done" : look.stage} role="status" aria-live="polite" className="op-in">{done ? tz("会员已开通") : head[look.stage] ?? tz("正在办理")}</h2>
       {done && look.account ? <p className="rc-lead">{tf("账号 {0}", look.account)}</p> : null}
       {ask ? <Captcha code={code} /> : null}
-      {done || look.tomorrow ? null : (
-        <p className="op-wait">{tz("已等")} <Waited ms={elapsed} />{ask ? null : <span>{elapsed > 2 * TYPICAL_MIN * 60_000 ? tz("比平时慢一些，系统还在处理") : tf("通常 {0} 分钟内完成", TYPICAL_MIN)}</span>}</p>
+      {done ? null : queued && look.days > 0 ? (
+        <p className="op-wait">{look.ahead ? tf("前面还有 {0} 单，按先后顺序办理", look.ahead) : tz("下一个就是你")}</p>
+      ) : (
+        <p className="op-wait">{tz("已等")} <Waited ms={elapsed} />{ask ? null : <span>{queued ? tf("轮到后通常 {0} 分钟内完成", TYPICAL_MIN) : elapsed > 2 * TYPICAL_MIN * 60_000 ? tz("比平时慢一些，系统还在处理") : tf("通常 {0} 分钟内完成", TYPICAL_MIN)}</span>}</p>
       )}
       <LiquidWord word={wordFor(look.product, true)} level={done ? 1 : levelOf(look.stage, elapsed, TYPICAL_MIN)} mood={done ? "full" : ask || queued ? "calm" : "busy"} ask={ask} />
       <OpenSteps at={done ? 3 : ask || look.stage === "processing" ? 1 : 0} ask={ask} idle={queued} />
@@ -196,7 +211,7 @@ function Progress({ code, look, onChanged }: { code: string; look: Look; onChang
 /** 演示码的操作台：点哪种情况，右边（手机上是下面）就从头走一遍那种情况。 */
 const DEMOS: [Kind | null, string, string][] = [
   [null, "填 Session", "edit"], ["success", "顺利开通", "check"], ["captcha", "人机验证", "shield"], ["queue", "排队", "clock"],
-  ["tomorrow", "明天再办", "moon"], ["expired", "Session 失效", "unlink"], ["failed", "开通失败", "x"], ["manual", "转人工", "user"],
+  ["tomorrow", "明天再办", "moon"], ["later", "后天再办", "calendar"], ["expired", "Session 失效", "unlink"], ["failed", "开通失败", "x"], ["manual", "转人工", "user"],
 ];
 function DemoDesk({ onChanged }: { onChanged: () => void }) {
   const at = demoKind(), box = useRef<HTMLElement>(null);
