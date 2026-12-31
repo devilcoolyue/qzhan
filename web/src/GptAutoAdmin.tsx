@@ -2,13 +2,14 @@
 // 2026-11-09 代充平台：页面改成 3 步引导。
 // 第 1 步接代充平台；
 // 第 2 步每个商品选平台和套餐（套餐是测试连接时从平台读到的）；第 3 步总开关、每个平台各自的暂停和恢复（恢复要动态码）。
-// 下面是排队和处理中的单；接了 OrbitCard 才显示它自己的部分：商户余额、卡池（只显示卡号后 4 位）、地区、预计扣款、对账和流水。
+// 最上面是每单办理流水（admin/GptFlow.tsx）：六步一条，办成的也在。最下面：接了 OrbitCard 才显示它自己的部分：商户余额、卡池（只显示卡号后 4 位）、地区、预计扣款、对账和流水。
 // 打开这页不调平台；「测试连接」「刷新余额」「查可开的卡」是店主手动点的只读查询。
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { confirmBox } from "./admin/dialogs"; // 后台自己的确认框（第 7 步收尾）
-import { Toggle } from "./admin/ui";
+import { GptFlows, type Flow } from "./admin/GptFlow"; // 每单办理流水
+import { Button, Toggle } from "./admin/ui";
 
 const GOLD = "#c9a227";
 const GOLD_HI = "#e3c766";
@@ -35,7 +36,6 @@ function plainReason(reason: string): string {
   return i >= 0 ? reason.slice(i + 2) : reason || "没有成功，服务端没说原因。";
 }
 const when = (t: number | null | undefined) => (t ? new Date(t).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false }) : "—");
-const STATE: Record<string, string> = { queued: "排队", submitting: "提交中", submitted: "处理中", captcha: "等人机验证", session: "等顾客重贴登录信息", failed: "失败", manual: "待人工" };
 const CARD: Record<string, string> = { opening: "开卡中", active: "在用", retiring: "等删卡", retired: "已退出" };
 const KIND: Record<string, string> = { card_open: "开卡", card_fund: "划款到卡", card_delete_refund: "删卡退回", subscription_settle: "订阅卡上清算", service_fee: "服务费" };
 /** 每个平台都用的设置（第 3 步） */
@@ -87,7 +87,7 @@ export function GptAutoAdmin() {
   const [poolView, setPoolView] = useState<"online" | "retiring" | "retired" | "all">("online");
   const [products, setProducts] = useState<{ productCode: string; bin: string; network: string; area: string; minInitialUsd: string; remaining: number | null }[] | null>(null);
   const d = q.data;
-  const refresh = () => qc.invalidateQueries({ queryKey: ["admin-gpt-auto"] });
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["admin-gpt-auto"] }), qc.invalidateQueries({ queryKey: ["admin-gpt-flows"] })]);
   const run: Run = async (key, fn, okText) => {
     setBusy(key); setMsg(null);
     try {
@@ -127,11 +127,33 @@ export function GptAutoAdmin() {
     </div>
   );
 
+  // 每单办理流水里，这一单能做的事：没办成的、等顾客的、还在排队的才有；提交中、处理中、结果不明的不能动
+  const flowActions = (f: Flow) => {
+    const o = d.orders.find((x) => x.orderId === f.orderId);
+    if (!o || !["queued", "failed", "manual", "session"].includes(o.state)) return null;
+    return (
+      <div className="adm-trail-acts">
+        {o.state === "failed" || o.state === "manual" ? <Button size="sm" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`重新办理 ${o.orderId}？用同一个登录信息、新的提交身份重新排队。上次是账号或登录信息的问题的话，请先「重贴登录信息」。`)) void run(`requeue:${o.orderId}`, () => api.adminGptAutoRequeue({ orderId: o.orderId }), `${o.orderId} 已重新排队，5 分钟内自动办`); }} data-ic="refresh">重新办理</Button> : null}
+        <Button size="sm" disabled={busy !== ""} aria-expanded={sessionFor === o.orderId} onClick={() => setSessionFor(sessionFor === o.orderId ? "" : o.orderId)} data-ic="edit">重贴登录信息</Button>
+        <Button size="sm" kind="danger" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`取消 ${o.orderId} 的自动代充？会从队列拿掉、清掉顾客的登录信息，并开一条「待退款」（钱不会自动退，原路退款后到交易中心标「已到账」）。`)) void run(`cancel:${o.orderId}`, () => api.adminGptAutoCancel({ orderId: o.orderId }), `${o.orderId} 已取消自动代充，已开待退款`); }} data-ic="x">取消</Button>
+        {o.hasSession ? null : <span>登录信息已清除</span>}
+        {sessionFor === o.orderId ? (
+          <div className="adm-trail-session">
+            <textarea aria-label="新的登录信息" value={sessionDraft} onChange={(e) => setSessionDraft(e.target.value)} rows={4} placeholder="让顾客登录 chatgpt.com，打开 chatgpt.com/api/auth/session，全选复制整段发给你，贴在这里" className="adm-input" />
+            <Button size="sm" kind="primary" disabled={busy !== "" || sessionDraft.trim().length < 10} onClick={() => void run(`session:${o.orderId}`, async () => { const r = await api.adminGptSetSession({ orderId: o.orderId, sessionJson: sessionDraft.trim() }); if (r.ok) { setSessionDraft(""); setSessionFor(""); } return { ok: r.ok, reason: r.reason }; }, `${o.orderId} 已换登录信息并重新排队，5 分钟内自动办`)} data-ic="check">保存并重新办理</Button>
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
   return (
     <div className="adm-flat">
       <h1 className="font-display text-[26px] font-black">GPT 自动代充</h1>
       <p className="mt-1 text-[12.5px] leading-relaxed text-white/50">顾客付款后，自动用你在代充平台的余额给他开通会员。</p>
       {msg ? <p role={msg.ok ? "status" : "alert"} className={`mt-3 rounded-[12px] px-3 py-2 text-[12.5px] font-semibold ${msg.ok ? "bg-emerald-500/10 text-emerald-200" : "bg-red-500/15 text-red-200"}`}>{msg.text}</p> : null}
+
+      <GptFlows actions={flowActions} />
 
       <div className={box}>
         <h2 className={h2} style={{ color: GOLD_HI }}>第 1 步 · 代充平台</h2>
@@ -171,38 +193,6 @@ export function GptAutoAdmin() {
           <p className="mt-2 text-[12px] text-white/70">前台 GPT 商品：{d.saleNotice ? `有的显示「${d.saleNotice}」` : "正常售卖"} · 今天已付款 {d.today.paid} 单 / 上限 {d.today.cap || "不限"}</p>
         </div>
         {settingRows(COMMON_ROWS)}
-      </div>
-
-      <div className={box}>
-        <h2 className={h2} style={{ color: GOLD_HI }}>排队、处理中和失败的单</h2>
-        <p className="mt-1 text-[12px] text-white/55">每单显示顾客的 ChatGPT 账号（打码）和平台拒绝的原因。先看原因再操作：账号没资格、登录信息过期的，点「重贴登录信息」换一个再办；只是偶发失败的点「重新办理」；办不了的点「取消」（订单留在已支付，退款去交易中心）。提交中、处理中、结果不明的单不能操作。</p>
-        {d.orders.length === 0 ? <p className="mt-2 text-[12.5px] text-white/60">没有。</p> : null}
-        <div className="mt-2 space-y-2">
-          {d.orders.map((o) => {
-            const actionable = ["queued", "failed", "manual", "session"].includes(o.state);
-            const why = o.upstreamReason || ((o.state === "failed" || o.state === "manual" || o.state === "session") ? o.lastError : "");
-            return (
-              <div key={o.orderId} className="rounded-[12px] bg-black/30 px-3 py-2 text-[12.5px] text-white/85">
-                <p><b className="font-mono">{o.orderId}</b> · {o.specName} · <b>{STATE[o.state] ?? o.state}</b>{o.queueReason ? `：${o.queueReason}` : ""}</p>
-                <p className="mt-0.5 text-white/60">账号 <b className="text-white/85">{o.account || "未知"}</b> · 第 {o.attempt} 次{o.region ? ` · 地区 ${o.region}` : ""}{o.cardLast4 ? ` · 卡 ${o.cardLast4}` : ""} · {when(o.since)}{o.hasSession ? "" : " · 登录信息已清除"}</p>
-                {why ? <p className="mt-0.5 text-red-200">原因：{why}</p> : null}
-                {actionable ? (
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {o.state === "failed" || o.state === "manual" ? <button type="button" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`重新办理 ${o.orderId}？用同一个登录信息、新的提交身份重新排队。上次是账号或登录信息的问题的话，请先「重贴登录信息」。`)) void run(`requeue:${o.orderId}`, () => api.adminGptAutoRequeue({ orderId: o.orderId }), `${o.orderId} 已重新排队，5 分钟内自动办`); }} className="rounded-full border border-white/25 px-3 py-0.5 text-[11.5px] font-bold text-white/85" data-ic="refresh">重新办理</button> : null}
-                    <button type="button" disabled={busy !== ""} onClick={() => setSessionFor(sessionFor === o.orderId ? "" : o.orderId)} className="rounded-full border border-white/25 px-3 py-0.5 text-[11.5px] font-bold text-white/85" data-ic="check">重贴登录信息</button>
-                    <button type="button" disabled={busy !== ""} onClick={async () => { if (await confirmBox(`取消 ${o.orderId} 的自动代充？会从队列拿掉、清掉顾客的登录信息，并开一条「待退款」（钱不会自动退，原路退款后到交易中心标「已到账」）。`)) void run(`cancel:${o.orderId}`, () => api.adminGptAutoCancel({ orderId: o.orderId }), `${o.orderId} 已取消自动代充，已开待退款`); }} className="rounded-full border border-red-300/40 px-3 py-0.5 text-[11.5px] font-bold text-red-200">取消</button>
-                  </div>
-                ) : null}
-                {sessionFor === o.orderId ? (
-                  <div className="mt-2">
-                    <textarea aria-label="新的登录信息" value={sessionDraft} onChange={(e) => setSessionDraft(e.target.value)} rows={4} placeholder="让顾客登录 chatgpt.com，打开 chatgpt.com/api/auth/session，全选复制整段发给你，贴在这里" className="w-full rounded-[10px] border border-white/15 bg-black/40 px-3 py-2 font-mono text-[11.5px] text-white" />
-                    <button type="button" disabled={busy !== "" || sessionDraft.trim().length < 10} onClick={() => void run(`session:${o.orderId}`, async () => { const r = await api.adminGptSetSession({ orderId: o.orderId, sessionJson: sessionDraft.trim() }); if (r.ok) { setSessionDraft(""); setSessionFor(""); } return { ok: r.ok, reason: r.reason }; }, `${o.orderId} 已换登录信息并重新排队，5 分钟内自动办`)} className={`${goldBtn} mt-1.5`} style={gold} data-ic="check">保存并重新办理</button>
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
       </div>
 
       {orbit ? (

@@ -42,6 +42,7 @@ import { checkGptValue, GPT_AUTO_DEFS, type GptSettingKind } from "../core/setti
 import { instanceInfo } from "../plugins/registry";
 import { configSecret, redactConfig, sealSecret } from "../plugins/secrets";
 import type { StepResult } from "../plugins/types";
+import { flowLines, flowNodes, flowSummary, type FlowInput } from "./gpt_flow"; // 每单办理流水
 import { classifyOrbit, microsToUsd, orbit, type OrbitPostResult } from "../providers/orbitcard";
 import * as schema from "../schema";
 import { defineAction, z, type Ctx } from "../space-sdk";
@@ -475,7 +476,9 @@ type Note = { fund?: { key: string; amount: string; cardId: number }; account?: 
   /** 自动删卡 (2026-12-29): this submission asked OrbitCard to take our card out of the customer's account afterwards */
   deleteCard?: true;
   /** how that went: pending (no result yet; the 5-minute task asks again) | removed | failed | unknown | … */
-  removal?: string; removalSince?: number };
+  removal?: string; removalSince?: number;
+  /** 每单办理流水: when the owner said 「我核对过了」 about a step that ended unclear */
+  checked?: { renew?: number; unbind?: number } };
 const noteOf = (r: Row): Note => { try { return JSON.parse(r.note || "{}"); } catch { return {}; } };
 /** a@b.com → a***@b.com (2026-10-30: the owner sees which ChatGPT account an order is for, never the full address) */
 export function maskEmail(raw: unknown): string {
@@ -517,11 +520,14 @@ const credsOf = (ctx: Ctx, inst: Instance): Creds => {
 /** Queue = nothing was sent; the 5-minute task runs it again (first come, first served). */
 async function queue(ctx: Ctx, orderId: string, reason: string, keepIdentity: boolean, extra: Partial<Row> = {}): Promise<StepResult> {
   const r = await rowOf(ctx, orderId);
+  // written once per reason: the 5-minute round comes back here with the same one
+  if (r?.queueReason !== reason) await audit(ctx, "system", "gpt_auto.queued", orderId, { reason }, { operatorType: "system" });
   await patchRow(ctx, orderId, { state: "queued", queueReason: reason, queuedAt: r?.queuedAt ?? now(), ...(keepIdentity ? {} : { idemKey: "", clientOrderNo: "" }), ...extra });
   return { outcome: "queued", reason };
 }
 async function finish(ctx: Ctx, orderId: string, state: Row["state"], res: StepResult, extra: Partial<Row> = {}): Promise<StepResult> {
   await patchRow(ctx, orderId, { state, queueReason: "", ...extra });
+  if (state === "manual" && "reason" in res) await audit(ctx, "system", "gpt_auto.stopped", orderId, { reason: res.reason }, { operatorType: "system" });
   return res;
 }
 
@@ -798,6 +804,7 @@ async function orbitQuery(ctx: Ctx, step: Step, order: Order, inst: Instance, sp
         if (settled != null) await ledger(ctx, { kind: "subscription_settle", amountMicros: -settled, cardId, orderId: order.id, idemKey: `gpt-settle-${order.id}-a${row.attempt}`, note: `卡上清算（${x.paymentCurrency} ${x.paymentAmountMicros != null ? microsToUsd(x.paymentAmountMicros) : "?"}）` });
       }
       if (x.feeStatus === "settled" && x.serviceFeeMicros > 0) await ledger(ctx, { kind: "service_fee", amountMicros: -x.serviceFeeMicros, orderId: order.id, upstreamOrderNo: taskNo, idemKey: `auto-pay-success-fee:${taskNo}`, note: "OrbitCard 服务费" });
+      if (row.state !== "success") await audit(ctx, "system", "gpt_auto.result", order.id, { attempt: row.attempt, outcome: "succeeded", renewal: x.subscriptionCancelled }, { operatorType: "system" });
       await patchRow(ctx, order.id, { state: "success", result: "succeeded", subscriptionCancelled: x.subscriptionCancelled, feeStatus: x.feeStatus, captchaId: "" });
       if (noteOf(row).deleteCard && !noteOf(row).removal) await recordRemoval(ctx, order.id, x.cardRemoval, now());
     }
@@ -814,6 +821,7 @@ async function orbitQuery(ctx: Ctx, step: Step, order: Order, inst: Instance, sp
   if (x.succeeded === false) {
     const declined = cardId != null && (await hadDeclinedAuth(c, cardId, submittedAt));
     if (row) await db.insert(schema.gptRegionResults).values({ orderId: order.id, attempt: row.attempt, planType, region: row.regionSet ? row.region : "", outcome: declined ? "declined" : "failed", paymentAmountMicros: x.paymentAmountMicros, paymentCurrency: x.paymentCurrency, cardId, createdAt: now() }).onConflictDoNothing();
+    if (row) await audit(ctx, "system", "gpt_auto.result", order.id, { attempt: row.attempt, outcome: declined ? "declined" : "failed", code: x.failureCode, message: x.failureMessage }, { operatorType: "system" });
     if (declined && row && cardId != null) {
       // the card was declined (an authorization refused in our window): count it, new identity, next card
       await recordDecline(ctx, cardId, order.id, "subscription_failed");
@@ -836,6 +844,7 @@ async function orbitQuery(ctx: Ctx, step: Step, order: Order, inst: Instance, sp
     const isNew = !!row && row.captchaId !== x.captcha.id;
     if (row && isNew) {
       await patchRow(ctx, order.id, { state: "captcha", captchaId: x.captcha.id });
+      await audit(ctx, "system", "gpt_auto.captcha", order.id, {}, { operatorType: "system" });
       if (step.status === "待人工") await sendGptMail(ctx, "gpt_captcha_required", { id: order.id, email: order.email, planName: order.specName, agentId: order.agentId, redeem: order.paidSource === REDEEM_SOURCE });
     }
     return { outcome: "manual", reason: "需要完成人机验证", customerAction: "captcha", data: { captchaId: x.captcha.id } };
@@ -857,6 +866,7 @@ async function recordRemoval(ctx: Ctx, orderId: string, status: string, since: n
   if (status === "removed") {
     await mergeNote(ctx, orderId, { removal: "removed", removalSince: since });
     await audit(ctx, "system", "gpt_auto.card_removed", orderId, {}, { operatorType: "system" });
+    await closeStepTodo(ctx, orderId, "unbind");
     return;
   }
   // no result yet, or 未知: OrbitCard says to look again a little later
@@ -869,6 +879,47 @@ async function recordRemoval(ctx: Ctx, orderId: string, status: string, since: n
   const what = end === "failed" ? "支付卡没有从顾客账号里移除" : "不确定支付卡有没有从顾客账号里移除";
   await upsertAnomaly(ctx, { kind: "gpt_card_removal", orderId, title: `GPT 代充成功但${what} ${orderId}`, detail: `会员已开通，不影响顾客使用。OrbitCard 返回删卡状态 ${end}，尾号 ${last4} 的卡可能还绑在顾客的 ChatGPT 账号里，顾客有可能用它继续付款。请到 OrbitCard 订阅记录核对；没删掉的话，请顾客在 ChatGPT 的付款方式里移除，或者在 OrbitCard 注销这张卡。`, pinned: true, escalated: false });
   await gptAlert(ctx, "important", `card_removal_${orderId}`, `GPT 代充成功但${what}`, `订单 ${orderId}，卡尾号 ${last4}，删卡状态 ${end}。请到后台待办核对。`);
+}
+/** The to-do of each step after the success (每单办理流水). */
+const STEP_TODO = { renew: "gpt_renewal_check", unbind: "gpt_card_removal" } as const;
+async function closeStepTodo(ctx: Ctx, orderId: string, step: keyof typeof STEP_TODO): Promise<void> {
+  const db = ctx.db<typeof schema>() as DB;
+  await db.update(schema.anomalies).set({ resolvedAt: now(), updatedAt: now() }).where(and(eq(schema.anomalies.orderId, orderId), eq(schema.anomalies.kind, STEP_TODO[step]), isNull(schema.anomalies.resolvedAt)));
+}
+/** 每单办理流水: the orders on the GPT line, newest first, each as six stops and its log (modules/gpt_flow.ts). Reads our own tables only. */
+async function flowsOf(ctx: Ctx, rows: Row[]) {
+  if (rows.length === 0) return [];
+  const db = ctx.db<typeof schema>() as DB;
+  const ids = rows.map((r) => r.orderId);
+  const orders = new Map(((await db.select().from(schema.orders).where(inArray(schema.orders.id, ids))) as Order[]).map((o) => [o.id, o] as const));
+  const stepErr = new Map(((await db.select({ id: schema.fulfillmentSteps.id, e: schema.fulfillmentSteps.lastError }).from(schema.fulfillmentSteps).where(inArray(schema.fulfillmentSteps.id, rows.map((r) => r.stepId)))) as { id: string; e: string | null }[]).map((r) => [r.id, r.e ?? ""] as const));
+  const results = (await db.select().from(schema.gptRegionResults).where(inArray(schema.gptRegionResults.orderId, ids)).orderBy(asc(schema.gptRegionResults.id))) as (typeof schema.gptRegionResults.$inferSelect)[];
+  const audits = (await db.select({ target: schema.auditLog.target, action: schema.auditLog.action, detailJson: schema.auditLog.detailJson, createdAt: schema.auditLog.createdAt }).from(schema.auditLog)
+    .where(and(inArray(schema.auditLog.target, ids), sql`${schema.auditLog.action} LIKE 'gpt_auto.%'`)).orderBy(asc(schema.auditLog.id))) as { target: string; action: string; detailJson: string; createdAt: number }[];
+  const looked = (await db.select({ orderId: schema.anomalies.orderId, kind: schema.anomalies.kind, at: schema.anomalies.resolvedAt }).from(schema.anomalies)
+    .where(and(inArray(schema.anomalies.orderId, ids), inArray(schema.anomalies.kind, Object.values(STEP_TODO))))) as { orderId: string | null; kind: string; at: number | null }[];
+  const cards = new Map((await poolRows(ctx)).map((c) => [c.providerCardId, c.last4 || "????"] as const));
+  const cardName = (id: number | null) => (id == null || !Number.isFinite(id) ? "" : cards.get(id) ?? "????");
+  const parse = (s: string): Record<string, unknown> => { try { const v = JSON.parse(s); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
+  const out = [];
+  for (const r of rows) {
+    const o = orders.get(r.orderId);
+    if (!o) continue;
+    const note = noteOf(r);
+    const closed = (step: keyof typeof STEP_TODO) => note.checked?.[step] ?? looked.find((a) => a.orderId === r.orderId && a.kind === STEP_TODO[step] && a.at)?.at ?? undefined;
+    const input: FlowInput = {
+      state: r.state, queueReason: r.queueReason, attempt: r.attempt, idemKey: r.idemKey, taskNo: r.taskNo, region: r.regionSet ? r.region : "", submittedAt: r.submittedAt, queuedAt: r.queuedAt, updatedAt: r.updatedAt,
+      subscriptionCancelled: r.subscriptionCancelled, tried: tried(r).length, card: cardName(r.cardId), fund: note.fund?.amount ?? "", asked: note.deleteCard === true, removal: note.removal ?? "",
+      checked: { renew: closed("renew"), unbind: closed("unbind") },
+      why: [note.fail?.code, note.fail?.message].filter(Boolean).join(" ") || stepErr.get(r.stepId) || "",
+      order: { redeem: o.paidSource === REDEEM_SOURCE || o.paymentMethod === "redeem", createdAt: o.createdAt, paidAt: o.paidAt, deliveredAt: o.deliveredAt },
+      results: results.filter((v) => v.orderId === r.orderId).map((v) => ({ attempt: v.attempt, outcome: v.outcome, settledUsd: v.settledMicros != null ? microsToUsd(v.settledMicros) : "", card: cardName(v.cardId), at: v.createdAt })),
+      audits: audits.filter((v) => v.target === r.orderId).map((v) => ({ action: v.action, detail: parse(v.detailJson), at: v.createdAt })),
+    };
+    const nodes = flowNodes(input);
+    out.push({ orderId: r.orderId, product: [o.brandName, o.specName].filter(Boolean).join(" · "), account: note.account ?? "", createdAt: o.createdAt, state: r.state, ...flowSummary(nodes), nodes, lines: flowLines(input, cardName) });
+  }
+  return out;
 }
 /** Ask again about 删卡 results that were not there at the success. Only reads; runs with the master switch off too. */
 async function checkRemovals(ctx: Ctx): Promise<void> {
@@ -1332,6 +1383,67 @@ const testOut = z.object({ ok: z.boolean(), at: z.number(), note: z.string(), ba
 const specLimitOut = z.object({ specId: z.number(), name: z.string(), planType: z.string(), expectUsd: z.string(), maxUsd: z.string(), defaultExpectUsd: z.string(), defaultMaxUsd: z.string() });
 
 export const GptAutoActions = {
+  // 每单办理流水 (2026-12-31)：最近的单（办成的也在），每一步一个节点，加上按时间排的明细。只读自己的库，不问平台。
+  adminGptFlows: defineAction({
+    request: z.object({ apiKey: z.string().optional(), orderId: z.string().max(64).optional() }),
+    response: z.object({
+      ok: z.boolean(), reason: z.string(),
+      flows: z.array(z.object({
+        orderId: z.string(), product: z.string(), account: z.string(), createdAt: z.number(), state: z.string(), tone: z.enum(["ok", "busy", "warn", "bad", "off"]), text: z.string(),
+        nodes: z.array(z.object({ key: z.enum(["order", "prepare", "submit", "open", "renew", "unbind"]), label: z.string(), state: z.enum(["done", "now", "wait", "warn", "bad", "skip"]), text: z.string(), at: z.number().nullable() })),
+        lines: z.array(z.object({ at: z.number(), text: z.string(), tone: z.enum(["", "ok", "warn", "bad"]) })),
+      })).default([]),
+    }),
+    async handler(ctx, args) {
+      const auth = await checkScope(ctx, args.apiKey, ["dashboard:read", "settings:write"], "adminGptFlows");
+      if (!auth.ok) return { ok: false, reason: auth.reason, flows: [] };
+      const db = ctx.db<typeof schema>() as DB;
+      const rows = (await db.select().from(schema.gptAutoOrders).where(args.orderId ? eq(schema.gptAutoOrders.orderId, args.orderId) : undefined).orderBy(desc(schema.gptAutoOrders.createdAt)).limit(50)) as Row[];
+      return { ok: true, reason: "ok", flows: await flowsOf(ctx, rows) };
+    },
+  }),
+  // 「再查一次」：办成后的两步（取消续费、删用户绑卡）没有好结果时，只读地再问一次 OrbitCard。
+  adminGptFlowRecheck: defineAction({
+    request: z.object({ apiKey: z.string().optional(), orderId: z.string().min(1).max(64) }),
+    response: z.object({ ok: z.boolean(), reason: z.string(), text: z.string().default("") }),
+    async handler(ctx, args) {
+      const auth = await checkScope(ctx, args.apiKey, "orders:confirm_paid", "adminGptFlowRecheck", args.orderId);
+      if (!auth.ok) return { ok: false, reason: auth.reason };
+      const row = await rowOf(ctx, args.orderId);
+      if (!row || row.state !== "success" || !row.taskNo) return { ok: false, reason: "not_done: 这一单还没开通成功，现在不用查" };
+      const inst = await gptPlatformInstance(ctx, "orbitcard");
+      if (!inst || (await rowTypes(ctx, [row])).get(row.orderId) !== "orbitcard") return { ok: false, reason: "no_instance: 这一单不是 OrbitCard 办的，查不了" };
+      const x = await orbit.getSubscription(credsOf(ctx, inst), { taskNo: row.taskNo });
+      if (!x.r.ok) return { ok: false, reason: `query_failed: 查询失败（${x.r.error ?? ""}），请稍后再试` };
+      if (x.subscriptionCancelled !== "null" && x.subscriptionCancelled !== row.subscriptionCancelled) {
+        await patchRow(ctx, row.orderId, { subscriptionCancelled: x.subscriptionCancelled });
+        if (x.subscriptionCancelled === "true") await closeStepTodo(ctx, row.orderId, "renew");
+      }
+      const note = noteOf(row), was = note.removal ?? "";
+      if (x.cardRemoval === "removed" && was !== "removed") await recordRemoval(ctx, row.orderId, "removed", note.removalSince ?? now());
+      else if (note.deleteCard && x.cardRemoval && x.cardRemoval !== was && was !== "removed") await mergeNote(ctx, row.orderId, { removal: x.cardRemoval });
+      const renew = x.subscriptionCancelled === "true" ? "续费已取消" : x.subscriptionCancelled === "false" ? "续费没有取消" : "没说续费取消了没有";
+      const card = ({ removed: "用户账号里的卡已移除", failed: "用户账号里的卡没删掉", not_requested: "这一单没有申请删卡", not_applicable: "这一单不适用删卡" } as Record<string, string>)[x.cardRemoval] ?? (note.deleteCard ? "删卡还没有明确结果" : "这一单没有申请删卡");
+      return { ok: true, reason: "ok", text: `卡台说：${renew}；${card}` };
+    },
+  }),
+  // 「我核对过了」：店主自己去用户账号或卡台看过，这一步不再标红，对应的待办一起关掉。
+  adminGptFlowChecked: defineAction({
+    request: z.object({ apiKey: z.string().optional(), orderId: z.string().min(1).max(64), step: z.enum(["renew", "unbind"]) }),
+    response: z.object({ ok: z.boolean(), reason: z.string() }),
+    async handler(ctx, args) {
+      const auth = await checkScope(ctx, args.apiKey, "orders:confirm_paid", "adminGptFlowChecked", args.orderId);
+      if (!auth.ok) return { ok: false, reason: auth.reason };
+      const row = await rowOf(ctx, args.orderId);
+      const node = row ? (await flowsOf(ctx, [row]))[0]?.nodes.find((n) => n.key === args.step) : undefined;
+      if (!row || row.state !== "success" || !node || (node.state !== "bad" && node.state !== "warn")) return { ok: false, reason: "not_needed: 这一步现在不用核对" };
+      await mergeNote(ctx, row.orderId, { checked: { ...noteOf(row).checked, [args.step]: now() } });
+      await closeStepTodo(ctx, row.orderId, args.step);
+      await audit(ctx, auth.caller.operatorType, "gpt_auto.step_checked", row.orderId, { step: args.step, was: node.text }, { operatorType: auth.caller.operatorType, operatorId: auth.caller.operatorId });
+      return { ok: true, reason: "ok" };
+    },
+  }),
+
   // 后台「GPT 自动代充」页：开关、暂停、余额、卡池（只有后 4 位）、地区、排队、今日单数、对账。不调上游。
   adminGptAutoOverview: defineAction({
     request: z.object({ apiKey: z.string().optional() }),

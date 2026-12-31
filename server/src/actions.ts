@@ -10363,7 +10363,7 @@ export const Actions = {
       const db = ctx.db<typeof schema>();
       const order = (await db.select().from(schema.orders).where(eq(schema.orders.id, args.orderId)))[0];
       if (!order) return { ok: false, reason: "not_found", status: "", paymentStatus: "" };
-      if (order.status !== "已提交" || order.paymentStatus !== "待核验" || (order.voided ?? 0) === 1) {
+      if (order.status !== "已提交" || !([STATUS.payment.checking, STATUS.payment.rejected] as string[]).includes(order.paymentStatus) || (order.voided ?? 0) === 1) {
         return { ok: false, reason: "only_unpaid_submitted_orders_can_be_cancelled", status: order.status, paymentStatus: order.paymentStatus };
       }
       const changedAt = now();
@@ -13254,7 +13254,7 @@ export const Actions = {
   }),
 
   adminVerifyProof: defineAction({
-    request: z.object({ apiKey: z.string(), proofId: z.number(), kind: z.enum(["order", "card_apply", "card_recharge", "gpt_topup"]).default("order"), cardId: z.string().default(""), confirmations: z.number().int().min(0).optional(), actualNetwork: z.string().optional(), actualAddress: z.string().optional(), actualAmountUsdt: z.string().optional(), actualConfirmations: z.number().int().min(0).optional(), disposition: z.enum(["confirm", "confirm_with_note", "to_manual", "reject"]).default("confirm"), note: z.string().default(""), secondConfirm: z.boolean().default(false), auto: z.boolean().default(false) }),
+    request: z.object({ apiKey: z.string(), proofId: z.number(), kind: z.enum(["order", "card_apply", "card_recharge", "gpt_topup"]).default("order"), cardId: z.string().default(""), orderId: z.string().default(""), confirmations: z.number().int().min(0).optional(), actualNetwork: z.string().optional(), actualAddress: z.string().optional(), actualAmountUsdt: z.string().optional(), actualConfirmations: z.number().int().min(0).optional(), disposition: z.enum(["confirm", "confirm_with_note", "to_manual", "reject"]).default("confirm"), note: z.string().default(""), secondConfirm: z.boolean().default(false), auto: z.boolean().default(false) }),
     response: z.object({ ok: z.boolean(), reason: z.string(), orderStatus: z.string(), facets: z.object({ networkOk: z.boolean(), addressOk: z.boolean(), amountFacet: z.string(), confOk: z.boolean(), missing: z.array(z.string()), network: z.object({ ok: z.boolean(), expected: z.string(), actual: z.string(), status: z.string() }), address: z.object({ ok: z.boolean(), expected: z.string(), actual: z.string(), status: z.string() }), amount: z.object({ ok: z.boolean(), facet: z.string(), expected: z.string(), actual: z.string(), status: z.string() }), confirmations: z.object({ ok: z.boolean(), required: z.number(), actual: z.number(), status: z.string() }) }) }),
     async handler(ctx, args) {
       const emptyFacets = { networkOk: false, addressOk: false, amountFacet: "", confOk: false, missing: [] as string[], network: { ok: false, expected: "", actual: "", status: "missing" }, address: { ok: false, expected: "", actual: "", status: "missing" }, amount: { ok: false, facet: "", expected: "", actual: "", status: "missing" }, confirmations: { ok: false, required: 5, actual: 0, status: "missing" } };
@@ -13346,16 +13346,43 @@ export const Actions = {
         ctx.invalidateQueries();
         return { ok: true, reason: "confirmed_paid", orderStatus: "已支付", facets: emptyFacets };
       }
-      const auth = await checkScope(ctx, args.apiKey, "orders:confirm_paid", "adminVerifyProof", `proof:${args.proofId}`);
+      const auth = await checkScope(ctx, args.apiKey, "orders:confirm_paid", "adminVerifyProof", args.proofId ? `proof:${args.proofId}` : args.orderId);
       if (!auth.ok) return { ok: false, reason: auth.reason, orderStatus: "", facets: emptyFacets };
       if (!args.secondConfirm) return { ok: false, reason: "second_confirm_required: 核验确认需要二次确认", orderStatus: "", facets: emptyFacets };
       const db = ctx.db<typeof schema>();
       const proof = (await db.select().from(schema.paymentProofs).where(eq(schema.paymentProofs.id, args.proofId)))[0];
-      if (!proof) return { ok: false, reason: "proof_not_found", orderStatus: "", facets: emptyFacets };
+      // 驳回 (2026-12-31): by order. Only a USDT transfer has a payment_proofs row, so an order paid with a 收款码 answered proof_not_found,
+      // and one with a row asked for the four transfer fields first and then left the order waiting all the same.
+      if (args.disposition === "reject") {
+        const named = (await db.select().from(schema.orders).where(eq(schema.orders.id, args.orderId || proof?.orderId || "")))[0];
+        if (!named) return { ok: false, reason: "not_found: 没有找到这笔订单", orderStatus: "", facets: emptyFacets };
+        if (proof && proof.orderId !== named.id) return { ok: false, reason: "proof_not_of_order: 这条付款记录不是这张订单的", orderStatus: named.status, facets: emptyFacets };
+        if (!args.note.trim()) return { ok: false, reason: "reason_required: 驳回要写原因", orderStatus: named.status, facets: emptyFacets };
+        // a cart is paid on its lead order
+        const target = (await payTarget(ctx, named)).order;
+        // one step, and only while the money is still being checked: a payment confirmed at the same moment wins
+        const moved = transition(ctx, "order", target.id, {
+          from: [STATUS.order.submitted],
+          fromPayment: [STATUS.payment.checking, STATUS.payment.anomaly, STATUS.payment.manualReview],
+          where: and(eq(schema.orders.voided, 0), eq(schema.orders.couponHold, 0)),
+          set: { paymentStatus: STATUS.payment.rejected },
+        });
+        if (!moved) {
+          const cur = (await db.select().from(schema.orders).where(eq(schema.orders.id, target.id)))[0] ?? target;
+          const why = (cur.voided ?? 0) === 1 ? "这单已经取消了" : cur.paymentStatus === STATUS.payment.rejected ? "这单已经驳回过了" : (cur.couponHold ?? 0) === 1 ? "这单在等优惠券审核，请用「作废」" : `这单现在是「${cur.status}」，不能驳回`;
+          return { ok: false, reason: `not_waiting: ${why}`, orderStatus: cur.status, facets: emptyFacets };
+        }
+        // its transfer records leave the USDT jobs' list too
+        await db.update(schema.paymentProofs).set({ status: "已拒绝", verifyNote: args.note }).where(and(eq(schema.paymentProofs.orderId, target.id), inArray(schema.paymentProofs.status, ["待核验", "转人工"])));
+        await audit(ctx, auth.caller.operatorType, "payment.verify_rejected", target.id, { proofId: proof?.id ?? 0, note: args.note }, { operatorType: auth.caller.operatorType, operatorId: auth.caller.operatorId, before: { paymentStatus: target.paymentStatus }, after: { paymentStatus: STATUS.payment.rejected } });
+        ctx.invalidateQueries();
+        return { ok: true, reason: "rejected", orderStatus: target.status, facets: emptyFacets };
+      }
+      if (!proof) return { ok: false, reason: "proof_not_found: 没有找到这条付款记录", orderStatus: "", facets: emptyFacets };
       const order = (await db.select().from(schema.orders).where(eq(schema.orders.id, proof.orderId)))[0];
       if (!order) return { ok: false, reason: "order_not_found", orderStatus: "", facets: emptyFacets };
       // Dispositions that change money state on an anomaly require an explicit reason — no server-side default.
-      if ((args.disposition === "confirm_with_note" || args.disposition === "to_manual" || args.disposition === "reject") && !args.note.trim()) {
+      if ((args.disposition === "confirm_with_note" || args.disposition === "to_manual") && !args.note.trim()) {
         return { ok: false, reason: "reason_required: 少付/多付处置、转人工或拒绝必须填写明确原因（无默认原因）", orderStatus: order.status, facets: emptyFacets };
       }
       // 1) Persist the admin-entered actuals onto the ledger row BEFORE any confirm decision.
@@ -13383,8 +13410,7 @@ export const Actions = {
         ctx.invalidateQueries();
         return { ok: false, reason: `fields_missing: 核验字段未录入完整（${missing.join(", ")}），确认已阻断；实收字段已先落账`, orderStatus: order.status, facets };
       }
-      await db.update(schema.paymentProofs).set({ facetNetwork, facetAddress, facetAmount: f.amountFacet, facetConfirmations, verifyNote: args.note, status: args.disposition === "reject" ? "已拒绝" : args.disposition === "to_manual" ? "转人工" : "待核验" }).where(eq(schema.paymentProofs.id, proof.id));
-      if (args.disposition === "reject") { await audit(ctx, auth.caller.operatorType, "payment.verify_rejected", order.id, { proofId: proof.id, note: args.note, facets }, { operatorType: auth.caller.operatorType, operatorId: auth.caller.operatorId }); ctx.invalidateQueries(); return { ok: true, reason: "rejected", orderStatus: order.status, facets }; }
+      await db.update(schema.paymentProofs).set({ facetNetwork, facetAddress, facetAmount: f.amountFacet, facetConfirmations, verifyNote: args.note, status: args.disposition === "to_manual" ? "转人工" : "待核验" }).where(eq(schema.paymentProofs.id, proof.id));
       if (args.disposition === "to_manual") { await db.update(schema.orders).set({ paymentStatus: "核验异常" }).where(eq(schema.orders.id, order.id)); await audit(ctx, auth.caller.operatorType, "payment.verify_to_manual", order.id, { proofId: proof.id, note: args.note, facets }, { operatorType: auth.caller.operatorType, operatorId: auth.caller.operatorId }); ctx.invalidateQueries(); return { ok: true, reason: "to_manual", orderStatus: order.status, facets }; }
       // 3) Facet-by-facet block: confirm is blocked when any facet fails. confirm_with_note may only disposition amount (under/over), never network/address/confirmations.
       const hardFail = !f.networkOk || !f.addressOk || !f.confOk;

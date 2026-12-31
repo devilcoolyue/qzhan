@@ -223,14 +223,14 @@ export const ACTION_CATEGORIES: Record<string, ActionCategory> = {
   partnerLegalStatus: "agent", partnerAcceptLegal: "agent",
   // admin reads
   adminListSourcedManualOrders: "admin_read", adminListPendingPayouts: "admin_read", adminListWholesalerPrices: "admin_read", adminListSpecs: "admin_read",
-  adminGptAutoOverview: "admin_read", adminGptAutoBalance: "admin_read", adminGptAutoProducts: "admin_read", adminGptCardHealth: "admin_read",
+  adminGptAutoOverview: "admin_read", adminGptAutoBalance: "admin_read", adminGptAutoProducts: "admin_read", adminGptCardHealth: "admin_read", adminGptFlows: "admin_read",
   adminLegalOverview: "admin_read", adminLegalVersion: "admin_read", adminLegalConsents: "admin_read", adminListAiOperatorKeys: "admin_read",
   // admin changes
   adminAssignOrderAgent: "admin_write", adminSaveSourcedProduct: "admin_write", adminDeliverSourcedOrder: "admin_write",
   adminArchiveAgents: "admin_write", adminRestoreAgent: "admin_write", adminDeleteAgent: "admin_write",
   adminSaveWholesalerPrice: "admin_write", adminCopyWholesalerPrices: "admin_write", adminSetWholesalerUnpricedMode: "admin_write",
   adminGptAutoRequeue: "admin_write", adminGptAutoCancel: "admin_write", adminGptSetSession: "admin_write", adminGptAutoResume: "admin_write",
-  adminGptAutoRetireCard: "admin_write", adminGptAutoSaveSpecLimits: "admin_write", adminGptCaptchaLink: "admin_write", adminGptAutoTick: "admin_write",
+  adminGptAutoRetireCard: "admin_write", adminGptAutoSaveSpecLimits: "admin_write", adminGptCaptchaLink: "admin_write", adminGptAutoTick: "admin_write", adminGptFlowRecheck: "admin_write", adminGptFlowChecked: "admin_write",
   adminGptAutoConnect: "admin_write", adminGptAutoTest: "admin_write", adminGptAutoDisconnect: "admin_write", adminGptAutoBindSpec: "admin_write", // 代充平台 (2026-11-09)
   adminGptReconcile: "admin_write", adminPublishLegalDocument: "admin_write", adminSaveCompanyInfo: "admin_write",
   // AI operator keys are the owner's

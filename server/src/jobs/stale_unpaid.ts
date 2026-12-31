@@ -1,7 +1,7 @@
 // Auto-cancel orders left unpaid for more than `unpaid_order_cancel_hours`
 //
 // An order is only cancelled when ALL of these hold:
-//   - status 已提交, payment 待核验, not voided, older than the limit
+//   - status 已提交, payment 待核验 (or 已拒绝: the owner turned the payment down), not voided, older than the limit
 //   - no payment proof of any kind was submitted for it
 //   - for USDT orders: no Plasma deposit to our address with a matching
 //     amount (±0.05 USDT) since before the oldest candidate was placed
@@ -53,7 +53,7 @@ function candidates(hours: number): Candidate[] {
     .query(
       `SELECT o.id, o.created_at, o.payment_method, o.usdt_amount, o.payable_yuan
          FROM orders o
-        WHERE o.status = '已提交' AND o.payment_status = '待核验' AND o.voided = 0
+        WHERE o.status = '已提交' AND o.payment_status IN ('待核验', '已拒绝') AND o.voided = 0
           AND o.created_at < ?
           AND COALESCE(TRIM(o.payment_proof), '') = ''
           AND NOT EXISTS (SELECT 1 FROM payment_proofs p WHERE p.order_id = o.id)

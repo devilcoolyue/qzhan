@@ -700,13 +700,17 @@ function OrderDelivery({ order, all }: { order: OrderT; all: OrderT[] }) {
 
 type TimelineState = "done" | "current" | "pending" | "error";
 
+/** the owner looked and did not find the money (驳回): nothing is handled until a new proof comes in */
+const payTurnedDown = (o: OrderT) => o.status === "已提交" && o.paymentStatus === "已拒绝";
+
 function OrderTimeline({ order }: { order: OrderT }) {
   const refunded = order.status === "已退款";
   const delivered = order.status === "已交付";
   const paid = order.status === "已支付" || delivered;
+  const turnedDown = payTurnedDown(order);
   const steps: { label: string; time: string; state: TimelineState }[] = [
     { label: tz("订单已提交"), time: formatOrderTime(order.createdAt), state: refunded ? "error" : "done" },
-    { label: tz("支付已确认"), time: paid ? formatOrderTime(order.paidAt) : "", state: refunded ? "error" : paid ? "done" : "pending" },
+    { label: turnedDown ? tz("付款没通过") : tz("支付已确认"), time: paid ? formatOrderTime(order.paidAt) : "", state: refunded || turnedDown ? "error" : paid ? "done" : "pending" },
     { label: tz("履约处理中"), time: formatOrderTime(order.fulfillmentStartedAt), state: refunded ? "error" : delivered ? "done" : (order.fulfillmentStartedAt || order.status === "已支付") ? "current" : "pending" },
     { label: tz("已交付"), time: delivered ? formatOrderTime(order.deliveredAt) : "", state: refunded ? "error" : delivered ? "done" : "pending" },
   ];
@@ -3992,6 +3996,8 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                       <span className="font-display text-[14px] font-black">{o.id}</span>
                       {o.status === "待支付" ? (
                         <span className="flex-none rounded-full border-[1.5px] border-[#b98a1c] bg-[#fdf3d7] px-3 py-1 text-[11px] font-extrabold text-[#7a5c10]">{tz("等待支付")}</span>
+                      ) : payTurnedDown(o) ? (
+                        <span className="flex-none rounded-full border-[1.5px] border-[#b42318] bg-[#fff1f0] px-3 py-1 text-[11px] font-extrabold text-[#a61b12]">{tz("付款没通过")}</span>
                       ) : (
                         <span className="flex-none rounded-full border-[1.5px] border-black bg-black px-3 py-1 text-[11px] font-extrabold" style={{ color: "#d4af37" }}>{o.status === "已退款" ? t("orders.status_refunded", "已退款") : tz(o.status)}</span>
                       )}
@@ -4000,10 +4006,11 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     <p className="mt-1.5 text-[12.5px] text-[#6b7690]">{o.brandName} · {o.specName} · {o.fulfillmentName} · {tz(o.paymentName)}{o.usdtAmount ? tf(" · 应付 {0} USDT{1}", o.usdtAmount, o.cartId ? tz("（整单合计）") : "") : ""} · ¥{o.payableYuan}.00</p>
                     {o.cartId ? <p className="mt-1 text-[11.5px] font-semibold" style={{ color: "var(--xp-blue-text)" }}>{tz("同一次付款")}{" "}{o.cartId}{tz("（共")}{" "}{(found ?? []).filter((x) => x.cartId === o.cartId).length} {" "}{tz("件）")}{o.status === "已支付" ? tz(" · 暂时缺货或在办理，到货后自动补发") : ""}</p> : null}
                     <OrderDelivery order={o} all={found ?? []} />
+                    {payTurnedDown(o) ? <p role="status" className="mt-3 rounded-[14px] border-[1.5px] border-[#efb1ac] bg-[#fff5f4] px-3 py-2.5 text-[12.5px] font-semibold leading-relaxed text-[#a61b12]">{tz("没有查到这笔付款，订单还没开始办理。已经付过款的，请核对订单号后重新提交凭证；还没付款的，不用处理。")}</p> : null}
                     {o.status !== "待支付" ? (
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-[#f2f6fc] px-3 py-2.5">
                       <p className="text-[12px] font-bold text-[#43536e]">{tz("凭证状态：")}<span className={o.paymentProof?.trim() ? "text-[#166534]" : "text-[#9a6a00]"}>{o.paymentProof?.trim() ? tz("已提交") : tz("未提交")}</span></p>
-                      <button type="button" onClick={() => { const isOpen = proofEditor?.kind === "standard" && proofEditor.id === o.id; setProofEditor(isOpen ? null : { kind: "standard", id: o.id }); setLookupProofMessages((current) => ({ ...current, [o.id]: "" })); }} className="jelly-press rounded-full border-2 border-black bg-white px-3 py-1.5 text-[11.5px] font-black" data-ic="up">{o.paymentProof?.trim() ? tz("修改凭证") : tz("补交凭证")}</button>
+                      <button type="button" onClick={() => { const isOpen = proofEditor?.kind === "standard" && proofEditor.id === o.id; setProofEditor(isOpen ? null : { kind: "standard", id: o.id }); setLookupProofMessages((current) => ({ ...current, [o.id]: "" })); }} className="jelly-press rounded-full border-2 border-black bg-white px-3 py-1.5 text-[11.5px] font-black" data-ic="up">{payTurnedDown(o) ? tz("重新提交凭证") : o.paymentProof?.trim() ? tz("修改凭证") : tz("补交凭证")}</button>
                     </div>
                     ) : null}
                     {o.status !== "待支付" && proofEditor?.kind === "standard" && proofEditor.id === o.id ? (
@@ -4055,7 +4062,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                     ) : null}
                     {o.status === "已提交" && usdtEngine && o.paymentMethod === "usdt" ? (
                       <button type="button" onClick={() => setUsdtSheet({ kind: "order", id: o.id, email: lkEmail.trim(), secret: lkPass })} className="jelly-press mt-2 w-full rounded-full border-[2.5px] border-black bg-black py-2.5 text-[13px] font-black text-white" data-ic="card">{t("usdt.open_sheet", "打开 USDT 付款")}</button>
-                    ) : o.status === "已提交" && !o.paymentMethod.startsWith("agent_qr") ? <p className="mt-2 rounded-[14px] bg-[#f2f6fc] p-3 text-[12.5px] leading-relaxed text-[#43536e]">{o.paymentMethod === "usdt" ? t("orders.pay_hint_usdt", "请按订单金额完成 USDT 转账：选对网络，网络费用需要你自己承担，选错网络可能会丢失。") : t("orders.pay_hint_alipay", "请按订单金额完成支付宝付款，付款后等待确认。")}</p> : null}
+                    ) : o.status === "已提交" && !payTurnedDown(o) && !o.paymentMethod.startsWith("agent_qr") ? <p className="mt-2 rounded-[14px] bg-[#f2f6fc] p-3 text-[12.5px] leading-relaxed text-[#43536e]">{o.paymentMethod === "usdt" ? t("orders.pay_hint_usdt", "请按订单金额完成 USDT 转账：选对网络，网络费用需要你自己承担，选错网络可能会丢失。") : t("orders.pay_hint_alipay", "请按订单金额完成支付宝付款，付款后等待确认。")}</p> : null}
                     <SelfCollectOrderExtras enabled={scOn} orderId={o.id} email={lkEmail.trim()} password={lkPass} />
                     <GptProgress order={o} />
                     <GptOrderActions order={o} email={lkEmail} lookupPassword={lkPass} onChanged={() => lookupMut.mutate()} />
@@ -4067,7 +4074,7 @@ function StorefrontApp({ onLiteHome, liteTemplate = "" }: { onLiteHome?: () => v
                         {aiOn ? <button type="button" onClick={() => openAi(tz("没收到交付邮件"))} className="jelly-press mt-2 text-[12.5px] font-black text-red-900 underline">{tz("联系客服")} →</button> : null}
                       </div>
                     ) : null}
-                    {o.canNudge && o.status !== "已交付" && o.status !== "已退款" ? (
+                    {o.canNudge && o.status !== "已交付" && o.status !== "已退款" && !payTurnedDown(o) ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <button type="button" onClick={async () => { const r = await api.customerNudgeOrder({ orderId: o.id, email: lkEmail, lookupPassword: lkPass }); if (r.ok) setNudgeMsg({ ...nudgeMsg, [o.id]: t("orders.nudge_done", "已帮你催了，正在加急处理中。") }); else if (r.reason === "cooldown") { const tpl = t("orders.nudge_cooldown", "刚刚已经催过了，请 {remain} 后再试。"); const remain = r.remainingMin >= 60 ? tf("{0} 小时 {1}", Math.floor(r.remainingMin / 60), r.remainingMin % 60 ? tf("{0} 分钟", r.remainingMin % 60) : "").trim() : tf("{0} 分钟", r.remainingMin); setNudgeMsg({ ...nudgeMsg, [o.id]: tpl.replace("{remain}", remain) }); } else setNudgeMsg({ ...nudgeMsg, [o.id]: tz("暂时不能催，请稍后再试。") }); lookupMut.mutate(); }} className="jelly-press rounded-full border-2 border-black bg-white px-4 py-2 text-[12.5px] font-black" data-ic="send">{t("orders.nudge_btn", "催一下")}</button>
                         {o.nudgeCooldownRemainingMin && o.nudgeCooldownRemainingMin > 0 ? <span className="text-[11.5px] font-semibold text-[#6b7690]">{t("orders.nudge_cooldown", "刚刚已经催过了，请 {remain} 后再试。").replace("{remain}", o.nudgeCooldownRemainingMin >= 60 ? tf("{0} 小时", Math.floor(o.nudgeCooldownRemainingMin / 60)) : tf("{0} 分钟", o.nudgeCooldownRemainingMin))}</span> : null}

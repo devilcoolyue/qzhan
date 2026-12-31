@@ -791,6 +791,8 @@ export const EN_TEXT: Record<string, string> = {
   "订单已作废": "Order voided",
   "订单已取消": "Order cancelled",
   "订单已提交": "Order submitted",
+  "付款没通过": "Payment not found", "重新提交凭证": "Send proof again",
+  "没有查到这笔付款，订单还没开始办理。已经付过款的，请核对订单号后重新提交凭证；还没付款的，不用处理。": "We could not find this payment, so the order has not been started. If you have paid, check the transaction number and send your proof again. If you have not paid, there is nothing to do.",
   "订单已提交并开始自动办理，去查订单页看进度吧。": "Order submitted and being handled automatically. Follow it under Track order.",
   "订单已提交，请按付款方式完成付款，确认后会自动办理。": "Order submitted. Please pay with the method you chose; handling starts automatically once confirmed.",
   "订单已经创建。完成付款并提交凭证后才会进入核验。": "The order is created. It is checked once you pay and submit the proof.",

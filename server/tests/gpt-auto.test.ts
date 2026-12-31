@@ -850,3 +850,103 @@ describe("顾客看到的进度 (customerStage)", () => {
     expect(customerStage("whatever", "")).toBe("");
   });
 });
+
+describe("每单办理流水 (gpt_flow)", () => {
+  const done = (extra: Record<string, unknown> = {}) => ({ status: "succeeded", subscription_succeeded: true, subscriptionCancelled: true, payment: { amount: 19.99, currency: "USD" }, ...extra });
+  const flow = async (id: string) => { const r = await s.call("adminGptFlows", { apiKey: OWNER_KEY, orderId: id }); expect(r.ok).toBe(true); expect(r.flows.length).toBe(1); return r.flows[0]; };
+  const states = (f: any) => f.nodes.map((n: any) => `${n.key}:${n.state}`).join(" ");
+  const texts = (f: any) => f.lines.map((l: any) => l.text).join("\n");
+  const todos = (id: string) => (s.db.query("SELECT COUNT(*) n FROM anomalies WHERE order_id = ? AND kind IN ('gpt_card_removal', 'gpt_renewal_check') AND resolved_at IS NULL").get(id) as any).n;
+
+  test("all went well: six ticks, and the log says the card was taken out of the customer's account", async () => {
+    addCard(11);
+    const id = await paidOrder();
+    expect(states(await flow(id))).toBe("order:done prepare:done submit:done open:now renew:wait unbind:wait");
+    up.results.set(step(id).external_id, done());
+    await poll();
+    let f = await flow(id);
+    expect([f.tone, states(f)]).toEqual(["busy", "order:done prepare:done submit:done open:done renew:done unbind:now"]); // delivered, the removal has no answer yet
+    up.results.set(step(id).external_id, done({ cardRemovalStatus: "removed" }));
+    await tick();
+    f = await flow(id);
+    expect([f.tone, f.text, states(f)]).toEqual(["ok", "六步都办好了", "order:done prepare:done submit:done open:done renew:done unbind:done"]);
+    expect(f.nodes[1].text).toContain("0011");
+    for (const t of ["确认收到付款", "第 1 次提交卡台：卡 0011", "会员开通成功", "自动续费已取消", "支付卡已从用户的 ChatGPT 账号移除", "已交付"]) expect(texts(f)).toContain(t);
+    expect(f.lines.map((l: any) => l.at)).toEqual([...f.lines.map((l: any) => l.at)].sort((a: number, b: number) => a - b));
+    expect(JSON.stringify(f)).not.toMatch(/secret|accessToken/);
+    expect((await s.call("adminGptFlowChecked", { apiKey: OWNER_KEY, orderId: id, step: "unbind" })).reason).toStartWith("not_needed");
+  });
+
+  test("the card is still in the account: that stop is red; asked again it can turn good, and its to-do closes", async () => {
+    addCard(11);
+    const id = await paidOrder();
+    up.results.set(step(id).external_id, done({ cardRemovalStatus: "failed" }));
+    await poll();
+    let f = await flow(id);
+    expect([f.tone, f.text]).toEqual(["bad", "删用户绑卡出问题了"]);
+    expect(states(f)).toEndWith("open:done renew:done unbind:bad");
+    expect(todos(id)).toBe(1);
+    const n = calls.filter((c) => MONEY.includes(c.path)).length;
+    expect(await s.call("adminGptFlowRecheck", { apiKey: OWNER_KEY, orderId: id })).toMatchObject({ ok: true, text: "卡台说：续费已取消；用户账号里的卡没删掉" });
+    expect((await flow(id)).tone).toBe("bad");
+    up.results.set(step(id).external_id, done({ cardRemovalStatus: "removed" }));
+    expect((await s.call("adminGptFlowRecheck", { apiKey: OWNER_KEY, orderId: id })).text).toContain("已移除");
+    f = await flow(id);
+    expect([f.tone, todos(id)]).toEqual(["ok", 0]);
+    expect(calls.filter((c) => MONEY.includes(c.path)).length).toBe(n); // only read
+  });
+
+  test("the owner looked themselves: 「我核对过了」 ticks the stop off, closes its to-do and is written down; the other stop stays as it is", async () => {
+    addCard(11);
+    const id = await paidOrder();
+    up.results.set(step(id).external_id, done({ subscriptionCancelled: false, cardRemovalStatus: "not_applicable" }));
+    await poll();
+    expect(states(await flow(id))).toEndWith("open:done renew:bad unbind:warn");
+    expect(todos(id)).toBe(2);
+    expect((await s.call("adminGptFlowChecked", { apiKey: OWNER_KEY, orderId: id, step: "unbind" })).ok).toBe(true);
+    let f = await flow(id);
+    expect([states(f).endsWith("renew:bad unbind:done"), f.nodes[5].text, todos(id)]).toEqual([true, "你核对过了", 1]);
+    // closed on the to-do page instead: the same thing
+    s.db.query("UPDATE anomalies SET resolved_at = 1700000000000 WHERE order_id = ?").run(id);
+    f = await flow(id);
+    expect([f.tone, f.nodes[4].text]).toEqual(["ok", "你核对过了"]);
+    expect(texts(f)).toContain("你核对过「删用户绑卡」");
+    for (const a of ["adminGptFlows", "adminGptFlowRecheck", "adminGptFlowChecked"]) expect((await s.call(a, { orderId: id, step: "renew" })).ok).toBe(false); // no key
+  });
+
+  test("an order from before the removal existed says so", async () => {
+    addCard(11);
+    const id = await paidOrder();
+    up.results.set(step(id).external_id, done());
+    await poll();
+    s.db.query("UPDATE gpt_auto_orders SET note = '{}' WHERE order_id = ?").run(id);
+    s.db.query("DELETE FROM audit_log WHERE target = ? AND action = 'gpt_auto.result'").run(id);
+    const f = await flow(id);
+    expect([f.tone, f.nodes[5].state, f.nodes[5].text]).toEqual(["warn", "warn", "这一单没有申请删卡，卡可能还在用户账号里"]);
+    expect(texts(f)).toContain("会员开通成功"); // from the results table
+    expect((await s.call("adminGptFlowRecheck", { apiKey: OWNER_KEY, orderId: id })).text).toContain("没有申请删卡");
+  });
+
+  test("where it stops is where it is red: refused by the platform, waiting for money, no plan chosen, a session that ran out, an unclear answer", async () => {
+    addCard(11);
+    const refused = await paidOrder();
+    up.results.set(step(refused).external_id, { status: "failed", subscription_succeeded: false, failureCode: "CHECKOUT_BLOCKED", failureMessage: "支付被风控拦截" });
+    await poll();
+    let f = await flow(refused);
+    expect(states(f)).toBe("order:done prepare:done submit:done open:bad renew:skip unbind:skip");
+    expect([f.text, f.nodes[3].text]).toEqual(["开通会员出问题了", "CHECKOUT_BLOCKED 支付被风控拦截"]);
+    expect(texts(f)).toContain("没有开通成功：CHECKOUT_BLOCKED 支付被风控拦截");
+
+    up.create.push(() => json({ code: 59018, msg: "request failed", request_error: { code: "relay_timeout", submission_outcome: "unknown" }, data: null }, 502));
+    expect(states(await flow(await paidOrder()))).toBe("order:done prepare:done submit:bad open:wait renew:wait unbind:wait");
+
+    up.available = "0.10"; up.cards.set(11, { status: "ACTIVE", balance: "0.00" });
+    const poor = await paidOrder();
+    f = await flow(poor);
+    expect([states(f), f.tone]).toEqual(["order:done prepare:warn submit:wait open:wait renew:wait unbind:wait", "warn"]);
+    const lines = f.lines.length;
+    await tick(); await tick();
+    expect((await flow(poor)).lines.length).toBeLessThanOrEqual(lines + 1); // the 5-minute round doesn't fill the log with the same line
+    expect((await s.call("adminGptFlows", { apiKey: OWNER_KEY })).flows.map((x: any) => x.orderId)).toEqual(expect.arrayContaining([refused, poor]));
+  });
+});

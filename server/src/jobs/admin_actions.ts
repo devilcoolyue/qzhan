@@ -164,7 +164,7 @@ export const JobsAdminActions = {
       const db = ctx.db<typeof schema>();
       const o = (await db.select().from(schema.orders).where(eq(schema.orders.id, args.orderId)))[0];
       if (!o) return { ok: false, reason: "not_found" };
-      if (o.status !== "已提交" || o.paymentStatus !== "待核验" || (o.voided ?? 0) === 1) return { ok: false, reason: `state_changed_${o.status}_${o.paymentStatus}` };
+      if (o.status !== "已提交" || (o.paymentStatus !== "待核验" && o.paymentStatus !== "已拒绝") || (o.voided ?? 0) === 1) return { ok: false, reason: `state_changed_${o.status}_${o.paymentStatus}` };
       // 地基 B: the clock stands still while the site is closed (maintenance / breaker)
       if (timeoutsPaused()) return { ok: false, reason: "paused_site_closed" };
       if (effectiveAgeMs(ctx, o.createdAt) < args.hours * 3600 * 1000) return { ok: false, reason: "too_recent" };

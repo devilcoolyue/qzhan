@@ -654,6 +654,75 @@ html:has(.adm[data-look="porcelain"] :is(.adm-dialog-back, .adm-drawer-back, .ad
   .adm-prod-actions .adm-prod-msg { margin: 0 8px 0 12px; }
 }
 
+/* ---- 每单办理流水：六步连成一条。电脑上横着，手机上竖着；颜色只说好坏，图形也一起变（勾、叹号、叉） ---- */
+.adm-trails { display: grid; gap: 14px; margin: 18px 0 34px; }
+.adm-trails > header h2 { font-family: var(--adm-fig); font-size: 22px; font-weight: 900; color: var(--adm-text); }
+.adm-trails > header p { margin-top: 4px; font-size: 15px; color: var(--adm-faint); }
+.adm-trails > .adm-b { justify-self: center; }
+.adm-trail-views { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-trail-views button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 4px 14px; border: 2px solid var(--adm-border-strong); border-radius: 999px; background: var(--adm-card); font-size: 14px; font-weight: 700; color: var(--adm-text-2); }
+.adm-trail-views button b { font-family: var(--adm-fig); color: var(--adm-faint); }
+.adm-trail-views button[aria-pressed="true"] { border-color: var(--adm-sun-edge); background: var(--adm-sun); color: var(--adm-on-sun); }
+.adm-trail-views button[aria-pressed="true"] b { color: inherit; }
+.adm-trail-card { min-width: 0; padding: 20px 22px 16px; border: var(--adm-line); border-radius: var(--adm-r); background: var(--adm-card); box-shadow: var(--adm-drop); }
+.adm-trail-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.adm-trail-card > header > div { min-width: 0; }
+.adm-trail-card h3 { font-size: 17px; font-weight: 800; color: var(--adm-text); }
+.adm-trail-card > header p { margin-top: 2px; font-size: 13.5px; line-height: 1.5; color: var(--adm-faint); overflow-wrap: anywhere; }
+.adm-trail-card > header .adm-pill { padding: 4px 11px; font-size: 14px; }
+.adm-trail { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.adm-trail li { position: relative; display: grid; justify-items: center; align-content: start; gap: 9px; padding: 0 5px; text-align: center; }
+.adm-trail li:not(:last-child)::after { content: ""; position: absolute; top: 20px; left: calc(50% + 27px); width: calc(100% - 54px); height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--adm-border-strong) 60%, transparent 0) 0 0 / 12px 100%; }
+.adm-trail i { display: grid; width: 44px; height: 44px; place-items: center; border: 2px solid var(--adm-border-strong); border-radius: 15px; background: var(--adm-card); font-style: normal; color: var(--adm-faint); }
+.adm-trail i b { font-family: var(--adm-fig); font-size: 17px; font-weight: 900; }
+.adm-trail svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.adm-trail li[data-state="done"] i { border-color: var(--adm-green); background: var(--adm-ok-soft); color: var(--adm-green); }
+.adm-trail li[data-state="now"] i { border-color: var(--adm-sun-edge); background: var(--adm-sun); color: var(--adm-on-sun); }
+.adm-trail li[data-state="warn"] i { border-color: var(--adm-orange); background: var(--adm-warn-soft); color: var(--adm-orange); }
+.adm-trail li[data-state="bad"] i { border-color: var(--adm-red); background: var(--adm-bad-soft); color: var(--adm-red); }
+.adm-trail li[data-state="skip"] i { border-style: dashed; }
+.adm-trail li > div { display: grid; gap: 2px; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--adm-faint); overflow-wrap: anywhere; }
+.adm-trail li > div > b { font-size: 14.5px; font-weight: 800; color: var(--adm-text); }
+.adm-trail li:is([data-state="wait"], [data-state="skip"]) > div > b { font-weight: 700; color: var(--adm-faint); }
+.adm-trail li[data-state="warn"] > div > span:not(.sr-only) { font-weight: 700; color: var(--adm-orange); }
+.adm-trail li[data-state="bad"] > div > span:not(.sr-only) { font-weight: 700; color: var(--adm-red); }
+.adm-trail time, .adm-trail-log time { font-family: var(--adm-fig); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.adm-trail-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 18px; font-size: 13.5px; color: var(--adm-faint); }
+.adm-trail-session { display: grid; flex-basis: 100%; gap: 9px; justify-items: start; }
+.adm-trail-session textarea { width: 100%; font-size: 14px; }
+.adm-trail-card > .adm-prod-msg { margin-top: 12px; }
+.adm-trail-log { margin-top: 16px; padding-top: 12px; border-top: 2px dashed var(--adm-dash); font-size: 14px; }
+.adm-trail-log summary { width: fit-content; font-weight: 700; color: var(--adm-dim); cursor: pointer; }
+.adm-trail-log ol { display: grid; gap: 7px; margin: 12px 0 4px; padding: 0; list-style: none; }
+.adm-trail-log li { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 12px; line-height: 1.5; color: var(--adm-text-2); overflow-wrap: anywhere; }
+.adm-trail-log time { padding-top: 1px; font-size: 13px; color: var(--adm-faint); }
+.adm-trail-log li[data-tone="ok"] span { color: var(--adm-green); }
+.adm-trail-log li[data-tone="warn"] span { color: var(--adm-orange); }
+.adm-trail-log li[data-tone="bad"] span { font-weight: 700; color: var(--adm-red); }
+/* 订单详情里：窄，竖着排，不再套一层卡片 */
+.adm-trail-in { padding: 14px 16px; }
+.adm-trail-in-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.adm-trail-in-head h3 { font-size: 16px; font-weight: 800; color: var(--adm-text); }
+.adm-trail-card[data-bare] { padding: 0; border: 0; background: none; box-shadow: none; }
+.adm-trail-card[data-bare] .adm-trail { grid-template-columns: minmax(0, 1fr); }
+.adm-trail-card[data-bare] .adm-trail li { grid-template-columns: 38px minmax(0, 1fr); justify-items: start; gap: 13px; min-height: 58px; padding: 0 0 12px; text-align: left; }
+.adm-trail-card[data-bare] .adm-trail li:not(:last-child)::after { top: 42px; bottom: 4px; left: 17px; width: 4px; height: auto; background: linear-gradient(var(--adm-border-strong) 60%, transparent 0) 0 0 / 100% 9px; }
+.adm-trail-card[data-bare] .adm-trail i { width: 38px; height: 38px; border-radius: 13px; }
+@media (max-width: 760px) {
+  .adm-trail-card { padding: 18px 16px 14px; }
+  .adm-trail-card > header { flex-direction: column; gap: 9px; }
+  .adm-trail { grid-template-columns: minmax(0, 1fr); }
+  .adm-trail li { grid-template-columns: 38px minmax(0, 1fr); justify-items: start; gap: 13px; min-height: 58px; padding: 0 0 12px; text-align: left; }
+  .adm-trail li:not(:last-child)::after { top: 42px; bottom: 4px; left: 17px; width: 4px; height: auto; background: linear-gradient(var(--adm-border-strong) 60%, transparent 0) 0 0 / 100% 9px; }
+  .adm-trail i { width: 38px; height: 38px; border-radius: 13px; }
+  .adm-trail-log li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+.adm-trail li[data-state="done"]:not(:last-child)::after, .adm-trail-card[data-bare] .adm-trail li[data-state="done"]:not(:last-child)::after { background: var(--adm-green); }
+@media (prefers-reduced-motion: no-preference) {
+  .adm-trail li[data-state="now"] i { animation: adm-trail-now 1.4s var(--adm-ease) infinite; }
+  @keyframes adm-trail-now { 0%, 100% { transform: none; } 45% { transform: translateY(-4px) rotate(-5deg); } }
+}
+
 /* ---- 动作：换页时一块块浮上来，图标和号码会晃一下；系统设了「减少动态效果」就都不动 ---- */
 @media (prefers-reduced-motion: no-preference) {
   .adm .xp-page { animation: none; }
